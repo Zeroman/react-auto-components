@@ -1,28 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { useText } from "../i18n";
+import { useEffect, useState } from "react";
 import { AutoFocus } from "@zeroman.yang/react-auto-components";
+import { useStressRun } from "../useStressRun";
 
 export function FocusStress() {
+  const t = useText();
   const [showA, setShowA] = useState(true);
   const [showB, setShowB] = useState(true);
   const [enabled, setEnabled] = useState(true);
   const [tiny, setTiny] = useState(false);
-  const [log, setLog] = useState("");
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  // Navigating away mid-toggle must not keep remounting an unmounted page's inputs.
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
+  const run = useStressRun();
+  const [focus, setFocus] = useState("");
+  useEffect(() => {
+    const readFocus = () => {
+      const active = document.activeElement;
+      setFocus(
+        active?.getAttribute("aria-label") ||
+          active?.tagName.toLowerCase() ||
+          "—",
+      );
+    };
+    readFocus();
+    document.addEventListener("focusin", readFocus);
+    document.addEventListener("focusout", readFocus);
+    return () => {
+      document.removeEventListener("focusin", readFocus);
+      document.removeEventListener("focusout", readFocus);
+    };
+  }, [showA, showB]);
 
   return (
     <div>
       <header className="page-head">
-        <h1>AutoFocus 极限</h1>
+        <h1>AutoFocus</h1>
         <p>
-          多实例竞争（后注册可见项获胜）、显隐切换、禁用注册、以及 0
-          尺寸/极小容器中的目标发现。
+          {t(
+            "Inspect focus as inputs appear, disappear or move into a clipped container.",
+          )}
         </p>
       </header>
       <div className="toolbar">
@@ -32,7 +46,7 @@ export function FocusStress() {
             checked={enabled}
             onChange={(e) => setEnabled(e.target.checked)}
           />{" "}
-          启用 AutoFocus
+          {t("Enable AutoFocus")}
         </label>
         <label>
           <input
@@ -40,7 +54,7 @@ export function FocusStress() {
             checked={showA}
             onChange={(e) => setShowA(e.target.checked)}
           />{" "}
-          显示 A
+          {t("Show A")}
         </label>
         <label>
           <input
@@ -48,7 +62,7 @@ export function FocusStress() {
             checked={showB}
             onChange={(e) => setShowB(e.target.checked)}
           />{" "}
-          显示 B
+          {t("Show B")}
         </label>
         <label>
           <input
@@ -56,76 +70,62 @@ export function FocusStress() {
             checked={tiny}
             onChange={(e) => setTiny(e.target.checked)}
           />{" "}
-          极小/零尺寸盒
+          {t("Clipped containers")}
         </label>
         <button
           type="button"
           onClick={() => {
-            if (timer.current) clearInterval(timer.current);
-            let n = 0;
-            const id = setInterval(() => {
-              n += 1;
-              setShowA((v) => !v);
-              setShowB((v) => !v);
-              if (n >= 20) {
-                clearInterval(id);
-                timer.current = null;
-                setShowA(true);
-                setShowB(true);
-                setLog("toggled visibility 20 times");
-              }
-            }, 60);
-            timer.current = id;
+            if (run.running) run.stop();
+            else
+              run.start(20, 60, (step) => {
+                setShowA((v) => step === 20 || !v);
+                setShowB((v) => step === 20 || !v);
+              });
           }}
         >
-          狂切显隐
+          {run.running ? t("Stop") : t("Toggle visibility")}
         </button>
       </div>
       <div className="panel" style={{ display: "grid", gap: 12 }}>
         {showA && (
           <AutoFocus disabled={!enabled}>
             <label>
-              Focus A{" "}
-              <input
-                aria-label="focus-a"
-                onFocus={() => setLog("focus → A")}
-              />
+              {t("Focus A")} <input aria-label="focus-a" />
             </label>
           </AutoFocus>
         )}
         {showB && (
           <AutoFocus disabled={!enabled} target='[data-focus="b"]'>
-            <button type="button">忽略我</button>
+            <button type="button">{t("Skip me")}</button>
             <label>
-              Focus B{" "}
-              <input
-                data-focus="b"
-                aria-label="focus-b"
-                onFocus={() => setLog("focus → B")}
-              />
+              {t("Focus B")} <input data-focus="b" aria-label="focus-b" />
             </label>
           </AutoFocus>
         )}
         <div className={tiny ? "tiny-box" : undefined}>
           <AutoFocus disabled={!enabled || !tiny} target="textarea">
-            <button type="button">toolbar</button>
+            <button type="button">{t("Toolbar")}</button>
             <textarea
               aria-label="focus-tiny"
               rows={3}
-              defaultValue="极小容器内的 textarea"
-              onFocus={() => setLog("focus → tiny textarea")}
+              defaultValue={t("Text inside the narrow container")}
             />
           </AutoFocus>
         </div>
-        <div className="zero-box" aria-hidden={!tiny}>
+        <div className="zero-box" inert={!tiny}>
           <AutoFocus disabled={!enabled || !tiny}>
-            <input aria-label="focus-zero" onFocus={() => setLog("focus → zero box")} />
+            <input aria-label="focus-zero" />
           </AutoFocus>
         </div>
       </div>
-      {log && <pre className="log">{log}</pre>}
       <p className="note">
-        同时显示 A/B 时，后挂载的 B 应赢得焦点。隐藏赢家后焦点应落到仍可见的注册项。零尺寸盒内目标通常不可见，不应误抢焦点。
+        {t("Current focus")} · {focus}
+      </p>
+      {run.summary && <pre className="log">{run.summary}</pre>}
+      <p className="note">
+        {t(
+          "B receives focus first. Hide B to move focus to A. Clipped inputs can still receive focus.",
+        )}
       </p>
     </div>
   );

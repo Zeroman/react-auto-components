@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useText, useDemoLog } from "../i18n";
+import { useMemo, useRef, useState } from "react";
 import {
   AutoSearch,
   serializeRsql,
   type Field,
   type QueryNode,
 } from "@zeroman.yang/react-auto-components";
+import { useStressRun } from "../useStressRun";
 
 type Filter = Record<string, unknown>;
 
@@ -20,40 +22,29 @@ function manySearchFields(count: number): Field<Filter>[] {
 }
 
 export function SearchStress() {
+  const t = useText();
   const [fieldCount, setFieldCount] = useState(24);
   const [narrow, setNarrow] = useState(false);
   const [value, setValue] = useState<Filter>({});
-  const [log, setLog] = useState("");
-  const [lastQuery, setLastQuery] = useState("");
-  const [bursting, setBursting] = useState(false);
+  const [log, setLog] = useDemoLog();
+  const [lastQuery, setLastQuery] = useState<string | null>(null);
+  const run = useStressRun();
   const failNext = useRef(false);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const fields = useMemo(() => manySearchFields(fieldCount), [fieldCount]);
-
-  const stopBurst = () => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-    setBursting(false);
-  };
-  // Leaving the route mid-burst must not keep writing into an unmounted search.
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
 
   return (
     <div>
       <header className="page-head">
-        <h1>AutoSearch 极限</h1>
+        <h1>AutoSearch</h1>
         <p>
-          大量筛选字段（含 more）、即时模式连打、搜索失败保留草稿、极窄容器布局。
+          {t(
+            "Test instant queries with many filters, failed searches and a narrow layout.",
+          )}
         </p>
       </header>
       <div className="toolbar">
         <label>
-          字段{" "}
+          {t("Filters")}{" "}
           <select
             value={fieldCount}
             onChange={(e) => setFieldCount(Number(e.target.value))}
@@ -71,38 +62,29 @@ export function SearchStress() {
             checked={narrow}
             onChange={(e) => setNarrow(e.target.checked)}
           />{" "}
-          极窄宽度 (220px)
+          {t("Narrow layout (220 px)")}
         </label>
         <button
           type="button"
           className="primary"
           onClick={() => {
-            if (bursting) {
-              stopBurst();
-              return;
-            }
-            setBursting(true);
-            let n = 0;
-            timer.current = setInterval(() => {
-              n += 1;
-              setValue((current) => ({ ...current, q0: `burst-${n}` }));
-              if (n >= 60) {
-                stopBurst();
-                setLog(`burst finished ${n} updates`);
-              }
-            }, 30);
+            if (run.running) run.stop();
+            else
+              run.start(60, 30, (step) => {
+                setValue((current) => ({ ...current, q0: `burst-${step}` }));
+              });
           }}
         >
-          {bursting ? "停止连打" : "连打受控 value"}
+          {run.running ? t("Stop updates") : t("Run updates")}
         </button>
         <button
           type="button"
           onClick={() => {
             failNext.current = true;
-            setLog("下一次 onSearch 将抛错");
+            setLog("The next search will fail.");
           }}
         >
-          下次搜索失败
+          {t("Fail next search")}
         </button>
       </div>
       <div
@@ -120,19 +102,25 @@ export function SearchStress() {
           onSearch={async (query: QueryNode, values) => {
             if (failNext.current) {
               failNext.current = false;
-              throw new Error("模拟搜索失败：草稿应保留");
+              throw new Error(
+                t("Simulated search failure. The draft should remain."),
+              );
             }
             const rsql = serializeRsql(query);
-            setLastQuery(rsql || "(empty query)");
-            setLog(`search ok · keys=${Object.keys(values).length}`);
+            setLastQuery(rsql);
+            setLog("Search complete · {0} keys", Object.keys(values).length);
           }}
         />
       </div>
-      {lastQuery && <pre className="log">{lastQuery}</pre>}
+      {run.summary && <pre className="log">{run.summary}</pre>}
+      {lastQuery !== null && (
+        <pre className="log">{lastQuery || t("Empty query")}</pre>
+      )}
       {log && <p className="note">{log}</p>}
       <p className="note">
-        即时搜索下连打 q0；失败路径应显示错误且不重置已填值。窄宽度检查换行与 more
-        popover。
+        {t(
+          "Update Q0 repeatedly, then check that a failed search preserves your filters.",
+        )}
       </p>
     </div>
   );
