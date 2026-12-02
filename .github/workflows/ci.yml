@@ -53,10 +53,14 @@ jobs:
           else
             pnpm test:e2e --project="$RAC_E2E_PROJECT"
           fi
+      - name: Check dynamic columns in the stress demo
+        run: pnpm test:stress dynamic-columns
       - name: Upload browser failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-results
-          path: test-project/test-results/
+          path: |
+            test-project/test-results/
+            examples/stress-demo/test-results/
           retention-days: 7
