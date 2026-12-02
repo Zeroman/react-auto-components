@@ -188,16 +188,31 @@
   font-size: 0.75rem;
   box-sizing: border-box;
   width: 100%;
-  position: relative;
 }
 
 .chat-lab-events summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 600;
   color: var(--auto-text);
   cursor: pointer;
   user-select: none;
-  padding-right: 4.5rem; /* Room for clear button */
   line-height: 1.5;
+}
+
+.chat-lab-events summary::before {
+  content: "▸";
+}
+
+.chat-lab-events[open] summary::before {
+  content: "▾";
+}
+
+.chat-lab-events summary > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .chat-lab-events summary:focus-visible {
@@ -205,11 +220,8 @@
   outline-offset: 1px;
 }
 
-/* Clear button placed next to summary */
-.chat-lab-events > button {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.5rem;
+.chat-lab-events summary > button {
+  flex-shrink: 0;
   background: var(--auto-bg);
   color: var(--auto-secondary);
   border: 1px solid var(--auto-border);
@@ -219,10 +231,9 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
-  z-index: 2;
 }
 
-.chat-lab-events > button:hover {
+.chat-lab-events summary > button:hover {
   color: var(--auto-accent);
   border-color: var(--auto-accent);
   background: var(--auto-accent-soft);
@@ -624,9 +635,7 @@
     padding: 0.25rem 0.4rem;
   }
 
-  .chat-lab-events > button {
-    top: 0.25rem;
-    right: 0.35rem;
+  .chat-lab-events summary > button {
     padding: 0.1rem 0.35rem;
     font-size: 0.625rem;
   }
