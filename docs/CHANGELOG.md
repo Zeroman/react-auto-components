@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-09
+
 - Add a DevTools page toolbar for screenshot authorization and preview, page inspection and console output. `rac shot` can fall back to an authorized, verified current-tab capture when no Playwright connection is available.
 
 ## 0.7.0 - 2026-11-27
