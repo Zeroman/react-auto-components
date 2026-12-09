@@ -13,7 +13,7 @@ import {
   FloatingPortal,
   safePolygon,
 } from "@floating-ui/react";
-import { cloneElement, useEffect, useState } from "react";
+import { cloneElement, useCallback, useEffect, useState } from "react";
 import { useAutoConfig } from "../core/AutoConfigProvider";
 import { useLibraryStyles } from "../core/dev";
 import type { AutoTipProps, TipConfig } from "../core/tip";
@@ -41,7 +41,16 @@ export function DefaultTip({
     useDismiss(context, { escapeKey: false }),
     useRole(context, { role: "tooltip" }),
   ]);
-  const ref = useMergeRefs([refs.setReference, children.props.ref]);
+  // Same as Popover: keep floating-ui's ref setters out of the render read set.
+  const setReference = useCallback(
+    (node: HTMLElement | null) => refs.setReference(node),
+    [refs],
+  );
+  const setFloating = useCallback(
+    (node: HTMLElement | null) => refs.setFloating(node),
+    [refs],
+  );
+  const ref = useMergeRefs([setReference, children.props.ref]);
   useEffect(() => {
     if (!open) return;
     const view = context.elements.domReference?.ownerDocument.defaultView;
@@ -98,7 +107,7 @@ export function DefaultTip({
           }
         >
           <div
-            ref={refs.setFloating}
+            ref={setFloating}
             className="auto-root auto-tip"
             style={{ ...floatingStyles, pointerEvents: "auto" }}
             {...interactions.getFloatingProps()}

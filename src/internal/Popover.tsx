@@ -18,6 +18,7 @@ import {
 } from "@floating-ui/react";
 import {
   cloneElement,
+  useCallback,
   useState,
   type HTMLAttributes,
   type ReactElement,
@@ -85,7 +86,18 @@ export function Popover({
     useDismiss(context),
     useRole(context),
   ]);
-  const triggerRef = useMergeRefs([refs.setReference, children.props.ref]);
+  // floating-ui's setters double as ref callbacks. Route them through stable
+  // callbacks so the React Compiler does not see the refs object being read
+  // during render.
+  const setReference = useCallback(
+    (node: HTMLElement | null) => refs.setReference(node),
+    [refs],
+  );
+  const setFloating = useCallback(
+    (node: HTMLElement | null) => refs.setFloating(node),
+    [refs],
+  );
+  const triggerRef = useMergeRefs([setReference, children.props.ref]);
   return (
     <>
       <AutoTip content={tip} tipComponent={tipComponent}>
@@ -104,7 +116,7 @@ export function Popover({
         >
           <FloatingFocusManager context={context} modal={false} returnFocus>
             <div
-              ref={refs.setFloating}
+              ref={setFloating}
               className="auto-root auto-popover"
               data-size={services.size}
               data-density={services.density}
