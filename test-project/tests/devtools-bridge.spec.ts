@@ -830,7 +830,16 @@ test("commands never fall back after the chosen page closes", async ({
 
 test("screenshots of unmanaged pages use an authorized current-tab capture without opening a substitute", async ({
   page,
+  browserName,
 }) => {
+  // The picker stand-in still relies on Chromium's capture stack (Region
+  // Capture's CropTarget/cropTo, ImageCapture, canvas.captureStream). Firefox
+  // and WebKit reject the capture before an image is delivered; the real
+  // authorization test below is Chromium-only for the same reason.
+  test.skip(
+    browserName !== "chromium",
+    "Chromium Region Capture and ImageCapture are required",
+  );
   // The shared 4174 dev server's registry is global: concurrent spec files
   // register and close pages while this test runs, so comparing page counts
   // there would flake. Run a private dev server with its own temp root,
@@ -1291,7 +1300,12 @@ test("the toolbar backdrop does not apply the host page's blur", async ({
     canvas.height = image.height;
     const context = canvas.getContext("2d")!;
     context.drawImage(image, 0, 0);
-    const result = Array.from(context.getImageData(98, 95, 1, 1).data);
+    // Playwright's WebKit snapshots at device scale (2x) even with the default
+    // scale: "css"; map the CSS-pixel sample point into the bitmap instead of
+    // assuming one image pixel per CSS pixel.
+    const x = Math.round((98 * image.width) / window.innerWidth);
+    const y = Math.round((95 * image.height) / window.innerHeight);
+    const result = Array.from(context.getImageData(x, y, 1, 1).data);
     image.close();
     return result;
   }, png.toString("base64"));
