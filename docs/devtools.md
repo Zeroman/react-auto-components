@@ -91,7 +91,11 @@ Refs above are placeholders, never fixed IDs. Find controls by their accessible 
 
 ## Screenshots and managed pages
 
-For browser-owned pages and screenshots, install Playwright and its Chromium browser:
+Each connected development page has a compact **RAC** entry at the top; click it to open the DevTools toolbar, and use **Minimize** to collapse it again. **Hide** removes the entry so it cannot cover page controls; press **Alt+Shift+D** to restore or bring it forward. Hiding does not stop an active sharing session. **Authorize screenshot** asks the browser to share the current tab; **Stop sharing** ends that permission. **Test screenshot** previews the captured image, **Inspect page** shows the current inspection (and expires previous refs), and **Console** shows recent warnings and errors. The toolbar is enabled only with the development bridge and remains available over native modal dialogs in the document or an open shadow root. Overlays that close on an outside click, such as `AutoDialog`, treat a toolbar click the same way and close. Authorize sharing before opening them: sharing stays active for later shots, which then need no click.
+
+If the selected page has no Playwright connection, `rac shot` opens the toolbar and waits for screenshot authorization. Choose **this tab** in the browser picker. Chromium's Region Capture verifies that the shared surface is the selected tab; a different or unverifiable surface is rejected. This fallback requires a supported desktop Chromium browser in a secure context and captures the visible viewport, including the toolbar or its compact entry. It does not record audio. Sharing remains active for later shots until the user stops it, the browser ends it, or the page disconnects. The browser asks for permission again for a new sharing session.
+
+For managed pages, headless screenshots, or full-page screenshots, install Playwright and its Chromium browser:
 
 ```sh
 pnpm add -D playwright
@@ -100,7 +104,7 @@ pnpm exec rac open
 pnpm exec rac shot --page <pageId> --out .rac-shots/page.png
 ```
 
-`open` creates a visible browser page; use `--headless` for CI. `shot` captures the exact selected page without reloading it or rebuilding its route. Manually opened pages support inspection and actions, but require an explicitly configured `browserEndpoint` (a local Chromium CDP endpoint) for screenshots. Without a screenshot connection the command returns an actionable capability error. It never opens a substitute page. Browser capabilities are separate from RAC component capabilities.
+`open` creates a visible browser page; use `--headless` for CI. `shot` captures the exact selected page without reloading it or rebuilding its route. Add `--full` for a full-page Playwright capture. Manually opened pages can instead connect Playwright through `browserEndpoint` (a local Chromium CDP endpoint), or use the toolbar's authorized current-tab fallback above. It never opens a substitute page. Browser capabilities are separate from RAC component capabilities.
 
 ## Options and lifecycle
 

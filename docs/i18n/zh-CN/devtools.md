@@ -91,7 +91,11 @@ pnpm rac fill <project-name-ref> "Atlas" --page <pageId>
 
 ## 截图与托管页面
 
-需要托管浏览器页面和截图时，安装 Playwright 及 Chromium：
+每个已连接的开发页面顶部都有紧凑的 **RAC** 入口，点击可展开 DevTools 工具栏，点击**收起**可再次折叠。**隐藏**会移除入口，避免遮挡页面控件；按 **Alt+Shift+D** 可恢复或将工具栏置顶。隐藏不会停止正在进行的共享。**授权截图**会请求浏览器共享当前标签页，**停止共享**会结束共享；**测试截图**可预览图片，**检查页面**显示当前检查结果（并使旧 ref 失效），**日志**显示近期警告和错误。工具栏只在开发控制桥启用时出现，文档或开放的 Shadow Root 内的原生模态弹窗打开时仍可使用。`AutoDialog` 等响应外部点击关闭的浮层，点击工具栏时同样会关闭。请先完成截图授权再打开这类浮层：共享在后续截图中持续生效，无需再次点击。
+
+目标页面没有 Playwright 连接时，`rac shot` 会展开工具栏并等待授权截图。请在浏览器选择器中选择**当前标签页**。Chromium 的 Region Capture 会验证共享目标是否为该页面；选择了其他目标或无法验证时会拒绝截图。此兜底需要安全上下文中的受支持桌面版 Chromium，仅截取可见视口（包括工具栏或收起后的入口），不会录制音频。共享会持续供后续截图使用，直到用户停止、浏览器结束共享或页面断开；新会话需重新获得浏览器授权。
+
+需要托管页面、无头截图或整页截图时，安装 Playwright 及 Chromium：
 
 ```sh
 pnpm add -D playwright
@@ -100,7 +104,7 @@ pnpm exec rac open
 pnpm exec rac shot --page <pageId> --out .rac-shots/page.png
 ```
 
-`open` 创建可见浏览器页面；CI 中可传 `--headless`。`shot` 截取指定页面本身，不刷新页面、不重建路由。手动打开的页面支持检查和操作，但截图需要显式配置 `browserEndpoint`（本机 Chromium CDP 地址）。没有截图连接时返回可修复的能力错误，绝不另开替代页面。浏览器能力与 RAC 组件能力分别报告。
+`open` 创建可见浏览器页面；CI 中可传 `--headless`。`shot` 截取指定页面本身，不刷新页面、不重建路由；`--full` 使用 Playwright 截取整页。手动打开的页面可通过 `browserEndpoint`（本机 Chromium CDP 地址）接入 Playwright，也可使用上面的工具栏授权兜底。绝不另开替代页面。浏览器能力与 RAC 组件能力分别报告。
 
 ## 配置与生命周期
 

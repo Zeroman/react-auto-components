@@ -1,6 +1,7 @@
 import { attachDemoClient } from "./demo-client.js";
+import { attachToolbar } from "./toolbar.js";
 import { createPageDriver } from "./page.js";
-import { failure } from "./errors.js";
+import { failure, RacError } from "./errors.js";
 import { PREFIX, type PageCommand, type CommandResult } from "./protocol.js";
 
 declare global {
@@ -161,6 +162,7 @@ export async function start(config: {
   let stopped = false;
   let identity: { pageId: string; connectionId: string } | undefined;
   let detachDemo: (() => void) | undefined;
+  let toolbar: ReturnType<typeof attachToolbar> | undefined;
   const driver = createPageDriver(config.allowEval);
   const abort = new AbortController();
   const request = async (path: string, body: Record<string, unknown>) => {
@@ -263,6 +265,7 @@ export async function start(config: {
     if (stopped) return;
     stopped = true;
     detachDemo?.();
+    toolbar?.dispose();
     if (identity)
       navigator.sendBeacon(
         `${PREFIX}/disconnect`,
@@ -289,6 +292,7 @@ export async function start(config: {
       url: location.href,
     });
     globalThis.__racPageId = identity!.pageId;
+    toolbar = attachToolbar(driver, () => logs.slice(-30));
     if (config.demos)
       detachDemo = attachDemoClient((body) =>
         request("demo", { ...body, ...identity }),
@@ -302,15 +306,36 @@ export async function start(config: {
     // Also catches history.pushState and title changes without patching app APIs.
     // No request is sent unless metadata actually changed.
     metadataTimer = setInterval(reportMetadata, 1000);
-    while (!stopped) {
-      const command: PageCommand | null = await request("poll", {
-        ...identity,
-        title: document.title,
-        url: location.href,
-      });
-      if (!command) continue;
+    async function execute(command: PageCommand) {
       let result: CommandResult;
       try {
+        if (command.cmd === "displayShot") {
+          const timeoutMs =
+            typeof command.payload.timeoutMs === "number" &&
+            command.payload.timeoutMs >= 0
+              ? command.payload.timeoutMs
+              : undefined;
+          const image = await toolbar!.capture(timeoutMs);
+          const response = await fetch(`${PREFIX}/shot-result`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${config.token}`,
+              "Content-Type": "image/png",
+              "X-Rac-Page-Id": identity!.pageId,
+              "X-Rac-Connection-Id": identity!.connectionId,
+              "X-Rac-Command-Id": command.id,
+            },
+            body: image,
+            signal: abort.signal,
+          });
+          if (!response.ok)
+            throw new RacError(
+              "RAC-DEVTOOLS-SCREENSHOT",
+              "The screenshot could not be delivered to the development server.",
+              "Check the selected page connection and try the capture again.",
+            );
+          return;
+        }
         const data =
           command.cmd === "console"
             ? logs.slice(-Math.min(Number(command.payload.limit ?? 30), 200))
@@ -334,7 +359,29 @@ export async function start(config: {
       // before delivery; the action itself is never repeated.
       result = limitResult(result);
       JSON.stringify(result);
-      await request("result", { ...identity, result });
+      if (!stopped) await request("result", { ...identity, result });
+    }
+    while (!stopped) {
+      const command: PageCommand | null = await request("poll", {
+        ...identity,
+        title: document.title,
+        url: location.href,
+      });
+      if (!command) continue;
+      if (command.cmd === "displayShot") {
+        // Waiting for a user's screen-share decision must not stall normal
+        // page commands. Captures remain serialized by the toolbar itself.
+        void execute(command).catch((error) => {
+          if (!stopped)
+            warn.call(
+              console,
+              "React Auto Components DevTools screenshot delivery failed.",
+              String(error),
+            );
+        });
+      } else {
+        await execute(command);
+      }
     }
   } catch (error) {
     if (!stopped)

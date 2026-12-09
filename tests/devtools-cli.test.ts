@@ -534,3 +534,36 @@ test("health still requires --server while several servers are live", async () =
   expect(pinned.status).toBe(0);
   expect(json(pinned.stdout).serverId).toBe(idReady);
 });
+
+test("rac shot does not write an authorization hint to stderr", async () => {
+  const dir = tempDir();
+  const serverId = randomUUID();
+  const token = randomUUID();
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const { url } = await fakeServer(
+    { serverId, pages: [{ pageId: "p1", status: "ready" }] },
+    (req, res, pages) => {
+      if (req.url?.startsWith(`${PREFIX}/shot`)) {
+        res.setHeader("Content-Type", "image/png");
+        res.setHeader("X-Rac-Page-Id", "p1");
+        res.end(png);
+        return true;
+      }
+      return agentRoutes(serverId, req, res, pages);
+    },
+  );
+  writeDiscovery(dir, serverId, url, token);
+  const out = join(dir, "shot.png");
+  const result = await rac([
+    "shot",
+    "--discovery-dir",
+    dir,
+    "--page",
+    "p1",
+    "--out",
+    out,
+  ]);
+  expect(result.status).toBe(0);
+  expect(result.stderr).toBe("");
+  expect(existsSync(out)).toBe(true);
+});

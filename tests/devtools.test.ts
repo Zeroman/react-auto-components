@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 // RacError (packages/devtools/src/errors.ts) — assert that class, not the
 // component library's, and keep structural code/name/Fix assertions alongside.
 import { PageRegistry } from "../packages/devtools/src/registry";
+import { BrowserController } from "../packages/devtools/src/browser";
 import { RacError } from "../packages/devtools/src/errors";
 
 const sleep = (ms: number) =>
@@ -131,7 +132,11 @@ describe("PageRegistry", () => {
 
   test("a parked long poll wakes when a command arrives", async () => {
     const registry = new PageRegistry();
-    const page = registry.connect({ pageId: "p1", title: "A", url: "http://a" });
+    const page = registry.connect({
+      pageId: "p1",
+      title: "A",
+      url: "http://a",
+    });
     const parked = registry.poll("p1", page.connectionId);
     const pending = registry.command("p1", "click", { ref: "r1" });
     const delivered = await parked;
@@ -153,11 +158,9 @@ describe("PageRegistry", () => {
         url: "http://a",
       });
       let settled: PageCommandError | null | undefined;
-      const parked = registry
-        .poll("p1", page.connectionId)
-        .then((value) => {
-          settled = value;
-        });
+      const parked = registry.poll("p1", page.connectionId).then((value) => {
+        settled = value;
+      });
       await vi.advanceTimersByTimeAsync(20000);
       await parked;
       expect(settled).toBeNull();
@@ -182,7 +185,11 @@ describe("PageRegistry", () => {
 
   test("disconnect takes the page offline only for the current connection", () => {
     const registry = new PageRegistry();
-    const page = registry.connect({ pageId: "p1", title: "A", url: "http://a" });
+    const page = registry.connect({
+      pageId: "p1",
+      title: "A",
+      url: "http://a",
+    });
 
     // A stale connectionId (already replaced or never issued) changes nothing.
     registry.disconnect("p1", "not-the-current-connection");
@@ -240,7 +247,11 @@ describe("PageRegistry", () => {
 
   test("command round trips through poll and result", async () => {
     const registry = new PageRegistry();
-    const page = registry.connect({ pageId: "p1", title: "A", url: "http://a" });
+    const page = registry.connect({
+      pageId: "p1",
+      title: "A",
+      url: "http://a",
+    });
     const pending = registry.command("p1", "click", { ref: "r1" });
 
     const delivered = await registry.poll("p1", page.connectionId);
@@ -298,12 +309,19 @@ describe("PageRegistry", () => {
       data: 42,
     });
     await expect(pending).resolves.toBe(42);
-    parkedB.then(() => {}, () => {});
+    parkedB.then(
+      () => {},
+      () => {},
+    );
   });
 
   test("a failed result rejects the command promise", async () => {
     const registry = new PageRegistry();
-    const page = registry.connect({ pageId: "p1", title: "A", url: "http://a" });
+    const page = registry.connect({
+      pageId: "p1",
+      title: "A",
+      url: "http://a",
+    });
     const pending = registry.command("p1", "validate", {});
     const delivered = await registry.poll("p1", page.connectionId);
     await registry.result("p1", page.connectionId, {
@@ -316,7 +334,11 @@ describe("PageRegistry", () => {
 
   test("a late result after a timeout is ignored and never executes", async () => {
     const registry = new PageRegistry({ timeoutMs: 30, staleMs: 200 });
-    const page = registry.connect({ pageId: "p1", title: "A", url: "http://a" });
+    const page = registry.connect({
+      pageId: "p1",
+      title: "A",
+      url: "http://a",
+    });
 
     // "click" is queued and delivered to this poll; "fill" stays queued
     // undelivered. Attach both rejection expectations before the timeouts fire
@@ -357,7 +379,11 @@ describe("PageRegistry", () => {
   test("timeout rejects an undelivered command and clears it from the queue", async () => {
     // Small staleMs keeps idle long polls short so null checks resolve fast.
     const registry = new PageRegistry({ timeoutMs: 30, staleMs: 200 });
-    const page = registry.connect({ pageId: "p1", title: "A", url: "http://a" });
+    const page = registry.connect({
+      pageId: "p1",
+      title: "A",
+      url: "http://a",
+    });
     await expect(
       registry.command("p1", "click", { ref: "r1" }),
     ).rejects.toThrow();
@@ -392,6 +418,85 @@ describe("PageRegistry", () => {
       () => registry.connect({ title: "C", url: "http://c" }),
       "RAC-PAGE-DISCONNECTED",
     );
+  });
+
+  test("screenshot bytes settle only the matching page, connection, and capture command", async () => {
+    const registry = new PageRegistry();
+    const a = registry.connect({ pageId: "a", title: "A", url: "http://a" });
+    const b = registry.connect({ pageId: "b", title: "B", url: "http://b" });
+    const screenshot = registry.command("a", "displayShot");
+    const shotCommand = (await registry.poll("a", a.connectionId))!;
+    const action = registry.command("b", "click");
+    const actionCommand = (await registry.poll("b", b.connectionId))!;
+    const image = Buffer.from([137, 80, 78, 71]);
+
+    expect(
+      registry.screenshotResult("b", b.connectionId, shotCommand.id, image),
+    ).toBe(false);
+    expect(
+      registry.screenshotResult("a", b.connectionId, shotCommand.id, image),
+    ).toBe(false);
+    expect(
+      registry.screenshotResult("b", b.connectionId, actionCommand.id, image),
+    ).toBe(false);
+    expect(
+      registry.screenshotResult("a", a.connectionId, shotCommand.id, image),
+    ).toBe(true);
+    await expect(screenshot).resolves.toEqual(image);
+    expect(
+      registry.screenshotResult("a", a.connectionId, shotCommand.id, image),
+    ).toBe(false);
+    registry.result("b", b.connectionId, { id: actionCommand.id, ok: true });
+    await expect(action).resolves.toBeUndefined();
+  });
+
+  test("BrowserController retries evaluate once and blocks fallback only when no page is readable", async () => {
+    const controller = new BrowserController();
+    const attach = (
+      pages: Array<{
+        evaluate: () => Promise<string | undefined>;
+        screenshot?: () => Promise<Buffer>;
+      }>,
+    ) => {
+      (controller as unknown as { owned: unknown }).owned = {
+        isConnected: () => true,
+        contexts: () => [{ pages: () => pages }],
+        close: async () => {},
+      };
+    };
+
+    // Single transient evaluate failure (e.g. mid-navigation) recovers on retry.
+    let calls = 0;
+    const png = Buffer.from([137, 80, 78, 71]);
+    attach([
+      {
+        evaluate: async () => {
+          calls++;
+          if (calls === 1) throw new Error("Execution context was destroyed");
+          return "target";
+        },
+        screenshot: async () => png,
+      },
+    ]);
+    await expect(controller.shot("target")).resolves.toEqual(png);
+    expect(calls).toBe(2);
+
+    // Every page in the connected browser fails evaluate -> block fallback for this error.
+    attach([{ evaluate: async () => Promise.reject(new Error("navigating")) }]);
+    const blockedErr = await controller.shot("target").catch((e) => e);
+    expect(blockedErr).toBeInstanceOf(RacError);
+    expect(controller.canFallback(blockedErr)).toBe(false);
+
+    // Another readable page exists while an unrelated tab throws -> keep fallback open,
+    // without clearing the previous error's blocked state.
+    attach([
+      { evaluate: async () => "other-page" },
+      { evaluate: async () => Promise.reject(new Error("chrome:// page")) },
+    ]);
+    const openErr = await controller.shot("target").catch((e) => e);
+    expect(openErr).toBeInstanceOf(RacError);
+    expect(controller.canFallback(openErr)).toBe(true);
+    expect(controller.canFallback(blockedErr)).toBe(false);
   });
 });
 

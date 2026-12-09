@@ -225,9 +225,9 @@ Fix: Install Playwright and Chromium; use headless mode without a display and ch
 
 ## RAC-DEVTOOLS-SCREENSHOT
 
-The selected page has no screenshot connection.
+The selected page cannot provide the requested screenshot, or screen-sharing authorization failed.
 
-Fix: Use a managed page or configure browserEndpoint for that page; never substitute another page.
+Fix: Authorize sharing of the current tab in its DevTools toolbar, or use a managed page or browserEndpoint. Full-page captures require Playwright; never substitute another page.
 
 ## RAC-DEVTOOLS-RESULT
 

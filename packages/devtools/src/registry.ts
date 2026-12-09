@@ -13,6 +13,8 @@ type Entry = PageInfo & {
 type Pending = {
   pageId: string;
   connectionId: string;
+  cmd: string;
+  deadline: number;
   resolve: (data: unknown) => void;
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout>;
@@ -111,6 +113,9 @@ export class PageRegistry {
       );
     return ready[0];
   }
+  assertConnection(pageId: string, connectionId: string) {
+    if (this.select(pageId).connectionId !== connectionId) throw disconnected();
+  }
   private current(pageId: string, connectionId: string) {
     const page = this.pages.get(pageId);
     if (!page || page.connectionId !== connectionId || page.status !== "ready")
@@ -151,6 +156,8 @@ export class PageRegistry {
       this.pending.set(id, {
         pageId: page.pageId,
         connectionId: page.connectionId,
+        cmd,
+        deadline: Date.now() + timeoutMs,
         resolve,
         reject,
         timer,
@@ -190,7 +197,22 @@ export class PageRegistry {
       page.poll = undefined;
     }
     const queued = page.queue.shift();
-    if (queued) return { promise: Promise.resolve(queued), cancel: () => {} };
+    if (queued) {
+      if (queued.cmd === "displayShot") {
+        const pending = this.pending.get(queued.id);
+        if (pending) {
+          const remaining = Math.max(0, pending.deadline - Date.now() - 5000);
+          return {
+            promise: Promise.resolve({
+              ...queued,
+              payload: { ...queued.payload, timeoutMs: remaining },
+            }),
+            cancel: () => {},
+          };
+        }
+      }
+      return { promise: Promise.resolve(queued), cancel: () => {} };
+    }
     const waiter: NonNullable<Entry["poll"]> = {} as never;
     waiter.resolve = () => {};
     waiter.timer = setTimeout(
@@ -240,6 +262,24 @@ export class PageRegistry {
           result.error?.fix ?? "Run rac inspect and use a supported action.",
         ),
       );
+  }
+  /** Accept image bytes only for the matching pending capture and connection. */
+  screenshotResult(
+    pageId: string,
+    connectionId: string,
+    id: string,
+    image: Buffer,
+  ) {
+    const pending = this.pending.get(id);
+    if (
+      !pending ||
+      pending.cmd !== "displayShot" ||
+      pending.pageId !== pageId ||
+      pending.connectionId !== connectionId
+    )
+      return false;
+    this.result(pageId, connectionId, { id, ok: true, data: image });
+    return true;
   }
   disconnect(pageId: string, connectionId: string) {
     const page = this.pages.get(pageId);

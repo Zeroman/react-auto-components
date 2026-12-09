@@ -13,6 +13,8 @@ import { afterEach, expect, test, vi } from "vitest";
 // assets that sit beside it. The source TS import would not.
 import { reactAutoComponentsDevtools } from "../packages/devtools/dist/vite.js";
 import { PREFIX } from "../packages/devtools/dist/protocol.js";
+import { BrowserController } from "../packages/devtools/dist/browser.js";
+import { RacError } from "../packages/devtools/dist/errors.js";
 
 type Json = Record<string, unknown>;
 
@@ -313,6 +315,27 @@ test("commands and screenshots require an explicit pageId", async () => {
   });
   expect(shot.status).toBe(400);
   expect(JSON.parse(shot.body).code).toBe("RAC-DEVTOOLS-INPUT");
+
+  const imageHeaders = {
+    "x-rac-page-id": "p1",
+    "x-rac-connection-id": "connection",
+    "x-rac-command-id": "command",
+  };
+  const unauthorizedImage = await call({
+    method: "POST",
+    path: `${PREFIX}/shot-result`,
+    headers: { ...imageHeaders, host: "127.0.0.1:4174" },
+    body: { not: "png" },
+  });
+  expect(unauthorizedImage.status).toBe(403);
+  const invalidImage = await call({
+    method: "POST",
+    path: `${PREFIX}/shot-result`,
+    headers: { ...headers, ...imageHeaders },
+    body: { not: "png" },
+  });
+  expect(invalidImage.status).toBe(400);
+  expect(JSON.parse(invalidImage.body).code).toBe("RAC-DEVTOOLS-INPUT");
 });
 
 test("connect registers a page; eval stays denied without allowEval", async () => {
@@ -365,6 +388,82 @@ test("connect registers a page; eval stays denied without allowEval", async () =
   expect(unknown.status).toBe(400);
   expect(JSON.parse(unknown.body).code).toBe("RAC-DEVTOOLS-INPUT");
 });
+
+test.each(["fallback", "playwright"] as const)(
+  "a reload during screenshot lookup cannot target the new connection (%s)",
+  async (path) => {
+    const discoveryDir = temp("rac-discovery");
+    const { plugin, httpServer, call } = harness({
+      enabled: true,
+      discoveryDir,
+    });
+    httpServer.address = () => ({
+      address: "127.0.0.1",
+      family: "IPv4",
+      port: 4174,
+    });
+    httpServer.emit("listening");
+    await vi.waitFor(() => expect(readdirSync(discoveryDir)).toHaveLength(1));
+    const { token } = JSON.parse(
+      readFileSync(join(discoveryDir, readdirSync(discoveryDir)[0]), "utf8"),
+    ) as { token: string };
+    const headers = bearer(token);
+    const first = await call({
+      method: "POST",
+      path: `${PREFIX}/connect`,
+      headers,
+      body: { title: "First", url: "http://127.0.0.1:4174/" },
+    });
+    const { pageId } = JSON.parse(first.body) as { pageId: string };
+    let resolve!: (image: Buffer) => void;
+    let reject!: (error: Error) => void;
+    const delayed = new Promise<Buffer>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    const lookup = vi
+      .spyOn(BrowserController.prototype, "shot")
+      .mockReturnValue(delayed);
+    try {
+      const request = call({
+        method: "GET",
+        path: `${PREFIX}/shot?pageId=${pageId}`,
+        headers,
+      });
+      await vi.waitFor(() => expect(lookup).toHaveBeenCalledOnce());
+      const next = await call({
+        method: "POST",
+        path: `${PREFIX}/connect`,
+        headers,
+        body: {
+          pageId,
+          reload: true,
+          title: "Reloaded",
+          url: "http://127.0.0.1:4174/",
+        },
+      });
+      expect(next.status).toBe(200);
+      if (path === "fallback")
+        reject(
+          new RacError(
+            "RAC-DEVTOOLS-SCREENSHOT",
+            "No connection",
+            "Choose a connected page.",
+          ),
+        );
+      else resolve(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      const response = await Promise.race([
+        request,
+        sleep(500).then(() => null),
+      ]);
+      expect(response?.status).toBe(409);
+      expect(JSON.parse(response!.body).code).toBe("RAC-PAGE-DISCONNECTED");
+    } finally {
+      await callHook(plugin.closeBundle);
+      lookup.mockRestore();
+    }
+  },
+);
 
 test("server close removes the discovery file", async () => {
   const discoveryDir = temp("rac-discovery");
@@ -613,4 +712,39 @@ test("demo refuses a page whose route does not match the scenario", async () => 
   });
   expect(idle.status).toBe(200);
   expect((JSON.parse(idle.body) as Json).phase).toBe("idle");
+});
+
+test("shot does not fall back to displayShot when browser lookup is blocked", async () => {
+  const { headers, connectPage, infos, call, plugin } = await liveHarness();
+  const { pageId } = await connectPage("http://127.0.0.1:4174/");
+  const canFallback = vi
+    .spyOn(BrowserController.prototype, "canFallback")
+    .mockReturnValue(false);
+  const shot = vi
+    .spyOn(BrowserController.prototype, "shot")
+    .mockRejectedValue(
+      new RacError(
+        "RAC-DEVTOOLS-SCREENSHOT",
+        "The selected page has no screenshot connection.",
+        "Use a page created by rac open.",
+      ),
+    );
+  try {
+    const response = await call({
+      method: "GET",
+      path: `${PREFIX}/shot?pageId=${pageId}`,
+      headers,
+    });
+    expect(response.status).toBe(409);
+    expect((JSON.parse(response.body) as Json).code).toBe(
+      "RAC-DEVTOOLS-SCREENSHOT",
+    );
+    expect(
+      infos.some((line) => line.includes("authorize screenshot sharing")),
+    ).toBe(false);
+  } finally {
+    await callHook(plugin.closeBundle);
+    canFallback.mockRestore();
+    shot.mockRestore();
+  }
 });

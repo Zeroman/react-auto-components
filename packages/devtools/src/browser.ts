@@ -7,6 +7,7 @@ export class BrowserController {
   private ownedHeadless?: boolean;
   private operations: Promise<unknown> = Promise.resolve();
   private closed = false;
+  private blockedErrors = new WeakSet<Error>();
   private run<T>(operation: () => Promise<T>): Promise<T> {
     const result = this.operations.then(() => {
       if (this.closed)
@@ -75,35 +76,70 @@ export class BrowserController {
       );
     }
   }
-  private async find(pageId: string): Promise<Page | undefined> {
-    if (this.endpoint && !this.external?.isConnected())
-      this.external = await (
-        await this.chromium()
-      ).connectOverCDP(this.endpoint);
+  canFallback(error: unknown) {
+    return !(error instanceof Error && this.blockedErrors.has(error));
+  }
+  private async find(
+    pageId: string,
+  ): Promise<{ page?: Page; blocked: boolean }> {
+    // A missing Playwright install or unavailable CDP endpoint must not prevent
+    // the selected page from offering its own screen-capture fallback.
+    if (this.endpoint && !this.external?.isConnected()) {
+      try {
+        this.external = await (
+          await this.chromium()
+        ).connectOverCDP(this.endpoint, { timeout: 3000 });
+      } catch {
+        this.external = undefined;
+      }
+    }
+    let totalPages = 0;
+    let readablePages = 0;
+    let failedPages = 0;
     for (const browser of [this.owned, this.external]) {
       if (!browser?.isConnected()) continue;
       for (const context of browser.contexts())
         for (const page of context.pages()) {
-          const id = await page
-            .evaluate(
+          totalPages++;
+          const readId = () =>
+            page.evaluate(
               () => (globalThis as { __racPageId?: string }).__racPageId,
-            )
-            .catch(() => undefined);
-          if (id === pageId) return page;
+            );
+          let id: string | undefined;
+          try {
+            id = await readId();
+            if (typeof id === "string") readablePages++;
+          } catch {
+            // A page mid-navigation can destroy its execution context briefly.
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            try {
+              id = await readId();
+              if (typeof id === "string") readablePages++;
+            } catch {
+              failedPages++;
+            }
+          }
+          if (id === pageId) return { page, blocked: false };
         }
     }
+    return {
+      blocked: totalPages > 0 && failedPages > 0 && readablePages === 0,
+    };
   }
   shot(pageId: string, fullPage = false) {
     return this.run(() => this.capture(pageId, fullPage));
   }
   private async capture(pageId: string, fullPage: boolean) {
-    const page = await this.find(pageId);
-    if (!page)
-      throw new RacError(
+    const { page, blocked } = await this.find(pageId);
+    if (!page) {
+      const error = new RacError(
         "RAC-DEVTOOLS-SCREENSHOT",
         "The selected page has no screenshot connection.",
         "Use a page created by rac open, or configure browserEndpoint for this page's Chromium browser. No substitute page will be created.",
       );
+      if (blocked) this.blockedErrors.add(error);
+      throw error;
+    }
     return page.screenshot({ fullPage, type: "png", timeout: 10000 });
   }
   async dispose() {

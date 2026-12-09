@@ -35,7 +35,7 @@ const commandHelp = {
   validate: "validate <form-ref> --page ID: check native HTML form validity",
   console:
     "console --page ID: read the last 30 warning/error events from this page",
-  shot: "shot --page ID [--out FILE] [--full]: capture that exact managed/CDP-connected page",
+  shot: "shot --page ID [--out FILE] [--full]: capture the selected page; screen sharing may require toolbar authorization",
   eval: "eval <JavaScript> --page ID: opt-in evaluation; requires allowEval: true",
 };
 function output(value: unknown) {

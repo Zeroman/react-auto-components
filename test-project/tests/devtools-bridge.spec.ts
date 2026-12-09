@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   test,
   expect,
+  chromium,
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
@@ -827,7 +828,7 @@ test("commands never fall back after the chosen page closes", async ({
   }
 });
 
-test("screenshots of unmanaged pages fail without opening a substitute", async ({
+test("screenshots of unmanaged pages use an authorized current-tab capture without opening a substitute", async ({
   page,
 }) => {
   // The shared 4174 dev server's registry is global: concurrent spec files
@@ -891,17 +892,314 @@ test("screenshots of unmanaged pages fail without opening a substitute", async (
         })
       ).json()) as { pages: PageRecord[] };
 
+    // Replace only the OS picker: the page still encodes and delivers a real
+    // MediaStream frame through the bridge. The fake cropTo models Chromium's
+    // self-capture check, including a different tab being selected.
+    await page.addInitScript(() => {
+      const state = globalThis as typeof globalThis & {
+        captureOptions?: DisplayMediaStreamOptions;
+        captureTrack?: MediaStreamTrack;
+        wrongCapture?: boolean;
+        denyCapture?: boolean;
+        largeCapture?: boolean;
+        holdNextCrop?: boolean;
+        rejectPendingCrop?: () => void;
+      };
+      Object.defineProperty(globalThis, "CropTarget", {
+        configurable: true,
+        value: { fromElement: async () => ({}) },
+      });
+      Object.defineProperty(navigator.mediaDevices, "getDisplayMedia", {
+        configurable: true,
+        value: async (options: DisplayMediaStreamOptions) => {
+          state.captureOptions = options;
+          if (state.denyCapture)
+            throw new DOMException("Denied", "NotAllowedError");
+          const canvas = document.createElement("canvas");
+          canvas.width = state.largeCapture ? 900 : 640;
+          canvas.height = state.largeCapture ? 600 : 480;
+          const ctx = canvas.getContext("2d")!;
+          const pixels = ctx.createImageData(canvas.width, canvas.height);
+          let seed = 42;
+          for (let i = 0; i < pixels.data.length; i += 4) {
+            seed ^= seed << 13;
+            seed ^= seed >>> 17;
+            seed ^= seed << 5;
+            pixels.data[i] = state.largeCapture ? seed & 255 : 40;
+            pixels.data[i + 1] = state.largeCapture ? (seed >>> 8) & 255 : 119;
+            pixels.data[i + 2] = state.largeCapture ? (seed >>> 16) & 255 : 187;
+            pixels.data[i + 3] = 255;
+          }
+          const paint = () => {
+            ctx.putImageData(pixels, 0, 0);
+            const indicator = document
+              .querySelector("[data-rac-devtools-toolbar]")
+              ?.shadowRoot?.querySelector<HTMLElement>(".capture-indicator");
+            if (!indicator || indicator.hidden) return;
+            const bounds = indicator.getBoundingClientRect();
+            const x = Math.floor(
+              ((bounds.left + bounds.width / 2) * canvas.width) / innerWidth,
+            );
+            const y = Math.floor(
+              ((bounds.top + bounds.height / 2) * canvas.height) / innerHeight,
+            );
+            ctx.fillStyle = getComputedStyle(indicator).backgroundColor;
+            ctx.fillRect(x - 4, y - 4, 9, 9);
+          };
+          paint();
+          const stream = canvas.captureStream(30);
+          const track = stream.getVideoTracks()[0];
+          const repaint = setInterval(() => {
+            if (track.readyState !== "live") clearInterval(repaint);
+            else paint();
+          }, 50);
+          Object.defineProperty(track, "cropTo", {
+            value: async () => {
+              if (state.holdNextCrop) {
+                state.holdNextCrop = false;
+                await new Promise<void>((_, reject) => {
+                  state.rejectPendingCrop = () =>
+                    reject(new DOMException("Old stream stopped"));
+                });
+              }
+              if (state.wrongCapture) throw new DOMException("Wrong tab");
+            },
+          });
+          state.captureTrack = track;
+          return stream;
+        },
+      });
+    });
     await page.goto(isolated);
     const pageId = await bridgePageId(page);
     const before = await isolatedPages();
     expect(before.pages.map((p) => p.pageId)).toEqual([pageId]);
 
-    const shot = await fetch(
+    await page.getByRole("button", { name: "Open RAC DevTools" }).click();
+    const toolbar = page.getByRole("toolbar", { name: "RAC DevTools" });
+    await expect(toolbar).toBeVisible();
+    await page.evaluate(() => {
+      const control = document.createElement("button");
+      control.setAttribute("aria-label", "app top action");
+      control.textContent = "App action";
+      control.style.cssText =
+        "position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:1";
+      control.addEventListener("click", () => {
+        control.dataset.clicked = "yes";
+      });
+      document.body.append(control);
+    });
+    await toolbar.getByRole("button", { name: "Hide", exact: true }).click();
+    const appControl = page.getByRole("button", { name: "app top action" });
+    await appControl.click();
+    await expect(appControl).toHaveAttribute("data-clicked", "yes");
+    await page.keyboard.press("Alt+Shift+D");
+    await expect(toolbar).toBeVisible();
+    await toolbar.getByRole("button", { name: "Inspect page" }).click();
+    await expect(page.getByText('"title": "rac-shot-isolated"')).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await page.evaluate(() => console.warn("rac-toolbar-warning"));
+    await toolbar.getByRole("button", { name: "Console" }).click();
+    await expect(page.getByText(/rac-toolbar-warning/)).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await toolbar.getByRole("button", { name: "Minimize" }).click();
+
+    const shotRequest = fetch(
       `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
       { headers: await isolatedAuth() },
     );
-    expect(shot.status).toBe(409);
-    expect(((await shot.json()) as Json).code).toBe("RAC-DEVTOOLS-SCREENSHOT");
+    const share = toolbar.getByRole("button", { name: "Authorize screenshot" });
+    await expect(share).toBeVisible({ timeout: 5000 });
+    // Waiting for a real user's screen-share decision must not stall normal
+    // inspection or interactions on the same connection.
+    const inspection = await fetch(
+      `${isolated}/__rac/inspect?pageId=${encodeURIComponent(pageId)}`,
+      { headers: await isolatedAuth(), signal: AbortSignal.timeout(4000) },
+    );
+    expect(inspection.status).toBe(200);
+    await share.click();
+    const shot = await shotRequest;
+    expect(shot.status, shot.status === 200 ? "" : await shot.text()).toBe(200);
+    expect(shot.headers.get("content-type")).toBe("image/png");
+    expect(shot.headers.get("x-rac-page-id")).toBe(pageId);
+    const png = Buffer.from(await shot.arrayBuffer());
+    expect(png.subarray(0, 8)).toEqual(
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    );
+    expect(png.readUInt32BE(16)).toBe(640);
+    expect(png.readUInt32BE(20)).toBe(480);
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            globalThis as typeof globalThis & {
+              captureOptions?: unknown;
+            }
+          ).captureOptions,
+      ),
+    ).toMatchObject({
+      video: true,
+      audio: false,
+      preferCurrentTab: true,
+      selfBrowserSurface: "include",
+      surfaceSwitching: "exclude",
+    });
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            globalThis as typeof globalThis & {
+              captureTrack?: MediaStreamTrack;
+            }
+          ).captureTrack?.readyState,
+      ),
+    ).toBe("live");
+    const stop = toolbar.getByRole("button", { name: "Stop sharing" });
+    await expect(stop).toBeVisible();
+    await toolbar.getByRole("button", { name: "Test screenshot" }).click();
+    await expect(
+      page.getByRole("img", { name: "Screenshot preview" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+
+    // A delayed failure from an old sharing session must not stop a newly
+    // authorized stream on the same page.
+    await page.evaluate(() => {
+      (
+        globalThis as typeof globalThis & { holdNextCrop?: boolean }
+      ).holdNextCrop = true;
+    });
+    const oldRequest = fetch(
+      `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      { headers: await isolatedAuth() },
+    );
+    await page.waitForFunction(
+      () =>
+        typeof (
+          globalThis as typeof globalThis & {
+            rejectPendingCrop?: () => void;
+          }
+        ).rejectPendingCrop === "function",
+    );
+    await stop.click();
+    await share.click();
+    await expect(stop).toBeVisible();
+    await page.evaluate(() => {
+      (
+        globalThis as typeof globalThis & { rejectPendingCrop: () => void }
+      ).rejectPendingCrop();
+    });
+    const old = await oldRequest;
+    expect(old.status).toBe(409);
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            globalThis as typeof globalThis & {
+              captureTrack?: MediaStreamTrack;
+            }
+          ).captureTrack?.readyState,
+      ),
+    ).toBe("live");
+    await stop.click();
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            globalThis as typeof globalThis & {
+              captureTrack?: MediaStreamTrack;
+            }
+          ).captureTrack?.readyState,
+      ),
+    ).toBe("ended");
+
+    // Screenshots use a separate bounded binary route and are not truncated by
+    // the much smaller JSON command-result limit.
+    await page.evaluate(() => {
+      (
+        globalThis as typeof globalThis & { largeCapture?: boolean }
+      ).largeCapture = true;
+    });
+    const largeRequest = fetch(
+      `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      { headers: await isolatedAuth() },
+    );
+    await share.click();
+    const large = await largeRequest;
+    expect(large.status, large.status === 200 ? "" : await large.text()).toBe(
+      200,
+    );
+    expect((await large.arrayBuffer()).byteLength).toBeGreaterThan(512 * 1024);
+    // Even if the browser lets the user switch surfaces despite the hint,
+    // a later capture must re-verify the active stream before returning it.
+    await page.evaluate(() => {
+      (
+        globalThis as typeof globalThis & { wrongCapture?: boolean }
+      ).wrongCapture = true;
+    });
+    const switched = await fetch(
+      `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      { headers: await isolatedAuth() },
+    );
+    expect(switched.status).toBe(409);
+    expect(((await switched.json()) as Json).code).toBe(
+      "RAC-DEVTOOLS-SCREENSHOT",
+    );
+    await expect(share).toBeVisible();
+
+    // The browser's picker can still select another tab or window. Refuse it
+    // instead of returning an image attributed to the requested page.
+    await page.evaluate(() => {
+      (
+        globalThis as typeof globalThis & { wrongCapture?: boolean }
+      ).wrongCapture = true;
+    });
+    const wrongRequest = fetch(
+      `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      { headers: await isolatedAuth() },
+    );
+    await expect(share).toBeVisible({ timeout: 5000 });
+    await share.click();
+    const wrong = await wrongRequest;
+    expect(wrong.status).toBe(409);
+    expect(((await wrong.json()) as Json).code).toBe("RAC-DEVTOOLS-SCREENSHOT");
+    expect(
+      await page.evaluate(
+        () =>
+          (
+            globalThis as typeof globalThis & {
+              captureTrack?: MediaStreamTrack;
+            }
+          ).captureTrack?.readyState,
+      ),
+    ).toBe("ended");
+
+    await page.evaluate(() => {
+      const state = globalThis as typeof globalThis & {
+        wrongCapture?: boolean;
+        denyCapture?: boolean;
+      };
+      state.wrongCapture = false;
+      state.denyCapture = true;
+    });
+    const deniedRequest = fetch(
+      `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      { headers: await isolatedAuth() },
+    );
+    await share.click();
+    const denied = await deniedRequest;
+    expect(denied.status).toBe(409);
+    expect(((await denied.json()) as Json).code).toBe(
+      "RAC-DEVTOOLS-SCREENSHOT",
+    );
+
+    const full = await fetch(
+      `${isolated}/__rac/shot?pageId=${encodeURIComponent(pageId)}&full=1`,
+      { headers: await isolatedAuth() },
+    );
+    expect(full.status).toBe(409);
+    expect(((await full.json()) as Json).code).toBe("RAC-DEVTOOLS-SCREENSHOT");
+    await expect(share).toBeVisible();
 
     // No substitute page was created behind the caller's back: the private
     // registry still holds exactly this page, on the same connection.
@@ -964,4 +1262,314 @@ test("managed pages open headless and shot the exact page with its state", async
   // Disconnect so the extra ready page cannot leak into later expectations.
   const record = (await pages(request)).find((p) => p.pageId === managedId);
   if (record) await disconnect(request, record);
+});
+
+test("the toolbar backdrop does not apply the host page's blur", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await bridgePageId(page);
+  await page.evaluate(() => {
+    const marker = document.createElement("div");
+    marker.style.cssText =
+      "position:fixed;top:80px;left:0;width:200px;height:40px;z-index:2147483646;background:linear-gradient(to right, rgb(240,10,200) 0 100px, rgb(10,220,20) 100px 200px)";
+    document.body.append(marker);
+    const style = document.createElement("style");
+    style.textContent = "::backdrop { backdrop-filter: blur(5px) }";
+    document.head.append(style);
+  });
+  const png = await page.screenshot();
+  const pixel = await page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (character) =>
+      character.charCodeAt(0),
+    );
+    const image = await createImageBitmap(
+      new Blob([bytes], { type: "image/png" }),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const result = Array.from(context.getImageData(98, 95, 1, 1).data);
+    image.close();
+    return result;
+  }, png.toString("base64"));
+  expect(pixel[0]).toBeGreaterThan(230);
+  expect(pixel[1]).toBeLessThan(20);
+});
+
+test("the toolbar returns after a shadow modal's host is removed", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await bridgePageId(page);
+  await page.evaluate(() => {
+    const shell = document.createElement("div");
+    shell.id = "removed-shadow-modal";
+    document.body.append(shell);
+    const root = shell.attachShadow({ mode: "open" });
+    const dialog = document.createElement("dialog");
+    dialog.textContent = "Shadow modal";
+    root.append(dialog);
+    dialog.showModal();
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Boolean(
+          document
+            .querySelector("#removed-shadow-modal")!
+            .shadowRoot!.querySelector("dialog [data-rac-devtools-toolbar]"),
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.evaluate(() =>
+    document.querySelector("#removed-shadow-modal")!.remove(),
+  );
+  await expect(
+    page.getByRole("button", { name: "Open RAC DevTools" }),
+  ).toBeVisible({
+    timeout: 3000,
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector("[data-rac-devtools-toolbar]")
+            ?.parentElement === document.documentElement,
+      ),
+    )
+    .toBe(true);
+});
+
+test("Chromium can authorize and capture its own tab without a Playwright connection", async ({
+  request,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Chromium Region Capture is required");
+  test.setTimeout(60000);
+  const browser = await chromium.launch({
+    channel: "chromium",
+    headless: true,
+    args: ["--auto-accept-this-tab-capture"],
+  });
+  try {
+    const tab = await browser.newPage();
+    await tab.goto("http://127.0.0.1:4174/");
+    const pageId = await bridgePageId(tab);
+    await tab.evaluate(() => {
+      const marker = document.createElement("div");
+      marker.setAttribute("data-capture-marker", "");
+      marker.style.cssText =
+        "position:fixed;top:80px;left:0;width:100px;height:40px;background:rgb(240,10,200);z-index:2147483646";
+      document.body.append(marker);
+    });
+    const readPixel = (png: Buffer) =>
+      tab.evaluate(async (data) => {
+        const bytes = Uint8Array.from(atob(data), (character) =>
+          character.charCodeAt(0),
+        );
+        const image = await createImageBitmap(
+          new Blob([bytes], { type: "image/png" }),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const result = Array.from(context.getImageData(30, 95, 1, 1).data);
+        image.close();
+        return result;
+      }, png.toString("base64"));
+    // A host application's global backdrop style must not tint the page
+    // merely because the DevTools toolbar is a top-layer popover.
+    await tab.addStyleTag({
+      content: "::backdrop { background: rgba(0,0,0,.5) }",
+    });
+    const pagePixel = await readPixel(await tab.screenshot());
+    expect(pagePixel[0]).toBeGreaterThan(200);
+    expect(pagePixel[1]).toBeLessThan(50);
+    const launcher = tab.getByRole("button", { name: "Open RAC DevTools" });
+    await launcher.click();
+    const toolbar = tab.getByRole("toolbar", { name: "RAC DevTools" });
+    await toolbar.getByRole("button", { name: "Authorize screenshot" }).click();
+    await expect(
+      toolbar.getByRole("button", { name: "Stop sharing" }),
+    ).toBeVisible({ timeout: 10000 });
+    await toolbar.getByRole("button", { name: "Minimize" }).click();
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await tab.evaluate((number) => {
+        const marker = document.querySelector<HTMLElement>(
+          "[data-capture-marker]",
+        )!;
+        marker.style.background =
+          number % 2 ? "rgb(10,220,20)" : "rgb(240,10,200)";
+      }, attempt);
+      const shot = await request.get(
+        `/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+        { headers: await auth(), timeout: 15000 },
+      );
+      expect(
+        shot.status(),
+        shot.status() === 200 ? "" : await shot.text(),
+      ).toBe(200);
+      const png = await shot.body();
+      expect(png.subarray(0, 8)).toEqual(
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      );
+      const pixel = await readPixel(png);
+      if (attempt % 2) {
+        expect(pixel[0]).toBeLessThan(50);
+        expect(pixel[1]).toBeGreaterThan(170);
+      } else {
+        expect(pixel[0]).toBeGreaterThan(200);
+        expect(pixel[1]).toBeLessThan(50);
+        expect(pixel[2]).toBeGreaterThan(160);
+      }
+    }
+    await launcher.click();
+    await toolbar.getByRole("button", { name: "Stop sharing" }).click();
+    await toolbar.getByRole("button", { name: "Minimize" }).click();
+
+    // Native modal dialogs occupy the browser's top layer and make the rest
+    // of the document inert. The toolbar must remain usable above them.
+    await tab.evaluate(() => {
+      const dialog = document.createElement("dialog");
+      dialog.textContent = "Native modal";
+      dialog.style.transform = "translateX(10px)";
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    await launcher.click();
+    await toolbar.getByRole("button", { name: "Authorize screenshot" }).click();
+    await expect(
+      toolbar.getByRole("button", { name: "Stop sharing" }),
+    ).toBeVisible({ timeout: 10000 });
+    const modalShot = await request.get(
+      `/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      {
+        headers: await auth(),
+        timeout: 15000,
+      },
+    );
+    expect(
+      modalShot.status(),
+      modalShot.status() === 200 ? "" : await modalShot.text(),
+    ).toBe(200);
+    await tab.evaluate(() => document.querySelector("dialog")!.close());
+    const afterModal = await request.get(
+      `/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      {
+        headers: await auth(),
+        timeout: 15000,
+      },
+    );
+    expect(
+      afterModal.status(),
+      afterModal.status() === 200 ? "" : await afterModal.text(),
+    ).toBe(200);
+    await tab.evaluate(() => {
+      const popup = document.createElement("div");
+      popup.id = "native-capture-popover";
+      popup.setAttribute("popover", "manual");
+      popup.style.cssText =
+        "position:fixed;inset:0;width:100vw;height:100vh;background:#999";
+      document.body.append(popup);
+      popup.showPopover();
+    });
+    const popoverShot = await request.get(
+      `/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      {
+        headers: await auth(),
+        timeout: 15000,
+      },
+    );
+    expect(
+      popoverShot.status(),
+      popoverShot.status() === 200 ? "" : await popoverShot.text(),
+    ).toBe(200);
+    expect(
+      await tab.evaluate(() =>
+        document
+          .querySelector("#native-capture-popover")!
+          .matches(":popover-open"),
+      ),
+    ).toBe(true);
+    await tab.evaluate(() =>
+      document
+        .querySelector<HTMLElement>("#native-capture-popover")!
+        .hidePopover(),
+    );
+    await toolbar.getByRole("button", { name: "Stop sharing" }).click();
+    await toolbar.getByRole("button", { name: "Minimize" }).click();
+
+    // An open shadow root can contain its own native modal and popover.
+    await tab.evaluate(() => {
+      const shell = document.createElement("div");
+      shell.id = "shadow-capture-shell";
+      document.body.append(shell);
+      const root = shell.attachShadow({ mode: "open" });
+      const dialog = document.createElement("dialog");
+      dialog.textContent = "Shadow modal";
+      dialog.style.transform = "translateX(10px)";
+      root.append(dialog);
+      dialog.showModal();
+    });
+    await launcher.click();
+    await toolbar.getByRole("button", { name: "Authorize screenshot" }).click();
+    await expect(
+      toolbar.getByRole("button", { name: "Stop sharing" }),
+    ).toBeVisible({ timeout: 10000 });
+    const shadowModalShot = await request.get(
+      `/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      {
+        headers: await auth(),
+        timeout: 15000,
+      },
+    );
+    expect(
+      shadowModalShot.status(),
+      shadowModalShot.status() === 200 ? "" : await shadowModalShot.text(),
+    ).toBe(200);
+    await tab.evaluate(() =>
+      document
+        .querySelector("#shadow-capture-shell")!
+        .shadowRoot!.querySelector("dialog")!
+        .close(),
+    );
+    await tab.evaluate(() => {
+      const root = document.querySelector("#shadow-capture-shell")!.shadowRoot!;
+      const popup = document.createElement("div");
+      popup.id = "shadow-capture-popover";
+      popup.setAttribute("popover", "auto");
+      popup.style.cssText =
+        "position:fixed;inset:0;width:100vw;height:100vh;background:#999";
+      root.append(popup);
+      popup.showPopover();
+    });
+    const shadowPopoverShot = await request.get(
+      `/__rac/shot?pageId=${encodeURIComponent(pageId)}`,
+      {
+        headers: await auth(),
+        timeout: 15000,
+      },
+    );
+    expect(
+      shadowPopoverShot.status(),
+      shadowPopoverShot.status() === 200 ? "" : await shadowPopoverShot.text(),
+    ).toBe(200);
+    expect(
+      await tab.evaluate(() =>
+        document
+          .querySelector("#shadow-capture-shell")!
+          .shadowRoot!.querySelector("#shadow-capture-popover")!
+          .matches(":popover-open"),
+      ),
+    ).toBe(true);
+    await toolbar.getByRole("button", { name: "Stop sharing" }).click();
+  } finally {
+    await browser.close();
+  }
 });

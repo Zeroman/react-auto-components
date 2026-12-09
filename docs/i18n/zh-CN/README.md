@@ -86,7 +86,7 @@ export default defineConfig({
 
 同时运行多个 dev server 时，CLI 会自动使用唯一有已连接页面的那个服务（响应的 `note` 字段会说明）；`rac pages` 可跨服务聚合列出页面。只有当多个服务都有已连接页面时才需要 `--server <serverId>`，此时会列出每个服务的 ready/offline 页面计数，方便直接判断。死进程的发现文件会被自动清理。通过反向代理或统一入口打开的页面无法注册（跨源），请用服务自身的 localhost 地址打开开发页面。
 
-需要截图时，安装可选的 Playwright，通过 `rac open` 创建托管页面，或通过 CDP 显式连接已有的 Chromium 浏览器。截图接入、完整命令、多服务选择和配置见 [DevTools 使用指南](devtools.md)。
+截图可使用 Playwright 托管页面、通过 CDP 接入已有页面，或在支持的 Chromium 浏览器中通过 DevTools 工具栏授权共享当前标签页。工具栏还提供截图预览、页面检查与日志查看。截图接入、完整命令、多服务选择和配置见 [DevTools 使用指南](devtools.md)。
 
 想直观看到数据变化如何影响界面，可在本地演示的 AutoForm 或 AutoSearch 下打开 **RAC 联动演示**（`form:rac` / `search:rac`）。通过 RAC 填写表单，实时项目预览会同步更新，依赖字段随之显隐；修改搜索条件可观察结果数量和列表变化，切换手动模式还能对比草稿条件与已应用结果。[DevTools 使用指南](devtools.md)提供了操作命令。 点击**开始演示**后，本地服务端自动执行 RAC 步骤，页面暂时锁定交互，每次变化前高亮关注区域并显示提示。可随时点击**停止**或按 Esc 结束。此功能仅在 `pnpm dev:agent` 下启用。
 

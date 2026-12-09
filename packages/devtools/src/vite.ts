@@ -52,6 +52,23 @@ const INPUT_LIMIT = 65536;
 // The client caps its own result bodies below this bound and answers with a
 // small structured error instead, so the limit stays a safety net.
 const RESULT_LIMIT = 2 * 1024 * 1024;
+const SCREENSHOT_LIMIT = 16 * 1024 * 1024;
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+async function screenshotBody(req: IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += bytes.length;
+    if (size > SCREENSHOT_LIMIT)
+      input("Screenshot exceeds the 16 MiB delivery bound.");
+    chunks.push(bytes);
+  }
+  const image = Buffer.concat(chunks);
+  if (!image.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE))
+    input("Screenshot data must be a PNG image.");
+  return image;
+}
 async function body(req: IncomingMessage, limit = INPUT_LIMIT) {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -278,6 +295,7 @@ export function reactAutoComponentsDevtools(
             req.method === "GET" &&
             [
               "client.js",
+              "toolbar.js",
               "demo-client.js",
               "page.js",
               "errors.js",
@@ -292,7 +310,7 @@ export function reactAutoComponentsDevtools(
             return;
           }
           const data =
-            req.method === "POST"
+            req.method === "POST" && route !== "shot-result"
               ? await body(req, route === "result" ? RESULT_LIMIT : INPUT_LIMIT)
               : {};
           const credential =
@@ -307,6 +325,30 @@ export function reactAutoComponentsDevtools(
               "The bridge session token is missing or invalid.",
               "Use rac from this project to discover the current server credentials.",
             );
+          if (route === "shot-result" && req.method === "POST") {
+            const pageId = req.headers["x-rac-page-id"];
+            const connectionId = req.headers["x-rac-connection-id"];
+            const commandId = req.headers["x-rac-command-id"];
+            if (
+              typeof pageId !== "string" ||
+              typeof connectionId !== "string" ||
+              typeof commandId !== "string"
+            )
+              input(
+                "Screenshot delivery requires page, connection and command IDs.",
+              );
+            const image = await screenshotBody(req);
+            if (
+              !registry.screenshotResult(pageId, connectionId, commandId, image)
+            )
+              throw new RacError(
+                "RAC-DEVTOOLS-SCREENSHOT",
+                "The screenshot request is no longer active for this page.",
+                "Run rac shot again for the selected connected page.",
+              );
+            json(res, 200, { ok: true });
+            return;
+          }
           if (route === "demo" && req.method === "POST") {
             if (
               typeof data.pageId !== "string" ||
@@ -459,10 +501,42 @@ export function reactAutoComponentsDevtools(
             const page = registry.select(
               url.searchParams.get("pageId") ?? undefined,
             );
-            const image = await browser.shot(
-              page.pageId,
-              url.searchParams.get("full") === "1",
-            );
+            const full = url.searchParams.get("full") === "1";
+            let image: Buffer;
+            try {
+              image = await browser.shot(page.pageId, full);
+            } catch (error) {
+              if (
+                !(error instanceof RacError) ||
+                error.code !== "RAC-DEVTOOLS-SCREENSHOT" ||
+                !browser.canFallback(error)
+              )
+                throw error;
+              registry.assertConnection(page.pageId, page.connectionId);
+              if (full)
+                throw new RacError(
+                  "RAC-DEVTOOLS-SCREENSHOT",
+                  "Full-page screenshots require a Playwright connection.",
+                  "Use a page created by rac open or configure browserEndpoint; screen sharing captures only the visible viewport.",
+                );
+              server.config.logger.info(
+                "[rac-devtools] If needed, authorize screenshot sharing in the selected page's RAC DevTools toolbar.",
+              );
+              const captured = await registry.command(
+                page.pageId,
+                "displayShot",
+                { timeoutMs: 35000 },
+                40000,
+              );
+              if (!Buffer.isBuffer(captured))
+                throw new RacError(
+                  "RAC-DEVTOOLS-SCREENSHOT",
+                  "The selected page did not return a screenshot image.",
+                  "Authorize the selected tab in its RAC DevTools toolbar and try again.",
+                );
+              image = captured;
+            }
+            registry.assertConnection(page.pageId, page.connectionId);
             res.setHeader("Content-Type", "image/png");
             res.setHeader("Cache-Control", "no-store");
             res.setHeader("X-Rac-Page-Id", page.pageId);

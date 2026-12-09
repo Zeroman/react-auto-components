@@ -219,9 +219,9 @@ Fix: 安装 Playwright 和 Chromium；无显示环境使用 headless，并检查
 
 ## RAC-DEVTOOLS-SCREENSHOT
 
-目标页面没有截图连接。
+目标页面无法提供所请求的截图，或屏幕共享授权失败。
 
-Fix: 使用托管页面，或为该页面配置 browserEndpoint；不使用其他页面替代。
+Fix: 在该页面的 DevTools 工具栏授权共享当前标签页，或使用托管页面、配置 browserEndpoint。整页截图需要 Playwright；不使用其他页面替代。
 
 ## RAC-DEVTOOLS-RESULT
 

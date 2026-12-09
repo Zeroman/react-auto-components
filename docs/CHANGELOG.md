@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Add a DevTools page toolbar for screenshot authorization and preview, page inspection and console output. `rac shot` can fall back to an authorized, verified current-tab capture when no Playwright connection is available.
+
 ## 0.7.0 - 2026-11-27
 
 - `AutoTabs` keeps the active tab inside the list on mount and whenever the list is resized, not only after a switch. The list positions itself instantly (a user-driven tab switch still animates), and only the list scrolls, so a tab bar below the fold no longer drags the page or an outer scroll container into view.

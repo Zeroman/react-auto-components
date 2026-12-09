@@ -20,4 +20,4 @@ Add `.rac/` to `.gitignore`; discovery files contain private session tokens.
 
 [English guide](https://github.com/Zeroman/react-auto-components/blob/main/docs/devtools.md) · [简体中文](https://github.com/Zeroman/react-auto-components/blob/main/docs/i18n/zh-CN/devtools.md)
 
-Browser screenshots require optional Playwright and a managed or explicitly CDP-connected browser. Production builds and preview servers do not enable the bridge.
+Screenshots use a managed/CDP-connected Playwright page or, with user authorization, current-tab sharing in a supported Chromium browser. The page toolbar provides screenshot preview, inspection and console controls. Production builds and preview servers do not enable the bridge.
