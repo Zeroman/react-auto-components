@@ -1,5 +1,6 @@
 import messages from "./messages";
 import racDemoMessages from "./racDemoMessages";
+import selectMessages from "./selectMessages";
 import chatLabMessages from "./chatLabMessages";
 import chatMessages from "./chatMessages";
 import chatRendererMessages from "./chatRendererMessages";
@@ -69,6 +70,8 @@ export function translateMessage(
   if (chatText) return chatText;
   const text = messages[locale]?.[key];
   if (text) return text;
+  const selectText = selectMessages[locale]?.[key] ?? selectMessages.en?.[key];
+  if (selectText) return selectText;
   // Generated demo project names keep a stable numeric suffix.
   const numbered = key.match(/^(.+) (\d+)$/);
   if (numbered && Object.hasOwn(messages.en ?? {}, numbered[1])) {

@@ -10,7 +10,6 @@ import {
   useFloating,
   useInteractions,
   useMergeRefs,
-  useRole,
 } from "@floating-ui/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -28,7 +27,11 @@ import {
 } from "react";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { useAutoText } from "../../core/i18n";
-import { buildFlatSelectItems, mergeUniqueOptions } from "./grouping";
+import {
+  buildFlatSelectItems,
+  filterSelectOptions,
+  mergeUniqueOptions,
+} from "./grouping";
 import type {
   AutoSelectHandle,
   AutoSelectOption,
@@ -129,8 +132,8 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   const resolvedSize = size ?? services.size ?? "medium";
   const resolvedDensity = density ?? services.density ?? "comfortable";
-  const effectiveDebounce =
-    searchDebounceMs ?? (loadOptions ? 250 : 0);
+  const effectiveDebounce = searchDebounceMs ?? (loadOptions ? 250 : 0);
+  const isControlled = Object.hasOwn(props, "value");
 
   const [open, setOpenState] = useState(false);
   const [search, setSearch] = useState("");
@@ -139,7 +142,9 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   // Uncontrolled state for single and multiple modes
   const [localSingle, setLocalSingle] = useState<V | undefined>(() =>
-    !props.multiple && props.defaultValue !== undefined && props.defaultValue !== null
+    !props.multiple &&
+    props.defaultValue !== undefined &&
+    props.defaultValue !== null
       ? props.defaultValue
       : undefined,
   );
@@ -149,10 +154,16 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   // Remote loading state
   const [remoteOptions, setRemoteOptions] = useState<AutoSelectOption<V>[]>([]);
+  const [remoteOptionsSearch, setRemoteOptionsSearch] = useState<string | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadErrorScope, setLoadErrorScope] = useState<"initial" | "more" | null>(null);
+  const [loadErrorSearch, setLoadErrorSearch] = useState<string | null>(null);
+  const [loadErrorScope, setLoadErrorScope] = useState<
+    "initial" | "more" | null
+  >(null);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(-1);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
@@ -178,6 +189,10 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     },
     [disabled, onOpenChange],
   );
+
+  useEffect(() => {
+    if (disabled && open) setOpen(false);
+  }, [disabled, open, setOpen]);
 
   // Debounce search for remote loading
   useEffect(() => {
@@ -205,6 +220,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     setLoading(true);
     setLoadingMore(false);
     setLoadError(null);
+    setLoadErrorSearch(null);
     setLoadErrorScope(null);
 
     loadOptions({
@@ -221,9 +237,10 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           res.hasMore !== undefined
             ? res.hasMore
             : res.total !== undefined
-              ? incoming.length < res.total
+              ? incoming.length > 0 && incoming.length < res.total
               : incoming.length >= pageSize;
         setRemoteOptions([...incoming]);
+        setRemoteOptionsSearch(debouncedSearch);
         setPage(0);
         setHasMore(inferredHasMore);
         setHasLoadedOnce(true);
@@ -233,6 +250,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         if (controller.signal.aborted) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         setLoadError(err instanceof Error ? err.message : String(err));
+        setLoadErrorSearch(debouncedSearch);
         setLoadErrorScope("initial");
         setLoading(false);
         setHasLoadedOnce(true);
@@ -240,68 +258,99 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
     return () => {
       controller.abort();
+      loadMoreAbortRef.current?.abort();
     };
   }, [loadOptions, open, loadOnMount, debouncedSearch, pageSize, reloadEpoch]);
 
-  const loadNextPage = useCallback(() => {
-    if (!loadOptions || loading || loadingMore || !hasMore || loadError) return;
-    const nextPage = page + 1;
-    const controller = new AbortController();
-    loadMoreAbortRef.current?.abort();
-    loadMoreAbortRef.current = controller;
+  const loadNextPage = useCallback(
+    (retry = false) => {
+      if (
+        !loadOptions ||
+        loading ||
+        loadingMore ||
+        !hasMore ||
+        (loadError && !retry) ||
+        search !== debouncedSearch ||
+        remoteOptionsSearch !== search
+      )
+        return;
+      const nextPage = page + 1;
+      const controller = new AbortController();
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = controller;
 
-    setLoadingMore(true);
+      setLoadingMore(true);
+      setLoadError(null);
+      setLoadErrorSearch(null);
+      setLoadErrorScope(null);
 
-    loadOptions({
-      search: debouncedSearch,
-      page: nextPage,
-      pageSize,
-      offset: nextPage * pageSize,
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        const incoming = res.options ?? [];
-        setRemoteOptions((prev) => {
-          const merged = mergeUniqueOptions(prev, incoming);
+      loadOptions({
+        search: debouncedSearch,
+        page: nextPage,
+        pageSize,
+        offset: nextPage * pageSize,
+        signal: controller.signal,
+      })
+        .then((res) => {
+          if (controller.signal.aborted) return;
+          const incoming = res.options ?? [];
+          setRemoteOptions((prev) => mergeUniqueOptions(prev, incoming));
           const nextHasMore =
             res.hasMore !== undefined
               ? res.hasMore
               : res.total !== undefined
-                ? merged.length < res.total
+                ? incoming.length > 0 &&
+                  nextPage * pageSize + incoming.length < res.total
                 : incoming.length >= pageSize;
           setHasMore(nextHasMore);
-          return merged;
+          setPage(nextPage);
+          setLoadingMore(false);
+        })
+        .catch((err: unknown) => {
+          if (controller.signal.aborted) return;
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          setLoadError(err instanceof Error ? err.message : String(err));
+          setLoadErrorSearch(debouncedSearch);
+          setLoadErrorScope("more");
+          setLoadingMore(false);
         });
-        setPage(nextPage);
-        setLoadingMore(false);
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setLoadError(err instanceof Error ? err.message : String(err));
-        setLoadErrorScope("more");
-        setLoadingMore(false);
-      });
-  }, [
-    loadOptions,
-    loading,
-    loadingMore,
-    hasMore,
-    loadError,
-    page,
-    debouncedSearch,
-    pageSize,
-  ]);
+    },
+    [
+      loadOptions,
+      loading,
+      loadingMore,
+      hasMore,
+      loadError,
+      page,
+      debouncedSearch,
+      pageSize,
+      search,
+      remoteOptionsSearch,
+    ],
+  );
 
   // Combine static options (if any) and remote options
   const activeSourceOptions = useMemo(() => {
+    const currentRemoteOptions =
+      remoteOptionsSearch === search ? remoteOptions : [];
     if (loadOptions && options) {
-      return mergeUniqueOptions(options, remoteOptions);
+      return mergeUniqueOptions(
+        filterSelectOptions(options, search, filterOption),
+        currentRemoteOptions,
+      );
     }
-    if (loadOptions) return remoteOptions;
+    if (loadOptions) return currentRemoteOptions;
     return options ?? [];
-  }, [loadOptions, options, remoteOptions]);
+  }, [
+    loadOptions,
+    options,
+    remoteOptions,
+    remoteOptionsSearch,
+    search,
+    filterOption,
+  ]);
+
+  const currentLoadError = loadErrorSearch === search ? loadError : null;
 
   // Option lookup map for resolving selected labels
   const optionMap = useMemo(() => {
@@ -332,14 +381,14 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   // Current selected values
   const singleValue: V | undefined = !props.multiple
-    ? props.value !== undefined
+    ? isControlled
       ? (props.value ?? undefined)
       : localSingle
     : undefined;
 
   const multiValues: readonly V[] = props.multiple
-    ? props.value !== undefined
-      ? props.value
+    ? isControlled
+      ? (props.value ?? [])
       : localMulti
     : [];
 
@@ -357,40 +406,71 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     ? multiValues.length > 0
     : singleValue !== undefined;
 
-  const pinOption = useCallback((opt: AutoSelectOption<V>) => {
-    setPinnedOptions((prev) => {
-      if (prev.some((p) => Object.is(p.value, opt.value))) return prev;
-      return [...prev, opt];
-    });
-  }, []);
+  const pinOptions = useCallback(
+    (optionsToPin: readonly AutoSelectOption<V>[]) => {
+      if (optionsToPin.length === 0) return;
+      setPinnedOptions((prev) => {
+        const indexes = new Map(
+          prev.map((option, index) => [option.value, index]),
+        );
+        let next: AutoSelectOption<V>[] | undefined;
+        for (const option of optionsToPin) {
+          const index = indexes.get(option.value);
+          if (index !== undefined) {
+            if ((next ?? prev)[index] === option) continue;
+            next ??= [...prev];
+            next[index] = option;
+          } else {
+            next ??= [...prev];
+            indexes.set(option.value, next.length);
+            next.push(option);
+          }
+        }
+        return next ?? prev;
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const values = props.multiple
+      ? multiValues
+      : singleValue === undefined
+        ? []
+        : [singleValue];
+    const optionsToPin = values
+      .map((value) => optionMap.get(value))
+      .filter((option): option is AutoSelectOption<V> => option !== undefined);
+    pinOptions(optionsToPin);
+  }, [props.multiple, multiValues, singleValue, optionMap, pinOptions]);
 
   const commitSingle = useCallback(
     (nextVal: V | undefined, opt: AutoSelectOption<V> | undefined) => {
       if (props.multiple) return;
-      if (opt) pinOption(opt);
-      if (props.value === undefined) {
+      if (opt) pinOptions([opt]);
+      if (!isControlled) {
         setLocalSingle(nextVal);
       }
       props.onChange?.(nextVal, opt);
     },
-    [props, pinOption],
+    [props, pinOptions, isControlled],
   );
 
   const commitMulti = useCallback(
     (nextVals: V[], opts: AutoSelectOption<V>[]) => {
       if (!props.multiple) return;
-      for (const o of opts) pinOption(o);
-      if (props.value === undefined) {
+      pinOptions(opts);
+      if (!isControlled) {
         setLocalMulti(nextVals);
       }
       props.onChange?.(nextVals, opts);
     },
-    [props, pinOption],
+    [props, pinOptions, isControlled],
   );
 
   const handleSelectOption = useCallback(
     (opt: AutoSelectOption<V>) => {
-      if (opt.disabled) return;
+      if (disabled || opt.disabled) return;
       if (props.multiple) {
         const exists = multiValues.some((v) => Object.is(v, opt.value));
         const nextVals = exists
@@ -406,7 +486,15 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         triggerRef.current?.focus();
       }
     },
-    [props.multiple, multiValues, optionMap, commitMulti, commitSingle, setOpen],
+    [
+      disabled,
+      props.multiple,
+      multiValues,
+      optionMap,
+      commitMulti,
+      commitSingle,
+      setOpen,
+    ],
   );
 
   const handleClear = useCallback(
@@ -462,8 +550,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   });
 
   const interactions = useInteractions([
-    useDismiss(context),
-    useRole(context, { role: "listbox" }),
+    useDismiss(context, { escapeKey: false }),
   ]);
 
   const setReference = useCallback(
@@ -638,6 +725,13 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       }
 
       if (e.key === "Enter") {
+        if (
+          e.target !== triggerRef.current &&
+          e.target !== searchInputRef.current
+        )
+          return;
+        if (virtual && !virtualItems.some((item) => item.index === activeIndex))
+          return;
         const activeItem = flatItems[activeIndex];
         if (activeItem && activeItem.kind === "option") {
           e.preventDefault();
@@ -653,6 +747,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       activeIndex,
       virtual,
       virtualizer,
+      virtualItems,
       handleSelectOption,
     ],
   );
@@ -664,8 +759,29 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     return String(val);
   };
 
+  const loadingForCurrentSearch = Boolean(
+    loadOptions &&
+    !currentLoadError &&
+    (loading || remoteOptionsSearch !== search),
+  );
+  const showLoadingStatus = loadingForCurrentSearch && flatItems.length === 0;
+  const showErrorStatus = Boolean(currentLoadError) && flatItems.length === 0;
+  const showEmptyStatus =
+    flatItems.length === 0 &&
+    (!loadOptions || hasLoadedOnce) &&
+    !showLoadingStatus &&
+    !showErrorStatus;
+  const showListbox =
+    !showLoadingStatus && !showErrorStatus && !showEmptyStatus;
+  const showFooterLoading =
+    loadingMore || (loadingForCurrentSearch && flatItems.length > 0);
+
   const activeItemId =
-    open && activeIndex >= 0 && flatItems[activeIndex]?.kind === "option"
+    open &&
+    showListbox &&
+    activeIndex >= 0 &&
+    (!virtual || virtualItems.some((item) => item.index === activeIndex)) &&
+    flatItems[activeIndex]?.kind === "option"
       ? `${controlId}-opt-${activeIndex}`
       : undefined;
 
@@ -758,6 +874,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
               type="hidden"
               name={name}
               value={String(v)}
+              disabled={disabled}
             />
           ))
         ) : (
@@ -765,6 +882,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
             type="hidden"
             name={name}
             value={singleValue !== undefined ? String(singleValue) : ""}
+            disabled={disabled}
           />
         ))}
 
@@ -776,7 +894,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={open ? listboxId : undefined}
+        aria-controls={open && showListbox ? listboxId : undefined}
         aria-activedescendant={activeItemId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
@@ -863,14 +981,11 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           >
             <div
               ref={setFloating}
-              className={cx(
-                "auto-root auto-select-menu",
-                classNames?.menu,
-              )}
+              className={cx("auto-root auto-select-menu", classNames?.menu)}
               data-size={resolvedSize}
               data-density={resolvedDensity}
               style={{ ...floatingStyles, ...styles?.menu }}
-              onKeyDown={handleKeyDown}
+              {...interactions.getFloatingProps({ onKeyDown: handleKeyDown })}
             >
               {searchable && (
                 <div className="auto-select-search-wrap">
@@ -880,6 +995,8 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                     className={cx("auto-select-search", classNames?.search)}
                     style={styles?.search}
                     aria-label={tr("Search options")}
+                    aria-controls={showListbox ? listboxId : undefined}
+                    aria-activedescendant={activeItemId}
                     placeholder={searchPlaceholder ?? tr("Search options")}
                     value={search}
                     onChange={(e) => {
@@ -892,7 +1009,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 </div>
               )}
 
-              {loading && flatItems.length === 0 ? (
+              {showLoadingStatus ? (
                 <div
                   className={cx("auto-select-status", classNames?.status)}
                   style={styles?.status}
@@ -900,7 +1017,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 >
                   {loadingText ?? tr("Loading...")}
                 </div>
-              ) : loadError && flatItems.length === 0 ? (
+              ) : showErrorStatus ? (
                 <div
                   className={cx(
                     "auto-select-status auto-select-error",
@@ -909,20 +1026,20 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                   style={styles?.status}
                   role="alert"
                 >
-                  <span>{loadError}</span>
+                  <span>{currentLoadError}</span>
                   <button
                     type="button"
                     className="auto-select-retry"
                     onClick={() => {
                       setLoadError(null);
+                      setLoadErrorSearch(null);
                       setReloadEpoch((e) => e + 1);
                     }}
                   >
                     {tr("Retry")}
                   </button>
                 </div>
-              ) : flatItems.length === 0 &&
-                (!loadOptions || hasLoadedOnce) ? (
+              ) : showEmptyStatus ? (
                 <div
                   className={cx("auto-select-status", classNames?.status)}
                   style={styles?.status}
@@ -943,7 +1060,6 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                     ...styles?.listbox,
                   }}
                   onScroll={handleListboxScroll}
-                  {...interactions.getFloatingProps()}
                 >
                   {virtual ? (
                     <div
@@ -979,30 +1095,35 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 </div>
               )}
 
-              {(loadingMore || (loadError && flatItems.length > 0)) && (
+              {(showFooterLoading ||
+                (currentLoadError && flatItems.length > 0)) && (
                 <div
                   className={cx(
                     "auto-select-footer",
-                    loadError && "auto-select-error",
+                    currentLoadError && "auto-select-error",
                     classNames?.status,
                   )}
                   style={styles?.status}
-                  role={loadError ? "alert" : undefined}
+                  role={currentLoadError ? "alert" : undefined}
                 >
-                  {loadingMore ? (
-                    <span>{loadingText ?? tr("Loading more...")}</span>
+                  {showFooterLoading ? (
+                    <span>
+                      {loadingText ??
+                        tr(loadingMore ? "Loading more..." : "Loading...")}
+                    </span>
                   ) : (
                     <>
-                      <span>{loadError}</span>
+                      <span>{currentLoadError}</span>
                       <button
                         type="button"
                         className="auto-select-retry"
                         onClick={() => {
                           const scope = loadErrorScope;
                           setLoadError(null);
+                          setLoadErrorSearch(null);
                           setLoadErrorScope(null);
                           if (scope === "more") {
-                            loadNextPage();
+                            loadNextPage(true);
                           } else {
                             setReloadEpoch((e) => e + 1);
                           }

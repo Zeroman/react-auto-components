@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   AutoSelect,
   type AutoSelectLoadParams,
   type AutoSelectOption,
   type AutoSelectValue,
 } from "@zeroman.yang/react-auto-components";
+import { useDemoLanguage, useDemoText } from "../i18n";
 import "./mock/mock.css";
 
 const GROUPED_OPTIONS: AutoSelectOption[] = [
@@ -13,14 +14,28 @@ const GROUPED_OPTIONS: AutoSelectOption[] = [
   { label: "Mango", value: "mango", group: "Fruits" },
   { label: "Carrot", value: "carrot", group: "Vegetables" },
   { label: "Spinach", value: "spinach", group: "Vegetables" },
-  { label: "Broccoli (out of stock)", value: "broccoli", group: "Vegetables", disabled: true },
+  {
+    label: "Broccoli (out of stock)",
+    value: "broccoli",
+    group: "Vegetables",
+    disabled: true,
+  },
   { label: "Sparkling Water", value: "water" },
 ];
 
 const REMOTE_TOTAL = 10000;
-const REMOTE_GROUPS = ["Engineering", "Design", "Product", "Operations", "Support"];
+const REMOTE_GROUPS = [
+  "Engineering",
+  "Design",
+  "Product",
+  "Operations",
+  "Support",
+];
 
-async function mockLoadUsers(params: AutoSelectLoadParams) {
+async function mockLoadUsers(
+  params: AutoSelectLoadParams,
+  tr: ReturnType<typeof useDemoText>,
+) {
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, 180);
     params.signal.addEventListener(
@@ -35,10 +50,12 @@ async function mockLoadUsers(params: AutoSelectLoadParams) {
 
   const q = params.search.trim().toLowerCase();
   const matched: AutoSelectOption<string>[] = [];
+  const groups = REMOTE_GROUPS.map((group) => tr(group));
+  const userLabel = tr("User #{0} ({1})");
 
   for (let i = 0; i < REMOTE_TOTAL; i++) {
-    const group = REMOTE_GROUPS[i % REMOTE_GROUPS.length];
-    const label = `User #${i + 1} (${group})`;
+    const group = groups[i % groups.length];
+    const label = userLabel.replace("{0}", String(i + 1)).replace("{1}", group);
     if (q && !label.toLowerCase().includes(q)) continue;
     matched.push({
       label,
@@ -56,37 +73,86 @@ async function mockLoadUsers(params: AutoSelectLoadParams) {
 }
 
 export function SelectDemo({ example }: { example?: string }) {
-  const [singleValue, setSingleValue] = useState<AutoSelectValue | undefined>("apple");
-  const [multiValues, setMultiValues] = useState<AutoSelectValue[]>(["apple", "carrot"]);
-  const [massiveValue, setMassiveValue] = useState<AutoSelectValue | undefined>(undefined);
-  const [remoteValues, setRemoteValues] = useState<AutoSelectValue[]>(["user-1"]);
+  const tr = useDemoText();
+  const { locale } = useDemoLanguage();
+  const [singleValue, setSingleValue] = useState<AutoSelectValue | undefined>(
+    "apple",
+  );
+  const [multiValues, setMultiValues] = useState<AutoSelectValue[]>([
+    "apple",
+    "carrot",
+  ]);
+  const [massiveValue, setMassiveValue] = useState<AutoSelectValue | undefined>(
+    undefined,
+  );
+  const [remoteValues, setRemoteValues] = useState<AutoSelectValue[]>([
+    "user-1",
+  ]);
 
-  const massiveOptions = useMemo<AutoSelectOption<number>[]>(
+  const groupedOptions = useMemo(
     () =>
-      Array.from({ length: 50000 }, (_, i) => ({
-        label: `SKU-${String(i + 1).padStart(5, "0")} · Item ${i + 1}`,
-        value: i + 1,
-        group: `Warehouse ${Math.floor(i / 500) + 1}`,
+      GROUPED_OPTIONS.map((option) => ({
+        ...option,
+        label: tr(option.label),
+        group: option.group ? tr(option.group) : undefined,
       })),
-    [],
+    [tr],
+  );
+  const massiveOptions = useMemo<AutoSelectOption<number>[]>(() => {
+    if (example !== "massive") return [];
+    const itemLabel = tr("SKU-{0} · Item {1}");
+    const warehouseLabel = tr("Warehouse {0}");
+    const warehouses = Array.from({ length: 100 }, (_, i) =>
+      warehouseLabel.replace("{0}", String(i + 1)),
+    );
+    return Array.from({ length: 50000 }, (_, i) => ({
+      label: itemLabel
+        .replace("{0}", String(i + 1).padStart(5, "0"))
+        .replace("{1}", String(i + 1)),
+      value: i + 1,
+      group: warehouses[Math.floor(i / 500)],
+    }));
+  }, [example, tr]);
+  const loadUsers = useCallback(
+    (params: AutoSelectLoadParams) => mockLoadUsers(params, tr),
+    [tr],
+  );
+  const remoteSelectedOptions = useMemo(
+    () =>
+      remoteValues.flatMap((value) => {
+        if (typeof value !== "string") return [];
+        const match = /^user-(\d+)$/.exec(value);
+        const number = Number(match?.[1]);
+        if (!Number.isInteger(number) || number < 1 || number > REMOTE_TOTAL)
+          return [];
+        const group = tr(REMOTE_GROUPS[(number - 1) % REMOTE_GROUPS.length]);
+        return [
+          { label: tr("User #{0} ({1})", [number, group]), value, group },
+        ];
+      }),
+    [remoteValues, tr],
   );
 
   if (example === "massive") {
     return (
       <section className="card auto-root mock-demo">
-        <h2>AutoSelect — 50,000 Grouped Items (Virtualized)</h2>
+        <h2>{tr("AutoSelect — 50,000 Grouped Items (Virtualized)")}</h2>
         <p className="muted">
-          50,000 items across 100 groups are flattened and virtualized so only visible rows mount in the DOM.
+          {tr(
+            "50,000 items across 100 groups are flattened and virtualized so only visible rows mount in the DOM.",
+          )}
         </p>
         <div className="mock-split">
           <AutoSelect
             options={massiveOptions}
             value={massiveValue}
             onChange={(val) => setMassiveValue(val)}
-            placeholder="Search 50,000 SKUs..."
+            placeholder={tr("Search 50,000 SKUs...")}
           />
           <div className="mock-result" aria-live="polite">
-            Selected: {massiveValue === undefined ? "None" : String(massiveValue)}
+            {tr("Selected: {0}", [
+              massiveValue === undefined ? tr("None") : String(massiveValue),
+            ])}
           </div>
         </div>
       </section>
@@ -96,23 +162,29 @@ export function SelectDemo({ example }: { example?: string }) {
   if (example === "remote") {
     return (
       <section className="card auto-root mock-demo">
-        <h2>AutoSelect — Massive Paginated Remote Loading</h2>
+        <h2>{tr("AutoSelect — Massive Paginated Remote Loading")}</h2>
         <p className="muted">
-          Simulates 10,000 server-side grouped records loaded 50 per page on open, debounced search, and infinite scroll.
+          {tr(
+            "Simulates 10,000 server-side grouped records loaded 50 per page on open, debounced search, and infinite scroll.",
+          )}
         </p>
         <div className="mock-split">
           <AutoSelect
+            key={locale}
             multiple
-            loadOptions={mockLoadUsers}
+            loadOptions={loadUsers}
             pageSize={50}
             maxTagCount={3}
-            selectedOptions={[{ label: "User #1 (Engineering)", value: "user-1", group: "Engineering" }]}
+            selectedOptions={remoteSelectedOptions}
             value={remoteValues}
             onChange={(vals) => setRemoteValues(vals)}
-            placeholder="Search 10,000 remote users..."
+            placeholder={tr("Search 10,000 remote users...")}
           />
           <div className="mock-result" aria-live="polite">
-            Selected ({remoteValues.length}): {remoteValues.join(", ") || "None"}
+            {tr("Selected ({0}): {1}", [
+              remoteValues.length,
+              remoteValues.join(", ") || tr("None"),
+            ])}
           </div>
         </div>
       </section>
@@ -121,33 +193,36 @@ export function SelectDemo({ example }: { example?: string }) {
 
   return (
     <section className="card auto-root mock-demo">
-      <h2>AutoSelect — Grouped Single &amp; Multiple</h2>
+      <h2>{tr("AutoSelect — Grouped Single & Multiple")}</h2>
       <p className="muted">
-        Supports <code>{"[{ label, value, group }]"}</code> data with automatic group headers, search, and tag collapsing.
+        {tr(
+          "Supports grouped option data with automatic group headers, search, and tag collapsing.",
+        )}{" "}
+        (<code>{"[{ label, value, group }]"}</code>)
       </p>
       <div style={{ display: "grid", gap: 16, maxWidth: 420 }}>
         <div>
           <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
-            Single Select (Grouped)
+            {tr("Single Select (Grouped)")}
           </label>
           <AutoSelect
-            options={GROUPED_OPTIONS}
+            options={groupedOptions}
             value={singleValue}
             onChange={(val) => setSingleValue(val)}
-            placeholder="Choose food..."
+            placeholder={tr("Choose food...")}
           />
         </div>
         <div>
           <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
-            Multiple Select (maxTagCount=2)
+            {tr("Multiple Select (maxTagCount=2)")}
           </label>
           <AutoSelect
             multiple
-            options={GROUPED_OPTIONS}
+            options={groupedOptions}
             value={multiValues}
             maxTagCount={2}
             onChange={(vals) => setMultiValues(vals)}
-            placeholder="Choose multiple..."
+            placeholder={tr("Choose multiple...")}
           />
         </div>
       </div>

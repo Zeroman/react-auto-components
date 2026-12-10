@@ -8,6 +8,29 @@ function valueKey(value: AutoSelectValue): string {
   return `${typeof value}:${String(value)}`;
 }
 
+export function filterSelectOptions<V extends AutoSelectValue>(
+  options: readonly AutoSelectOption<V>[],
+  search: string,
+  filterOption?: (option: AutoSelectOption<V>, search: string) => boolean,
+): readonly AutoSelectOption<V>[] {
+  const trimmed = search.trim();
+  if (!trimmed) return options;
+  const normalizedSearch = trimmed.toLocaleLowerCase();
+
+  return options.filter((option) => {
+    if (filterOption) return filterOption(option, search);
+    if (option.label.toLocaleLowerCase().includes(normalizedSearch))
+      return true;
+    if (
+      option.group &&
+      option.group.toLocaleLowerCase().includes(normalizedSearch)
+    ) {
+      return true;
+    }
+    return false;
+  });
+}
+
 /**
  * Filters and groups options by `option.group`, preserving first-seen group order.
  * Ungrouped options appear first without a group header.
@@ -18,28 +41,13 @@ export function buildFlatSelectItems<V extends AutoSelectValue>(
   search: string,
   filterOption?: (option: AutoSelectOption<V>, search: string) => boolean,
 ): FlatSelectItem<V>[] {
-  const trimmed = search.trim();
-  const normalizedSearch = trimmed.toLocaleLowerCase();
-
-  const matches = (option: AutoSelectOption<V>): boolean => {
-    if (!trimmed) return true;
-    if (filterOption) return filterOption(option, search);
-    if (option.label.toLocaleLowerCase().includes(normalizedSearch)) return true;
-    if (
-      option.group &&
-      option.group.toLocaleLowerCase().includes(normalizedSearch)
-    ) {
-      return true;
-    }
-    return false;
-  };
+  const filteredOptions = filterSelectOptions(options, search, filterOption);
 
   const ungrouped: AutoSelectOption<V>[] = [];
   const groups = new Map<string, AutoSelectOption<V>[]>();
 
-  for (let i = 0; i < options.length; i++) {
-    const option = options[i];
-    if (!matches(option)) continue;
+  for (let i = 0; i < filteredOptions.length; i++) {
+    const option = filteredOptions[i];
     const groupName = option.group?.trim();
     if (!groupName) {
       ungrouped.push(option);

@@ -24,14 +24,16 @@ const options = [
 
 | Prop | Behavior |
 | --- | --- |
-| `options` | Local option array (`{ label, value, group?, disabled?, description? }[]`). Grouped options are automatically organized under group headers while preserving first-seen group order. |
+| `options` | Local option array (`{ label, value, group?, disabled?, description? }[]`). Grouped options are automatically organized under group headers while preserving first-seen group order. Local options are filtered locally even when `loadOptions` is also provided. |
 | `loadOptions` | Async paginated loader `({ search, page, pageSize, offset, signal }) => Promise<{ options, hasMore?, total? }>`. Loads on open (or mount when `loadOnMount` is true), debounces search, aborts stale requests, and fetches the next page on scroll. |
+| `value` / `defaultValue` | Passing `value` makes the select controlled, including when its value is `undefined` or `null` (single mode). Omit `value` to use `defaultValue` and internal state. |
 | `multiple` | Default `false`. Enables multi-select with removable tags and `maxTagCount` collapsing. |
 | `virtual` | Default `true`. Virtualizes the flattened group + option list via `@tanstack/react-virtual` for 10,000+ options. |
 | `pageSize` | Default `50`. Number of items requested per page when `loadOptions` is provided. |
 | `searchDebounceMs` | Default `250` when `loadOptions` is set, otherwise `0`. |
 | `searchable` | Default `true`. Shows a search input inside the dropdown. |
 | `clearable` | Default `true`. Shows a clear button when a selection is present. |
+| `name` / `disabled` | `name` includes the selection in native form submission. A disabled select cannot be changed and does not submit its values. |
 | `selectedOptions` | Pre-resolved option objects for selected values not yet loaded by `loadOptions`. |
 | `maxTagCount` | Maximum tags displayed in `multiple` mode before collapsing remaining items into `+N`. |
 
@@ -39,4 +41,5 @@ const options = [
 
 - **Local massive datasets**: Pass 50,000+ grouped or flat items to `options`. `AutoSelect` flattens group headers and options into one virtualized list so only visible rows are mounted in the DOM.
 - **Remote paginated loading**: Pass `loadOptions` to fetch pages on demand. Scrolling near the bottom of the dropdown automatically triggers the next page when `hasMore` is true. Failed requests display an error with a **Retry** button.
+- **Remote search**: Results from an earlier search are hidden while the new query is pending; server results are not filtered again locally.
 - **Label preservation**: Selected options are cached internally (or provided via `selectedOptions` / `resolveLabel`) so trigger labels and tags remain visible even when a remote search changes the loaded option list.

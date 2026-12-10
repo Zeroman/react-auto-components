@@ -231,11 +231,11 @@ function PageExample({
 const pages: ReadonlyArray<readonly [string, ReactNode, string, string]> = [
   ["table", tableIcon, "AutoTable", "Smart table"],
   ["form", formIcon, "AutoForm", "Dynamic form"],
+  ["select", formIcon, "AutoSelect", "Grouped & virtualized select"],
   ["search", searchIcon, "AutoSearch", "Search panel"],
   ["dialog", dialogIcon, "AutoDialog", "Dialog"],
   ["tabs", tabsIcon, "AutoTabs", "Tab navigation"],
   ["menu", tabsIcon, "AutoMenu", "mock.menuPage"],
-  ["select", formIcon, "AutoSelect", "Grouped & virtualized select"],
   ["chat", chatIcon, "AutoChat", "chat.title"],
   ["tree-demo", treeIcon, "AutoNav", "Component Tree Navigation"],
 ];
