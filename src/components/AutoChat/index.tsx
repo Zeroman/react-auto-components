@@ -1,4 +1,5 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { useLatestRef } from "../../internal/useLatestRef";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { useLibraryStyles } from "../../core/dev";
 import { useChatScroll } from "./useChatScroll";
@@ -81,8 +82,7 @@ function ChatContent<T extends AutoChatMessage>({
   ) as unknown as AutoChatLabels;
   const [local, setLocal] = useState(defaultValue);
   const draft = value ?? local;
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
+  const draftRef = useLatestRef(draft);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
@@ -94,7 +94,17 @@ function ChatContent<T extends AutoChatMessage>({
   const editor = useRef<HTMLTextAreaElement>(null);
   const errorId = useId();
   const virtualList = useRef<VirtualChatHandle>(null);
-  const scroll = useChatScroll(autoFollow, virtual);
+  // Destructured so the Compiler sees plain handlers and values here; the
+  // element and follow refs only feed ref attributes and the virtual list.
+  const {
+    viewport: viewportRef,
+    content: contentRef,
+    following: followingRef,
+    showLatest,
+    scrollToBottom,
+    onScroll,
+    pause,
+  } = useChatScroll(autoFollow, virtual);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -102,15 +112,15 @@ function ChatContent<T extends AutoChatMessage>({
     };
   }, []);
   useImperativeHandle(ref, () => ({
-    scrollToBottom: scroll.scrollToBottom,
+    scrollToBottom,
     scrollToMessage: (id) => {
       const index = messages.findIndex((message) => message.id === id);
       if (index < 0) return false;
-      scroll.pause();
+      pause();
       if (virtual) virtualList.current?.scrollToIndex(index);
       else {
-        const row = scroll.content.current?.children[index];
-        const el = scroll.viewport.current;
+        const row = contentRef.current?.children[index];
+        const el = viewportRef.current;
         if (row && el)
           el.scrollTop +=
             row.getBoundingClientRect().top - el.getBoundingClientRect().top;
@@ -118,7 +128,7 @@ function ChatContent<T extends AutoChatMessage>({
       return true;
     },
     focusComposer: () => editor.current?.focus(),
-    getScrollElement: () => scroll.viewport.current,
+    getScrollElement: () => viewportRef.current,
   }));
 
   const change = (next: string) => {
@@ -160,7 +170,7 @@ function ChatContent<T extends AutoChatMessage>({
     pendingLoad.current = true;
     setLoading(true);
     setLoadFailed(false);
-    scroll.pause();
+    pause();
     try {
       await onLoadOlder();
     } catch (error) {
@@ -228,15 +238,15 @@ function ChatContent<T extends AutoChatMessage>({
       {header != null && <header className="auto-chat-header">{header}</header>}
       <div className="auto-chat-history-shell">
         <div
-          ref={scroll.viewport}
+          ref={viewportRef}
           className="auto-chat-history"
           role="log"
           aria-label={labels.conversation}
           aria-live="off"
           tabIndex={0}
-          onScroll={scroll.onScroll}
+          onScroll={onScroll}
           onWheel={(event) => {
-            if (event.deltaY < 0) scroll.pause();
+            if (event.deltaY < 0) pause();
           }}
         >
           {hasMore && onLoadOlder && (
@@ -264,26 +274,26 @@ function ChatContent<T extends AutoChatMessage>({
             <VirtualChatMessages
               ref={virtualList}
               messages={messages}
-              viewport={scroll.viewport}
-              content={scroll.content}
-              following={scroll.following}
+              viewport={viewportRef}
+              content={contentRef}
+              following={followingRef}
               autoFollow={autoFollow}
               estimate={Math.max(24, estimatedMessageHeight)}
               overscan={Math.max(0, overscan)}
               renderRow={renderRow}
             />
           ) : (
-            <div ref={scroll.content} className="auto-chat-messages">
+            <div ref={contentRef} className="auto-chat-messages">
               {messages.map(renderRow)}
             </div>
           )}
         </div>
-        {scroll.showLatest && (
+        {showLatest && (
           <div className="auto-chat-latest-bar">
             <button
               type="button"
               className="auto-chat-latest"
-              onClick={scroll.scrollToBottom}
+              onClick={scrollToBottom}
             >
               {labels.latest} ↓
             </button>

@@ -163,9 +163,15 @@ function createStore() {
     tabs: [],
     ready: false,
   };
+  let active = false;
   const listeners = new Set<() => void>();
   return {
-    active: false,
+    get active() {
+      return active;
+    },
+    setActive(value: boolean) {
+      active = value;
+    },
     pending: new Set<string>(),
     get: () => snapshot,
     subscribe(listener: () => void) {
@@ -206,9 +212,9 @@ export function useAutoTabsWorkspace(
   const store = useMemo(() => createStore(), [key, storage]);
   const snapshot = useSyncExternalStore(store.subscribe, store.get, store.get);
   useEffect(() => {
-    store.active = true;
+    store.setActive(true);
     return () => {
-      store.active = false;
+      store.setActive(false);
     };
   }, [store]);
 

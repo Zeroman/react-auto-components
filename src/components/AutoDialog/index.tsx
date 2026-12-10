@@ -1,4 +1,5 @@
 import type { TipConfig } from "../../core/tip";
+import { useLatestRef } from "../../internal/useLatestRef";
 import { useAutoText } from "../../core/i18n";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -188,6 +189,29 @@ export function AutoDialog<T extends object>({
     />
   ) : null;
 }
+type FooterRenderer = (actions: {
+  submit: () => void;
+  cancel: () => void;
+  busy: boolean;
+}) => ReactNode;
+/**
+ * Calls the footer render prop in its own component. The handlers are plain
+ * props here, so the React Compiler does not treat the call as handing
+ * ref-reading closures (ManagedDialog's submit/close) to a render-time call.
+ */
+function DialogFooter({
+  footer,
+  submit,
+  cancel,
+  busy,
+}: {
+  footer: FooterRenderer;
+  submit: () => void;
+  cancel: () => void;
+  busy: boolean;
+}) {
+  return <>{footer({ submit, cancel, busy })}</>;
+}
 function ManagedDialog<T extends object>({
   options,
   remove,
@@ -212,8 +236,7 @@ function ManagedDialog<T extends object>({
         : undefined) ?? options.defaultValue,
     ),
   );
-  const current = useRef(values);
-  current.current = values;
+  const current = useLatestRef(values);
   const form = useRef<AutoFormHandle<T>>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -263,8 +286,7 @@ function ManagedDialog<T extends object>({
       setBusy(false);
     }
   }
-  const closeRef = useRef(close);
-  closeRef.current = close;
+  const closeRef = useLatestRef(close);
   useEffect(() => {
     register?.(() => closeRef.current("close"));
   }, [register]);
@@ -397,11 +419,12 @@ function ManagedDialog<T extends object>({
           {!options.hideFooter && (
             <footer className="auto-actions auto-dialog-footer">
               {options.footer ? (
-                options.footer({
-                  submit: () => void submit(),
-                  cancel: () => void close("cancel"),
-                  busy,
-                })
+                <DialogFooter
+                  footer={options.footer}
+                  submit={() => void submit()}
+                  cancel={() => void close("cancel")}
+                  busy={busy}
+                />
               ) : (
                 <>
                   {options.showReset && (

@@ -26,6 +26,7 @@ import type {
   AutoRouteConfig,
   AutoRouteContextValue,
 } from "./types";
+import { useLatestRef } from "../../internal/useLatestRef";
 
 let ticketSerial = 0;
 
@@ -88,12 +89,9 @@ export function useAutoRoute(config?: AutoRouteConfig): AutoRouteContextValue {
   // increment of useRef(++serial) and reading a ref during render.
   const ticketId = useState(() => ++ticketSerial)[0];
 
-  const configRef = useRef(config);
-  configRef.current = config;
-  const isContextActiveRef = useRef(isContextActive);
-  isContextActiveRef.current = isContextActive;
-  const servicesRef = useRef(services);
-  servicesRef.current = services;
+  const configRef = useLatestRef(config);
+  const isContextActiveRef = useLatestRef(isContextActive);
+  const servicesRef = useLatestRef(services);
 
   // Subscribe to navigation state
   const state = useSyncExternalStore(
@@ -142,8 +140,7 @@ export function useAutoRoute(config?: AutoRouteConfig): AutoRouteContextValue {
   const pendingAbort = useRef(
     new Map<AbortController, { cancelled: boolean }>(),
   );
-  const currentController = useRef(controller);
-  currentController.current = controller;
+  const currentController = useLatestRef(controller);
 
   useEffect(() => {
     const scheduled = pendingAbort.current.get(controller);
