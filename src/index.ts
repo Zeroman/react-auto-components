@@ -11,6 +11,7 @@ export * from "./core/tip";
 export { DefaultTip } from "./internal/AutoTip";
 import "./styles/base.css";
 export * from "./components/AutoForm";
+export * from "./components/AutoSelect";
 export * from "./components/AutoSearch";
 export * from "./components/AutoDialog";
 export * from "./components/AutoTabs";

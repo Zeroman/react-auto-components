@@ -29,6 +29,7 @@ import { SearchDemo, type SearchExampleKind } from "./examples/SearchDemo";
 import { DialogDemo } from "./examples/DialogDemo";
 import { TabsDemo } from "./examples/TabsDemo";
 import { MenuDemo } from "./examples/MenuDemo";
+import { SelectDemo } from "./examples/SelectDemo";
 import { ServerTableDemo } from "./examples/mock/ServerTableDemo";
 import { ServerFormDemo } from "./examples/mock/ServerFormDemo";
 import { ServerSearchDemo } from "./examples/mock/ServerSearchDemo";
@@ -205,6 +206,9 @@ function PageExample({
     if (example === "server") return <ServerMenuDemo />;
     return <MenuDemo />;
   }
+  if (page === "select") {
+    return <SelectDemo example={example} />;
+  }
   if (page === "chat") {
     if (example === "permissions")
       return <ChatPermissionsDemo {...permissions} />;
@@ -231,6 +235,7 @@ const pages: ReadonlyArray<readonly [string, ReactNode, string, string]> = [
   ["dialog", dialogIcon, "AutoDialog", "Dialog"],
   ["tabs", tabsIcon, "AutoTabs", "Tab navigation"],
   ["menu", tabsIcon, "AutoMenu", "mock.menuPage"],
+  ["select", formIcon, "AutoSelect", "Grouped & virtualized select"],
   ["chat", chatIcon, "AutoChat", "chat.title"],
   ["tree-demo", treeIcon, "AutoNav", "Component Tree Navigation"],
 ];

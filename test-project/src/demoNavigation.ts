@@ -141,6 +141,23 @@ export const demoExamples: Record<string, readonly DemoExample[]> = {
     serverSchema,
     permissions("menu"),
   ],
+  select: [
+    {
+      id: "grouped",
+      label: "Grouped",
+      tip: "Grouped options with single and multiple selection.",
+    },
+    {
+      id: "massive",
+      label: "Massive data",
+      tip: "50,000 grouped options virtualized smoothly in the DOM.",
+    },
+    {
+      id: "remote",
+      label: "Remote & Infinite Scroll",
+      tip: "Paginated async loading across 10,000 records with debounced search.",
+    },
+  ],
   chat: [
     {
       id: "conversation",

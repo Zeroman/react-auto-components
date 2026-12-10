@@ -10,6 +10,7 @@ const documents = [
   "CHANGELOG.md",
   "errors.md",
   "auto-form.md",
+  "auto-select.md",
   "auto-search.md",
   "auto-table.md",
   "auto-dialog.md",
@@ -58,7 +59,7 @@ test("translated headings and fenced example structure do not cause drift", () =
   );
   const result = check(root);
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain("14 active translations checked");
+  expect(result.stdout).toContain("15 active translations checked");
   expect(result.stderr).toBe("");
 });
 

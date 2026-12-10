@@ -29,6 +29,7 @@ const rawSources = import.meta.glob<string>(
     "./examples/TabsStateDemo.tsx",
     "./examples/TabsFocusDemo.tsx",
     "./examples/MenuDemo.tsx",
+    "./examples/SelectDemo.tsx",
     "./examples/PermissionsDemo.tsx",
     "./examples/mock/access.ts",
     "./examples/NavigationDemo.tsx",
@@ -83,6 +84,7 @@ const baseExampleFiles: Record<string, readonly string[]> = {
     "TabsFocusDemo.tsx",
   ],
   menu: ["MenuDemo.tsx"],
+  select: ["SelectDemo.tsx"],
   "tree-demo": ["NavigationDemo.tsx"],
 };
 
@@ -158,6 +160,11 @@ const defaultFileByExample: Record<string, Record<string, string>> = {
   },
   menu: {
     component: "MenuDemo.tsx",
+  },
+  select: {
+    grouped: "SelectDemo.tsx",
+    massive: "SelectDemo.tsx",
+    remote: "SelectDemo.tsx",
   },
   "tree-demo": {
     details: "NavigationDemo.tsx",

@@ -5,6 +5,7 @@ Schema-driven React 19 components. Read this file first. Behavior, thrown callba
 ## Docs
 
 - Forms and fields: docs/auto-form.md
+- Select (`AutoSelect`, grouped & virtualized): docs/auto-select.md
 - Search (`AutoSearch`) and the query AST: docs/auto-search.md
 - Tables: docs/auto-table.md
 - Dialogs: docs/auto-dialog.md

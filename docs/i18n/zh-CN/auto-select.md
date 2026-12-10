@@ -1,0 +1,42 @@
+# AutoSelect
+
+[English](../../auto-select.md) | **简体中文**
+
+支持分组数据结构（`[{ label, value, group }]`）、虚拟列表渲染以及海量分页异步加载（无限滚动）的选择器组件。
+
+```tsx
+import { AutoSelect } from "@zeroman.yang/react-auto-components";
+
+const options = [
+  { label: "Apple", value: "apple", group: "Fruits" },
+  { label: "Carrot", value: "carrot", group: "Vegetables" },
+  { label: "Banana", value: "banana", group: "Fruits" },
+];
+
+<AutoSelect
+  options={options}
+  placeholder="Choose food"
+  onChange={(value, option) => console.log(value, option)}
+/>;
+```
+
+## 行为与属性
+
+| 属性 | 行为 |
+| --- | --- |
+| `options` | 本地选项数组（`{ label, value, group?, disabled?, description? }[]`）。带 `group` 的选项会自动按首次出现的分组顺序归类并渲染分组标题。 |
+| `loadOptions` | 异步分页加载器 `({ search, page, pageSize, offset, signal }) => Promise<{ options, hasMore?, total? }>`。默认在展开时加载（设置 `loadOnMount` 可在挂载时加载），搜索自动防抖并取消过期请求，滚动到底部自动加载下一页。 |
+| `multiple` | 默认 `false`。开启多选模式，支持可移除标签及 `maxTagCount` 折叠显示。 |
+| `virtual` | 默认 `true`。通过 `@tanstack/react-virtual` 对分组标题与选项扁平化列表进行虚拟滚动渲染，支持万级以上选项。 |
+| `pageSize` | 默认 `50`。使用 `loadOptions` 时每页请求的数据条数。 |
+| `searchDebounceMs` | 使用 `loadOptions` 时默认 `250`ms，本地模式默认 `0`。 |
+| `searchable` | 默认 `true`。在下拉面板中显示搜索输入框。 |
+| `clearable` | 默认 `true`。有选中项时显示清除按钮。 |
+| `selectedOptions` | 用于在远程分页尚未加载到对应数据时，预先提供已选中值的选项对象以正确展示标签。 |
+| `maxTagCount` | 多选模式下最多展示的标签数量，超出部分折叠为 `+N`。 |
+
+## 海量数据与远程加载
+
+- **本地海量数据**：直接向 `options` 传入数万条分组或扁平数据，`AutoSelect` 会将分组标题和选项扁平化为单一虚拟列表，仅挂载可视区域内的 DOM 节点。
+- **远程分页加载**：传入 `loadOptions` 按需分页拉取数据。滚动接近列表底部且 `hasMore` 为 `true` 时自动加载下一页；加载失败时会显示错误信息和**重试**按钮。
+- **已选项标签保持**：组件内部会缓存已选中的选项（也可通过 `selectedOptions` 或 `resolveLabel` 提供），确保远程搜索或翻页后触发器中的已选文本和标签不会丢失。

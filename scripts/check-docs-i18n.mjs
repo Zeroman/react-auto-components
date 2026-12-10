@@ -14,6 +14,7 @@ const documents = [
   "CHANGELOG.md",
   "errors.md",
   "auto-form.md",
+  "auto-select.md",
   "auto-search.md",
   "auto-table.md",
   "auto-dialog.md",

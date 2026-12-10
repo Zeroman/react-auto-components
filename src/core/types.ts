@@ -132,6 +132,8 @@ export interface Option {
   value: string | number | boolean;
   label: string;
   disabled?: boolean;
+  /** Optional group name used by `AutoSelect` to render group headers. */
+  group?: string;
   /** Next cascader column. Ignored by select, radio, and checkbox. */
   children?: readonly Option[];
 }
