@@ -156,7 +156,7 @@ export interface AutoSelectSingleProps<
 export interface AutoSelectMultipleProps<
   V extends AutoSelectValue = AutoSelectValue,
 > extends AutoSelectBaseProps<V> {
-  type?: "select" | "checkbox";
+  type?: "select" | "checkbox" | "segment";
   multiple: true;
   value?: readonly V[];
   defaultValue?: readonly V[];

@@ -359,6 +359,11 @@ describe("AutoSelect", () => {
       label: "Remote B",
       value: "rb",
     });
+
+    // Clicking the selected radio again deselects it
+    await u.click(screen.getByRole("radio", { name: "Remote B" }));
+    expect(onRadioChange).toHaveBeenLastCalledWith(undefined, undefined);
+    expect(screen.getByRole("radio", { name: "Remote B" })).not.toBeChecked();
   });
 
   test("renders checkbox indicator in dropdown multiple mode", async () => {
@@ -416,5 +421,71 @@ describe("AutoSelect", () => {
       "aria-checked",
       "true",
     );
+
+    // Clicking the currently selected segment again deselects it (clearable defaults to true)
+    await u.click(screen.getByRole("radio", { name: "Week" }));
+    expect(onChange).toHaveBeenLastCalledWith(undefined, undefined);
+    expect(screen.getByRole("radio", { name: "Week" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+
+    // clearable={false} prevents deselecting on re-click
+    const onLockedChange = vi.fn();
+    render(
+      <AutoSelect
+        type="segment"
+        clearable={false}
+        options={[
+          { label: "A", value: "a" },
+          { label: "B", value: "b" },
+        ]}
+        defaultValue="a"
+        onChange={onLockedChange}
+      />,
+    );
+    await u.click(screen.getByRole("radio", { name: "A" }));
+    expect(onLockedChange).toHaveBeenLastCalledWith("a", {
+      label: "A",
+      value: "a",
+    });
+    expect(screen.getByRole("radio", { name: "A" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  test("renders segment mode with multiple selection", async () => {
+    const u = userEvent.setup();
+    const onChange = vi.fn();
+
+    render(
+      <AutoSelect
+        type="segment"
+        multiple
+        options={[
+          { label: "Mon", value: "mon" },
+          { label: "Tue", value: "tue" },
+          { label: "Wed", value: "wed" },
+        ]}
+        defaultValue={["mon"]}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByRole("group")).toBeInTheDocument();
+    await u.click(screen.getByRole("checkbox", { name: "Tue" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      ["mon", "tue"],
+      [
+        { label: "Mon", value: "mon" },
+        { label: "Tue", value: "tue" },
+      ],
+    );
+
+    await u.click(screen.getByRole("checkbox", { name: "Mon" }));
+    expect(onChange).toHaveBeenLastCalledWith(["tue"], [
+      { label: "Tue", value: "tue" },
+    ]);
   });
 });

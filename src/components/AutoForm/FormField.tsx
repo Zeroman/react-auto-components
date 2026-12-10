@@ -292,7 +292,11 @@ export function FormField<T extends object>({
     return isMultiSelect ? (
       <AutoSelect
         {...selectBaseProps}
-        type={field.selectType === "checkbox" ? "checkbox" : "select"}
+        type={
+          field.selectType === "checkbox" || field.selectType === "segment"
+            ? field.selectType
+            : "select"
+        }
         multiple
         value={Array.isArray(value) ? (value as AutoSelectValue[]) : []}
         onChange={(nextValues) => onChange(nextValues)}

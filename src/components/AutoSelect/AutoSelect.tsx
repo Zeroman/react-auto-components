@@ -137,11 +137,11 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     selectType === "segment";
   const isMultiple =
     selectType === "checkbox" ||
-    (selectType === "select" && Boolean(props.multiple));
+    ((selectType === "select" || selectType === "segment") &&
+      Boolean(props.multiple));
   const effectiveSearchable =
     searchable ?? (!isInline || Boolean(loadOptions));
-  const effectiveClearable =
-    clearable ?? (selectType === "select" || selectType === "checkbox");
+  const effectiveClearable = clearable ?? true;
 
   const resolvedSize = size ?? services.size ?? "medium";
   const resolvedDensity = density ?? services.density ?? "comfortable";
@@ -519,7 +519,13 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           .filter((o): o is AutoSelectOption<V> => o !== undefined);
         commitMulti(nextVals, nextOpts);
       } else {
-        commitSingle(opt.value, opt);
+        const isAlreadySelected =
+          singleValue !== undefined && Object.is(singleValue, opt.value);
+        if (isInline && effectiveClearable && isAlreadySelected) {
+          commitSingle(undefined, undefined);
+        } else {
+          commitSingle(opt.value, opt);
+        }
         if (!isInline) {
           setOpen(false);
           triggerRef.current?.focus();
@@ -530,6 +536,8 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       disabled,
       isMultiple,
       isInline,
+      effectiveClearable,
+      singleValue,
       multiValues,
       optionMap,
       commitMulti,
@@ -1011,8 +1019,9 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     ) : null;
 
   if (isInline) {
-    const showToolbar =
-      effectiveSearchable || (effectiveClearable && hasSelection && !disabled);
+    const showClearButton =
+      isMultiple && effectiveClearable && hasSelection && !disabled;
+    const showToolbar = effectiveSearchable || showClearButton;
     const radioName = name ?? controlId;
     return (
       <div
@@ -1051,7 +1060,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 }}
               />
             )}
-            {effectiveClearable && hasSelection && !disabled && (
+            {showClearButton && (
               <button
                 type="button"
                 aria-label={tr("Clear")}
@@ -1068,7 +1077,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           <div
             id={controlId}
             ref={inlineRef}
-            role={selectType === "checkbox" ? "group" : "radiogroup"}
+            role={isMultiple ? "group" : "radiogroup"}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             aria-describedby={ariaDescribedBy}
@@ -1107,7 +1116,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                   <button
                     key={item.key}
                     type="button"
-                    role="radio"
+                    role={isMultiple ? "checkbox" : "radio"}
                     aria-checked={selected}
                     disabled={itemDisabled}
                     data-selected={selected || undefined}
@@ -1152,7 +1161,20 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                     disabled={itemDisabled}
                     aria-describedby={ariaDescribedBy}
                     aria-invalid={ariaInvalid}
-                    onChange={() => handleSelectOption(opt)}
+                    onClick={() => {
+                      if (
+                        selectType === "radio" &&
+                        selected &&
+                        effectiveClearable
+                      ) {
+                        handleSelectOption(opt);
+                      }
+                    }}
+                    onChange={() => {
+                      if (selectType !== "radio" || !selected) {
+                        handleSelectOption(opt);
+                      }
+                    }}
                   />
                   {renderOption ? (
                     renderOption(opt, { selected, active: false })

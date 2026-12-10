@@ -95,6 +95,9 @@ export function SelectDemo({ example }: { example?: string }) {
   const [segmentValue, setSegmentValue] = useState<AutoSelectValue | undefined>(
     "apple",
   );
+  const [segmentMultiValues, setSegmentMultiValues] = useState<
+    AutoSelectValue[]
+  >(["apple", "mango"]);
   const [checkboxValues, setCheckboxValues] = useState<AutoSelectValue[]>([
     "apple",
     "carrot",
@@ -222,6 +225,18 @@ export function SelectDemo({ example }: { example?: string }) {
               options={groupedOptions.slice(0, 3)}
               value={segmentValue}
               onChange={(val) => setSegmentValue(val)}
+            />
+          </div>
+          <div>
+            <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+              {tr('Segmented Multiple (type="segment", multiple)')}
+            </label>
+            <AutoSelect
+              type="segment"
+              multiple
+              options={groupedOptions.slice(0, 3)}
+              value={segmentMultiValues}
+              onChange={(vals) => setSegmentMultiValues(vals)}
             />
           </div>
           <div>

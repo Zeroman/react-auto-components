@@ -62,6 +62,8 @@ const messages: Record<string, Record<string, string>> = {
       "Same options, grouping, and search logic rendered as inline checkbox/radio controls or inside AutoForm.",
     'Inline Radio (type="radio")': 'Inline Radio (type="radio")',
     'Segmented (type="segment")': 'Segmented (type="segment")',
+    'Segmented Multiple (type="segment", multiple)':
+      'Segmented Multiple (type="segment", multiple)',
     "Segmented Control": "Segmented Control",
     'Inline Checkbox (type="checkbox", searchable)':
       'Inline Checkbox (type="checkbox", searchable)',
@@ -124,6 +126,8 @@ const messages: Record<string, Record<string, string>> = {
       "复用同一套选项、分组与搜索逻辑，支持平铺单选框、多选框以及在 AutoForm 中使用。",
     'Inline Radio (type="radio")': '平铺单选（type="radio"）',
     'Segmented (type="segment")': '分段选择器（type="segment"）',
+    'Segmented Multiple (type="segment", multiple)':
+      '分段多选（type="segment", multiple）',
     "Segmented Control": "分段选择器",
     'Inline Checkbox (type="checkbox", searchable)':
       '平铺多选（type="checkbox"，可搜索）',

@@ -2646,41 +2646,44 @@ nav.auto-menu > .auto-menu-list {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: 3px;
   border: 1px solid var(--auto-border);
   border-radius: var(--auto-radius, 8px);
-  background: var(--auto-bg-subtle, rgba(0, 0, 0, 0.04));
+  background: var(--auto-muted);
 }
 .auto-select-segment-track .auto-select-group {
   flex: 0 0 100%;
   padding: 4px 6px 2px;
 }
-.auto-select-segment-item {
+.auto-root .auto-select-segment-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 4px 12px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: calc(var(--auto-radius, 8px) - 2px);
   background: transparent;
   color: var(--auto-secondary);
   font-size: 13px;
   line-height: 1.4;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-.auto-select-segment-item:hover:not(:disabled) {
-  color: var(--auto-text);
-}
-.auto-select-segment-item.is-selected {
+.auto-root .auto-select-segment-item:hover:not(:disabled) {
   background: var(--auto-bg);
   color: var(--auto-text);
-  font-weight: 500;
-  box-shadow: 0 1px 2px var(--auto-shadow-soft, rgba(0, 0, 0, 0.08));
 }
-.auto-select-segment-item:disabled {
-  opacity: 0.5;
+.auto-root .auto-select-segment-item.is-selected,
+.auto-root .auto-select-segment-item.is-selected:hover:not(:disabled) {
+  background: var(--auto-accent);
+  border-color: var(--auto-accent);
+  color: var(--auto-on-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px var(--auto-shadow-soft);
+}
+.auto-root .auto-select-segment-item:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 .auto-select[data-size="small"] .auto-select-segment-item {
