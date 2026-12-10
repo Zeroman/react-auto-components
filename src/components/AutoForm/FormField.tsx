@@ -2,6 +2,8 @@ import { useAutoText } from "../../core/i18n";
 import { useEffect, useRef, useState } from "react";
 import type {
   AnyField,
+  ComponentDensity,
+  ComponentSize,
   FieldContext,
   FieldClassNames,
   FieldStyles,
@@ -18,6 +20,8 @@ export function FormField<T extends object>({
   readOnly,
   resetEpoch = 0,
   onUploadPending,
+  size,
+  density,
   classNames,
   styles,
 }: {
@@ -26,6 +30,8 @@ export function FormField<T extends object>({
   readOnly?: boolean;
   resetEpoch?: number;
   onUploadPending?: (id: string, pending: boolean) => void;
+  size?: ComponentSize;
+  density?: ComponentDensity;
   classNames?: FieldClassNames;
   styles?: FieldStyles;
 }) {
@@ -94,11 +100,31 @@ export function FormField<T extends object>({
       : undefined;
   if (widget) return widget(enrichedContext as FieldContext<Values>);
   if (readOnly || type === "text") {
+    const labelByValue = Array.isArray(value)
+      ? (() => {
+          const map = new Map<unknown, string>();
+          for (const o of options) {
+            const val = o.value;
+            if (!map.has(val)) map.set(val, o.label);
+          }
+          for (const o of selectedOptions) {
+            const val = o.value;
+            if (!map.has(val)) map.set(val, o.label);
+          }
+          return map;
+        })()
+      : null;
+
     const resolveReadOnlyLabel = (item: unknown): string => {
-      const match =
-        options.find((o) => Object.is(o.value, item)) ??
-        selectedOptions.find((o) => Object.is(o.value, item));
-      if (match) return match.label;
+      if (labelByValue) {
+        const matchLabel = labelByValue.get(item);
+        if (matchLabel !== undefined) return matchLabel;
+      } else {
+        const match =
+          options.find((o) => Object.is(o.value, item)) ??
+          selectedOptions.find((o) => Object.is(o.value, item));
+        if (match) return match.label;
+      }
       if (
         field.resolveLabel &&
         (typeof item === "string" ||
@@ -229,8 +255,13 @@ export function FormField<T extends object>({
     type === "virtual-select" ||
     (type === "select" && field.virtual)
   ) {
+    const { className: _c, style: _s, ...selectCommon } = common;
     const selectBaseProps = {
-      ...common,
+      ...selectCommon,
+      size,
+      density,
+      classNames: inputClassName ? { trigger: inputClassName } : undefined,
+      styles: hasInputStyle ? { trigger: inputStyle } : undefined,
       placeholder: field.placeholder,
       options: field.options !== undefined ? options : undefined,
       loadOptions: field.loadOptions,

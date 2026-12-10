@@ -1,4 +1,4 @@
-import type { Field, AutoTableProps } from "../src";
+import type { Field, AutoSelectOption, AutoTableProps } from "../src";
 type Model = { count: number; name: string };
 const good: Field<Model> = { name: "count", defaultValue: 1 };
 // @ts-expect-error default values follow the field type
@@ -59,6 +59,34 @@ const autoSelectRemote: Field<Choice> = {
   searchable: true,
   clearable: true,
 };
+const virtualSelectRemote: Field<Choice> = {
+  name: "status",
+  type: "virtual-select",
+  options: [],
+  loadOptions: async () => ({ options: [] }),
+};
+const virtualFlagRemote: Field<Choice> = {
+  name: "status",
+  type: "select",
+  virtual: true,
+  options: [],
+  loadOptions: async () => ({ options: [] }),
+};
+const labelStringStatus = (value: string) => value.toUpperCase();
+const filterStringStatus = (option: AutoSelectOption<string>, search: string) =>
+  option.value.includes(search);
+const stringLabelSelect: Field<Choice> = {
+  name: "status",
+  type: "auto-select",
+  options: [],
+  resolveLabel: labelStringStatus,
+};
+const stringFilterSelect: Field<Choice> = {
+  name: "status",
+  type: "auto-select",
+  options: [],
+  filterOption: filterStringStatus,
+};
 const displayTitle: Field<Choice> = {
   type: "title",
   label: "Section Title",
@@ -77,6 +105,10 @@ void rangeScalar;
 void between;
 void virtualSelect;
 void autoSelectRemote;
+void virtualSelectRemote;
+void virtualFlagRemote;
+void stringLabelSelect;
+void stringFilterSelect;
 void displayTitle;
 void displayDivider;
 void loose;

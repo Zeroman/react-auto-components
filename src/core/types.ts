@@ -373,47 +373,29 @@ export interface SwitchField<
   type: "switch";
 }
 
-/**
- * Closed set of options. `options` is required at compile time.
- * `"checkbox"` stores an array and keeps `false` as a real value.
- * `"cascader"` stores the path array and reads `Option.children`.
- * `"select-v2"` / `"virtual-select"` virtualizes long lists. `"multiple"` applies to selects.
- */
-export interface ChoiceField<
-  T extends object,
-  K extends FieldName<T> = FieldName<T>,
-> extends FieldShared<T, K> {
-  type: ChoiceFieldType;
-  /** Static list, or a function of the other values. An empty list renders no choices. */
-  options: Dynamic<readonly Option[], T>;
-  /** `"select"` / `"select-v2"` / `"virtual-select"` only. Stores an array of option values. */
-  multiple?: boolean;
-  /** Virtualize long lists of options. */
-  virtual?: boolean;
-  /** Show search input inside the dropdown (`virtual-select` / `select-v2` / `virtual: true`). */
-  searchable?: boolean;
-  /** Allow clearing the current selection (`virtual-select` / `select-v2` / `virtual: true`). */
-  clearable?: boolean;
-  /** Maximum selected tags shown in multiple mode before collapsing into `+N`. */
-  maxTagCount?: number;
-}
+type SelectValueFor<V> = 0 extends 1 & V
+  ? AutoSelectValue
+  : [NonNullable<V>] extends [readonly (infer Item)[]]
+    ? Extract<NonNullable<Item>, AutoSelectValue> extends never
+      ? AutoSelectValue
+      : Extract<NonNullable<Item>, AutoSelectValue>
+    : Extract<NonNullable<V>, AutoSelectValue> extends never
+      ? AutoSelectValue
+      : Extract<NonNullable<V>, AutoSelectValue>;
 
 /**
- * Full-featured virtualized & async paginated select powered by `AutoSelect`.
- * Provide static `options`, async `loadOptions`, or both.
+ * Shared options supported by `AutoSelect`-backed choice fields
+ * (`"auto-select"`, `"select-v2"`, `"virtual-select"`, and `"select"` with `virtual: true`).
  */
-export interface AutoSelectField<
+export interface AutoSelectFieldOptions<
   T extends object,
   K extends FieldName<T> = FieldName<T>,
-> extends FieldShared<T, K> {
-  type: "auto-select";
-  /** Static or dynamic local options (supports grouping via `group`). */
-  options?: Dynamic<readonly AutoSelectOption[], T>;
+> {
   /** Async paginated loader for remote search and infinite scroll. */
   loadOptions?: AutoSelectLoader;
   /** Store an array of selected values. */
   multiple?: boolean;
-  /** Enable virtualized list rendering. Default `true`. */
+  /** Enable virtualized list rendering. Default `true` for `auto-select`. */
   virtual?: boolean;
   /** Page size passed to `loadOptions`. Default `50`. */
   pageSize?: number;
@@ -423,9 +405,9 @@ export interface AutoSelectField<
   selectedOptions?: Dynamic<readonly AutoSelectOption[], T>;
   /** Load initial page immediately on mount instead of waiting for first open. */
   loadOnMount?: boolean;
-  /** Show search input inside the dropdown. Default `true`. */
+  /** Show search input inside the dropdown. */
   searchable?: boolean;
-  /** Allow clearing the current selection. Default `true`. */
+  /** Allow clearing the current selection. */
   clearable?: boolean;
   /** Maximum selected tags shown in multiple mode before collapsing into `+N`. */
   maxTagCount?: number;
@@ -440,13 +422,44 @@ export interface AutoSelectField<
   searchPlaceholder?: string;
   emptyText?: string;
   loadingText?: string;
-  filterOption?: (option: AutoSelectOption, search: string) => boolean;
+  filterOption?: (
+    option: AutoSelectOption<SelectValueFor<T[K]>>,
+    search: string,
+  ) => boolean;
   renderOption?: (
-    option: AutoSelectOption,
+    option: AutoSelectOption<SelectValueFor<T[K]>>,
     state: { selected: boolean; active: boolean },
   ) => ReactNode;
   renderGroup?: (group: string, count: number) => ReactNode;
-  resolveLabel?: (value: AutoSelectValue) => string;
+  resolveLabel?: (value: SelectValueFor<T[K]>) => string;
+}
+
+/**
+ * Closed set of options. `options` is required at compile time.
+ * `"checkbox"` stores an array and keeps `false` as a real value.
+ * `"cascader"` stores the path array and reads `Option.children`.
+ * `"select-v2"` / `"virtual-select"` virtualizes long lists. `"multiple"` applies to selects.
+ */
+export interface ChoiceField<
+  T extends object,
+  K extends FieldName<T> = FieldName<T>,
+> extends FieldShared<T, K>, AutoSelectFieldOptions<T, K> {
+  type: ChoiceFieldType;
+  /** Static list, or a function of the other values. An empty list renders no choices. */
+  options: Dynamic<readonly Option[], T>;
+}
+
+/**
+ * Full-featured virtualized & async paginated select powered by `AutoSelect`.
+ * Provide static `options`, async `loadOptions`, or both.
+ */
+export interface AutoSelectField<
+  T extends object,
+  K extends FieldName<T> = FieldName<T>,
+> extends FieldShared<T, K>, AutoSelectFieldOptions<T, K> {
+  type: "auto-select";
+  /** Static or dynamic local options (supports grouping via `group`). */
+  options?: Dynamic<readonly AutoSelectOption[], T>;
 }
 
 /**
@@ -702,13 +715,13 @@ export interface AnyField<T extends object> extends Access, TipConfig {
   searchPlaceholder?: string;
   emptyText?: string;
   loadingText?: string;
-  filterOption?: (option: AutoSelectOption, search: string) => boolean;
+  filterOption?: (option: AutoSelectOption<any>, search: string) => boolean;
   renderOption?: (
-    option: AutoSelectOption,
+    option: AutoSelectOption<any>,
     state: { selected: boolean; active: boolean },
   ) => ReactNode;
   renderGroup?: (group: string, count: number) => ReactNode;
-  resolveLabel?: (value: AutoSelectValue) => string;
+  resolveLabel?: (value: any) => string;
   span?: number;
   lineBreak?: boolean;
   style?: CSSProperties;

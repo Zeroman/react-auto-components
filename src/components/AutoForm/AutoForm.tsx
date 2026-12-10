@@ -443,6 +443,8 @@ export function AutoForm<T extends object>({
                     resetEpoch={resetEpoch}
                     onUploadPending={trackUpload}
                     field={f}
+                    size={size}
+                    density={density}
                     classNames={effectiveClassNames}
                     styles={effectiveStyles}
                     context={{

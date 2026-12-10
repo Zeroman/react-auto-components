@@ -498,7 +498,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   );
 
   const handleClear = useCallback(
-    (e?: MouseEvent) => {
+    (e?: MouseEvent | KeyboardEvent) => {
       e?.stopPropagation();
       if (disabled) return;
       if (props.multiple) {
@@ -506,12 +506,15 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       } else {
         commitSingle(undefined, undefined);
       }
+      if (e && e.type === "keydown") {
+        triggerRef.current?.focus();
+      }
     },
     [disabled, props.multiple, commitMulti, commitSingle],
   );
 
   const handleRemoveTag = useCallback(
-    (val: V, e: MouseEvent) => {
+    (val: V, e: MouseEvent | KeyboardEvent) => {
       e.stopPropagation();
       if (disabled || !props.multiple) return;
       const nextVals = multiValues.filter((v) => !Object.is(v, val));
@@ -519,6 +522,9 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         .map((v) => optionMap.get(v))
         .filter((o): o is AutoSelectOption<V> => o !== undefined);
       commitMulti(nextVals, nextOpts);
+      if (e.type === "keydown") {
+        triggerRef.current?.focus();
+      }
     },
     [disabled, props.multiple, multiValues, optionMap, commitMulti],
   );
@@ -924,10 +930,16 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                   {!disabled && (
                     <span
                       role="button"
-                      tabIndex={-1}
+                      tabIndex={0}
                       aria-label={tr("Remove")}
                       className="auto-select-tag-remove"
                       onClick={(e) => handleRemoveTag(val, e)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleRemoveTag(val, e);
+                        }
+                      }}
                     >
                       ×
                     </span>
@@ -951,10 +963,16 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           {clearable && hasSelection && !disabled && (
             <span
               role="button"
-              tabIndex={-1}
+              tabIndex={0}
               aria-label={tr("Clear")}
               className="auto-select-clear"
               onClick={handleClear}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleClear(e);
+                }
+              }}
             >
               ×
             </span>
@@ -969,7 +987,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         <FloatingPortal
           root={
             context.elements.domReference?.closest<HTMLElement>(
-              '[role="dialog"]',
+              'dialog, [role="dialog"]',
             ) ?? undefined
           }
         >
@@ -984,6 +1002,11 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
               className={cx("auto-root auto-select-menu", classNames?.menu)}
               data-size={resolvedSize}
               data-density={resolvedDensity}
+              data-auto-theme={
+                triggerRef.current
+                  ?.closest<HTMLElement>("[data-auto-theme]")
+                  ?.getAttribute("data-auto-theme") ?? undefined
+              }
               style={{ ...floatingStyles, ...styles?.menu }}
               {...interactions.getFloatingProps({ onKeyDown: handleKeyDown })}
             >
