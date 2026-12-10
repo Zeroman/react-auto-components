@@ -1,6 +1,7 @@
 export { AutoSelect } from "./AutoSelect";
 export type {
   AutoSelectBaseProps,
+  AutoSelectCheckboxProps,
   AutoSelectClassNames,
   AutoSelectHandle,
   AutoSelectLoadParams,
@@ -11,5 +12,6 @@ export type {
   AutoSelectProps,
   AutoSelectSingleProps,
   AutoSelectStyles,
+  AutoSelectType,
   AutoSelectValue,
 } from "./types";

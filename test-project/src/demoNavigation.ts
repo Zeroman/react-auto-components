@@ -157,6 +157,11 @@ export const demoExamples: Record<string, readonly DemoExample[]> = {
       label: "Remote & Infinite Scroll",
       tip: "Paginated async loading across 10,000 records with debounced search.",
     },
+    {
+      id: "inline",
+      label: "Checkbox, Radio & Form",
+      tip: "Inline checkbox and radio modes plus AutoForm auto-select integration.",
+    },
   ],
   chat: [
     {

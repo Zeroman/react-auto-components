@@ -24,6 +24,7 @@ const options = [
 
 | 属性 | 行为 |
 | --- | --- |
+| `type` | 展示与选择形态：`"select"`（默认下拉组合框）、`"checkbox"`（平铺多选框组）、`"radio"`（平铺单选框组）或 `"segment"`（分段控制器），共享同一套 `options`、分组、搜索与 `loadOptions` 异步加载逻辑。 |
 | `options` | 本地选项数组（`{ label, value, group?, disabled?, description? }[]`）。带 `group` 的选项会自动按首次出现的分组顺序归类并渲染分组标题。即使同时提供 `loadOptions`，本地选项仍会在本地筛选。 |
 | `loadOptions` | 异步分页加载器 `({ search, page, pageSize, offset, signal }) => Promise<{ options, hasMore?, total? }>`。默认在展开时加载（设置 `loadOnMount` 可在挂载时加载），搜索自动防抖并取消过期请求，滚动到底部自动加载下一页。 |
 | `value` / `defaultValue` | 传入 `value` 即为受控模式，即使值为 `undefined` 或 `null`（单选模式）也是如此。省略 `value` 时使用 `defaultValue` 和内部状态。 |

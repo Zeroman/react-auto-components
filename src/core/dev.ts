@@ -7,6 +7,7 @@ import type { ChoiceFieldType } from "./types";
 interface WarnField {
   name?: string;
   type?: string;
+  virtual?: boolean;
   options?: unknown;
   loadOptions?: unknown;
   render?: unknown;
@@ -53,10 +54,17 @@ export function warnFields(
     const missingOptions =
       field.options == null ||
       (Array.isArray(field.options) && field.options.length === 0);
+    const supportsLoadOptions =
+      field.type === "auto-select" ||
+      field.type === "select-v2" ||
+      field.type === "virtual-select" ||
+      (field.type === "select" && field.virtual);
     if (
       field.type &&
-      ((CHOICE.has(field.type as ChoiceFieldType) && missingOptions) ||
-        (field.type === "auto-select" && missingOptions && !field.loadOptions))
+      missingOptions &&
+      (CHOICE.has(field.type as ChoiceFieldType) ||
+        field.type === "auto-select") &&
+      !(supportsLoadOptions && field.loadOptions)
     ) {
       devWarn(
         component,

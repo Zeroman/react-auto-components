@@ -372,3 +372,30 @@ test(
     expect(valueReads).toBeLessThan(count * 20);
   },
 );
+
+test("legacy virtual select fields with loadOptions do not emit missing-options warnings", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  render(
+    <AutoForm<{ a: string; b: string }>
+      fields={[
+        {
+          name: "a",
+          label: "Virtual",
+          type: "virtual-select",
+          options: [],
+          loadOptions: async () => ({ options: [] }),
+        },
+        {
+          name: "b",
+          label: "Select Virtual",
+          type: "select",
+          virtual: true,
+          options: [],
+          loadOptions: async () => ({ options: [] }),
+        },
+      ]}
+    />,
+  );
+
+  expect(warn).not.toHaveBeenCalled();
+});

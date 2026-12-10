@@ -3,6 +3,8 @@ import type { ComponentDensity, ComponentSize, Option } from "../../core/types";
 
 export type AutoSelectValue = Option["value"];
 
+export type AutoSelectType = "select" | "checkbox" | "radio" | "segment";
+
 /**
  * Option item for `AutoSelect`.
  * Compatible with `[ { label: 'xx', value: 'xx', group: 'yy' } ]`.
@@ -77,6 +79,8 @@ export interface AutoSelectBaseProps<
 > {
   id?: string;
   name?: string;
+  /** Display and selection mode. Default `"select"` (dropdown combobox). `"checkbox"`, `"radio"`, and `"segment"` render inline groups sharing the same options/loadOptions logic. */
+  type?: AutoSelectType;
   /** Static or local options (supports massive datasets via virtualization). */
   options?: readonly AutoSelectOption<V>[];
   /** Async paginated loader for massive/remote datasets and infinite scroll. */
@@ -139,6 +143,7 @@ export interface AutoSelectBaseProps<
 export interface AutoSelectSingleProps<
   V extends AutoSelectValue = AutoSelectValue,
 > extends AutoSelectBaseProps<V> {
+  type?: "select" | "radio" | "segment";
   multiple?: false;
   value?: V | null;
   defaultValue?: V | null;
@@ -151,7 +156,18 @@ export interface AutoSelectSingleProps<
 export interface AutoSelectMultipleProps<
   V extends AutoSelectValue = AutoSelectValue,
 > extends AutoSelectBaseProps<V> {
+  type?: "select" | "checkbox";
   multiple: true;
+  value?: readonly V[];
+  defaultValue?: readonly V[];
+  onChange?: (value: V[], options: AutoSelectOption<V>[]) => void;
+}
+
+export interface AutoSelectCheckboxProps<
+  V extends AutoSelectValue = AutoSelectValue,
+> extends AutoSelectBaseProps<V> {
+  type: "checkbox";
+  multiple?: boolean;
   value?: readonly V[];
   defaultValue?: readonly V[];
   onChange?: (value: V[], options: AutoSelectOption<V>[]) => void;
@@ -159,7 +175,8 @@ export interface AutoSelectMultipleProps<
 
 export type AutoSelectProps<V extends AutoSelectValue = AutoSelectValue> =
   | AutoSelectSingleProps<V>
-  | AutoSelectMultipleProps<V>;
+  | AutoSelectMultipleProps<V>
+  | AutoSelectCheckboxProps<V>;
 
 export type FlatSelectItem<V extends AutoSelectValue = AutoSelectValue> =
   | {

@@ -296,4 +296,125 @@ describe("AutoSelect", () => {
     });
     expect(onChange).toHaveBeenLastCalledWith(undefined, undefined);
   });
+
+  test("renders inline checkbox and radio modes sharing options, grouping, search, and async loadOptions", async () => {
+    const u = userEvent.setup();
+    const onCheckboxChange = vi.fn();
+
+    render(
+      <AutoSelect
+        type="checkbox"
+        options={groupedOptions}
+        defaultValue={["apple"]}
+        searchable
+        onChange={onCheckboxChange}
+      />,
+    );
+
+    expect(screen.getByRole("group")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Apple" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Broccoli" })).toBeDisabled();
+
+    await u.click(screen.getByRole("checkbox", { name: "Carrot" }));
+    expect(onCheckboxChange).toHaveBeenLastCalledWith(
+      ["apple", "carrot"],
+      expect.arrayContaining([
+        expect.objectContaining({ value: "apple" }),
+        expect.objectContaining({ value: "carrot" }),
+      ]),
+    );
+
+    // Search filters inline checkboxes
+    await u.type(screen.getByRole("textbox", { name: "Search options" }), "ban");
+    expect(screen.getByRole("checkbox", { name: "Banana" })).toBeVisible();
+    expect(
+      screen.queryByRole("checkbox", { name: "Carrot" }),
+    ).not.toBeInTheDocument();
+
+    // Clear resets selection
+    await u.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onCheckboxChange).toHaveBeenLastCalledWith([], []);
+
+    const onRadioChange = vi.fn();
+    const loadRemote = vi.fn(async () => ({
+      options: [
+        { label: "Remote A", value: "ra" },
+        { label: "Remote B", value: "rb" },
+      ],
+      hasMore: false,
+    }));
+
+    render(
+      <AutoSelect
+        type="radio"
+        loadOptions={loadRemote}
+        searchDebounceMs={0}
+        onChange={onRadioChange}
+      />,
+    );
+
+    expect(await screen.findByRole("radio", { name: "Remote A" })).toBeVisible();
+    await u.click(screen.getByRole("radio", { name: "Remote B" }));
+    expect(onRadioChange).toHaveBeenCalledWith("rb", {
+      label: "Remote B",
+      value: "rb",
+    });
+  });
+
+  test("renders checkbox indicator in dropdown multiple mode", async () => {
+    const u = userEvent.setup();
+    render(
+      <AutoSelect
+        multiple
+        options={groupedOptions}
+        defaultValue={["apple"]}
+        virtual={false}
+      />,
+    );
+
+    await u.click(screen.getByRole("combobox"));
+    const appleOpt = screen.getByRole("option", { name: "Apple" });
+    const bananaOpt = screen.getByRole("option", { name: "Banana" });
+    expect(
+      appleOpt.querySelector(".auto-select-option-checkbox.is-checked"),
+    ).toBeInTheDocument();
+    expect(
+      bananaOpt.querySelector(".auto-select-option-checkbox:not(.is-checked)"),
+    ).toBeInTheDocument();
+  });
+
+  test("renders segment mode as a radiogroup pill bar", async () => {
+    const u = userEvent.setup();
+    const onChange = vi.fn();
+
+    render(
+      <AutoSelect
+        type="segment"
+        options={[
+          { label: "Day", value: "day" },
+          { label: "Week", value: "week" },
+          { label: "Month", value: "month", disabled: true },
+        ]}
+        defaultValue="day"
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByRole("radiogroup")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Day" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByRole("radio", { name: "Month" })).toBeDisabled();
+
+    await u.click(screen.getByRole("radio", { name: "Week" }));
+    expect(onChange).toHaveBeenCalledWith("week", {
+      label: "Week",
+      value: "week",
+    });
+    expect(screen.getByRole("radio", { name: "Week" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
 });

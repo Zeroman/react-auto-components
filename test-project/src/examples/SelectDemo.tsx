@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import {
+  AutoForm,
   AutoSelect,
   type AutoSelectLoadParams,
   type AutoSelectOption,
@@ -88,6 +89,17 @@ export function SelectDemo({ example }: { example?: string }) {
   const [remoteValues, setRemoteValues] = useState<AutoSelectValue[]>([
     "user-1",
   ]);
+  const [radioValue, setRadioValue] = useState<AutoSelectValue | undefined>(
+    "apple",
+  );
+  const [segmentValue, setSegmentValue] = useState<AutoSelectValue | undefined>(
+    "apple",
+  );
+  const [checkboxValues, setCheckboxValues] = useState<AutoSelectValue[]>([
+    "apple",
+    "carrot",
+  ]);
+  const [formResult, setFormResult] = useState<string>("");
 
   const groupedOptions = useMemo(
     () =>
@@ -185,6 +197,109 @@ export function SelectDemo({ example }: { example?: string }) {
               remoteValues.length,
               remoteValues.join(", ") || tr("None"),
             ])}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (example === "inline") {
+    return (
+      <section className="card auto-root mock-demo">
+        <h2>{tr("AutoSelect — Checkbox, Radio & AutoForm")}</h2>
+        <p className="muted">
+          {tr(
+            "Same options, grouping, and search logic rendered as inline checkbox/radio controls or inside AutoForm.",
+          )}
+        </p>
+        <div style={{ display: "grid", gap: 20, maxWidth: 520 }}>
+          <div>
+            <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+              {tr('Segmented (type="segment")')}
+            </label>
+            <AutoSelect
+              type="segment"
+              options={groupedOptions.slice(0, 3)}
+              value={segmentValue}
+              onChange={(val) => setSegmentValue(val)}
+            />
+          </div>
+          <div>
+            <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+              {tr("Inline Radio (type=\"radio\")")}
+            </label>
+            <AutoSelect
+              type="radio"
+              options={groupedOptions}
+              value={radioValue}
+              onChange={(val) => setRadioValue(val)}
+            />
+          </div>
+          <div>
+            <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+              {tr("Inline Checkbox (type=\"checkbox\", searchable)")}
+            </label>
+            <AutoSelect
+              type="checkbox"
+              searchable
+              options={groupedOptions}
+              value={checkboxValues}
+              onChange={(vals) => setCheckboxValues(vals)}
+            />
+          </div>
+          <div>
+            <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+              {tr("Inside AutoForm (type=\"auto-select\")")}
+            </label>
+            <AutoForm<{
+              food: AutoSelectValue;
+              tags: AutoSelectValue[];
+              mode: AutoSelectValue;
+              view: AutoSelectValue;
+            }>
+              defaultValue={{
+                food: "apple",
+                tags: ["apple", "carrot"],
+                mode: "banana",
+                view: "apple",
+              }}
+              columns={1}
+              fields={[
+                {
+                  name: "food",
+                  type: "auto-select",
+                  label: tr("Dropdown Select"),
+                  options: groupedOptions,
+                },
+                {
+                  name: "view",
+                  type: "auto-select",
+                  selectType: "segment",
+                  label: tr("Segmented Control"),
+                  options: groupedOptions.slice(0, 3),
+                },
+                {
+                  name: "tags",
+                  type: "auto-select",
+                  selectType: "checkbox",
+                  label: tr("Checkbox Group"),
+                  options: groupedOptions,
+                },
+                {
+                  name: "mode",
+                  type: "auto-select",
+                  selectType: "radio",
+                  label: tr("Radio Group"),
+                  options: groupedOptions,
+                },
+              ]}
+              onSubmit={(vals) => setFormResult(JSON.stringify(vals))}
+            />
+            {formResult && (
+              <div className="mock-result" aria-live="polite" style={{ marginTop: 8 }}>
+                {formResult}
+              </div>
+            )}
           </div>
         </div>
       </section>

@@ -100,8 +100,9 @@ export function FormField<T extends object>({
       : undefined;
   if (widget) return widget(enrichedContext as FieldContext<Values>);
   if (readOnly || type === "text") {
-    const labelByValue = Array.isArray(value)
-      ? (() => {
+    const labelByValue =
+      Array.isArray(value) && value.length > 0
+        ? (() => {
           const map = new Map<unknown, string>();
           for (const o of options) {
             const val = o.value;
@@ -286,9 +287,12 @@ export function FormField<T extends object>({
       renderGroup: field.renderGroup,
       resolveLabel: field.resolveLabel,
     };
-    return field.multiple ? (
+    const isMultiSelect =
+      Boolean(field.multiple) || field.selectType === "checkbox";
+    return isMultiSelect ? (
       <AutoSelect
         {...selectBaseProps}
+        type={field.selectType === "checkbox" ? "checkbox" : "select"}
         multiple
         value={Array.isArray(value) ? (value as AutoSelectValue[]) : []}
         onChange={(nextValues) => onChange(nextValues)}
@@ -296,8 +300,16 @@ export function FormField<T extends object>({
     ) : (
       <AutoSelect
         {...selectBaseProps}
+        type={
+          field.selectType === "radio" || field.selectType === "segment"
+            ? field.selectType
+            : "select"
+        }
+        multiple={false}
         value={(value as AutoSelectValue | null | undefined) ?? undefined}
-        onChange={(nextValue) => onChange(nextValue)}
+        onChange={(nextValue: AutoSelectValue | undefined) =>
+          onChange(nextValue)
+        }
       />
     );
   }

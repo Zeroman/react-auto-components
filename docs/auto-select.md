@@ -24,6 +24,7 @@ const options = [
 
 | Prop | Behavior |
 | --- | --- |
+| `type` | `"select"` (default dropdown combobox), `"checkbox"` (inline multi-select group), `"radio"` (inline single-select group), or `"segment"` (segmented pill bar), all sharing the same `options`, grouping, search, and `loadOptions` pipeline. |
 | `options` | Local option array (`{ label, value, group?, disabled?, description? }[]`). Grouped options are automatically organized under group headers while preserving first-seen group order. Local options are filtered locally even when `loadOptions` is also provided. |
 | `loadOptions` | Async paginated loader `({ search, page, pageSize, offset, signal }) => Promise<{ options, hasMore?, total? }>`. Loads on open (or mount when `loadOnMount` is true), debounces search, aborts stale requests, and fetches the next page on scroll. |
 | `value` / `defaultValue` | Passing `value` makes the select controlled, including when its value is `undefined` or `null` (single mode). Omit `value` to use `defaultValue` and internal state. |

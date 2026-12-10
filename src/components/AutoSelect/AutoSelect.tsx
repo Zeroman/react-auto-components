@@ -97,9 +97,9 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     groupHeight = 28,
     overscan = 6,
     maxHeight = 260,
-    searchable = true,
+    searchable,
     filterOption,
-    clearable = true,
+    clearable,
     disabled = false,
     placeholder,
     searchPlaceholder,
@@ -130,6 +130,19 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   const controlId = id ?? `rac-select-${generatedId}`;
   const listboxId = `${controlId}-listbox`;
 
+  const selectType = props.type ?? "select";
+  const isInline =
+    selectType === "checkbox" ||
+    selectType === "radio" ||
+    selectType === "segment";
+  const isMultiple =
+    selectType === "checkbox" ||
+    (selectType === "select" && Boolean(props.multiple));
+  const effectiveSearchable =
+    searchable ?? (!isInline || Boolean(loadOptions));
+  const effectiveClearable =
+    clearable ?? (selectType === "select" || selectType === "checkbox");
+
   const resolvedSize = size ?? services.size ?? "medium";
   const resolvedDensity = density ?? services.density ?? "comfortable";
   const effectiveDebounce = searchDebounceMs ?? (loadOptions ? 250 : 0);
@@ -142,14 +155,17 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   // Uncontrolled state for single and multiple modes
   const [localSingle, setLocalSingle] = useState<V | undefined>(() =>
-    !props.multiple &&
+    !isMultiple &&
     props.defaultValue !== undefined &&
-    props.defaultValue !== null
-      ? props.defaultValue
+    props.defaultValue !== null &&
+    !Array.isArray(props.defaultValue)
+      ? (props.defaultValue as V)
       : undefined,
   );
   const [localMulti, setLocalMulti] = useState<V[]>(() =>
-    props.multiple && props.defaultValue ? [...props.defaultValue] : [],
+    isMultiple && Array.isArray(props.defaultValue)
+      ? [...props.defaultValue]
+      : [],
   );
 
   // Remote loading state
@@ -173,6 +189,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   const [pinnedOptions, setPinnedOptions] = useState<AutoSelectOption<V>[]>([]);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const inlineRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
   const loadAbortRef = useRef<AbortController | null>(null);
@@ -209,7 +226,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   // Initial / search-triggered remote load
   useEffect(() => {
     if (!loadOptions) return;
-    if (!open && !loadOnMount) return;
+    if (!open && !loadOnMount && !isInline) return;
 
     loadAbortRef.current?.abort();
     loadMoreAbortRef.current?.abort();
@@ -260,7 +277,15 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       controller.abort();
       loadMoreAbortRef.current?.abort();
     };
-  }, [loadOptions, open, loadOnMount, debouncedSearch, pageSize, reloadEpoch]);
+  }, [
+    loadOptions,
+    open,
+    loadOnMount,
+    isInline,
+    debouncedSearch,
+    pageSize,
+    reloadEpoch,
+  ]);
 
   const loadNextPage = useCallback(
     (retry = false) => {
@@ -380,29 +405,31 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   );
 
   // Current selected values
-  const singleValue: V | undefined = !props.multiple
+  const singleValue: V | undefined = !isMultiple
     ? isControlled
-      ? (props.value ?? undefined)
+      ? ((props.value as V | null | undefined) ?? undefined)
       : localSingle
     : undefined;
 
-  const multiValues: readonly V[] = props.multiple
+  const multiValues: readonly V[] = isMultiple
     ? isControlled
-      ? (props.value ?? [])
+      ? Array.isArray(props.value)
+        ? props.value
+        : []
       : localMulti
     : [];
 
   const isSelected = useCallback(
     (val: V): boolean => {
-      if (props.multiple) {
+      if (isMultiple) {
         return multiValues.some((v) => Object.is(v, val));
       }
       return singleValue !== undefined && Object.is(singleValue, val);
     },
-    [props.multiple, multiValues, singleValue],
+    [isMultiple, multiValues, singleValue],
   );
 
-  const hasSelection = props.multiple
+  const hasSelection = isMultiple
     ? multiValues.length > 0
     : singleValue !== undefined;
 
@@ -433,7 +460,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   );
 
   useEffect(() => {
-    const values = props.multiple
+    const values = isMultiple
       ? multiValues
       : singleValue === undefined
         ? []
@@ -442,36 +469,47 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       .map((value) => optionMap.get(value))
       .filter((option): option is AutoSelectOption<V> => option !== undefined);
     pinOptions(optionsToPin);
-  }, [props.multiple, multiValues, singleValue, optionMap, pinOptions]);
+  }, [isMultiple, multiValues, singleValue, optionMap, pinOptions]);
 
   const commitSingle = useCallback(
     (nextVal: V | undefined, opt: AutoSelectOption<V> | undefined) => {
-      if (props.multiple) return;
+      if (isMultiple) return;
       if (opt) pinOptions([opt]);
       if (!isControlled) {
         setLocalSingle(nextVal);
       }
-      props.onChange?.(nextVal, opt);
+      (
+        props.onChange as
+          | ((
+              value: V | undefined,
+              option: AutoSelectOption<V> | undefined,
+            ) => void)
+          | undefined
+      )?.(nextVal, opt);
     },
-    [props, pinOptions, isControlled],
+    [isMultiple, props.onChange, pinOptions, isControlled],
   );
 
   const commitMulti = useCallback(
     (nextVals: V[], opts: AutoSelectOption<V>[]) => {
-      if (!props.multiple) return;
+      if (!isMultiple) return;
       pinOptions(opts);
       if (!isControlled) {
         setLocalMulti(nextVals);
       }
-      props.onChange?.(nextVals, opts);
+      (
+        props.onChange as
+          | ((value: V[], options: AutoSelectOption<V>[]) => void)
+          | undefined
+      )?.(nextVals, opts);
     },
-    [props, pinOptions, isControlled],
+    [isMultiple, props.onChange, pinOptions, isControlled],
   );
 
   const handleSelectOption = useCallback(
     (opt: AutoSelectOption<V>) => {
       if (disabled || opt.disabled) return;
-      if (props.multiple) {
+      if (isMultiple) {
         const exists = multiValues.some((v) => Object.is(v, opt.value));
         const nextVals = exists
           ? multiValues.filter((v) => !Object.is(v, opt.value))
@@ -482,13 +520,16 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         commitMulti(nextVals, nextOpts);
       } else {
         commitSingle(opt.value, opt);
-        setOpen(false);
-        triggerRef.current?.focus();
+        if (!isInline) {
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
       }
     },
     [
       disabled,
-      props.multiple,
+      isMultiple,
+      isInline,
       multiValues,
       optionMap,
       commitMulti,
@@ -501,7 +542,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     (e?: MouseEvent | KeyboardEvent) => {
       e?.stopPropagation();
       if (disabled) return;
-      if (props.multiple) {
+      if (isMultiple) {
         commitMulti([], []);
       } else {
         commitSingle(undefined, undefined);
@@ -510,13 +551,13 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         triggerRef.current?.focus();
       }
     },
-    [disabled, props.multiple, commitMulti, commitSingle],
+    [disabled, isMultiple, commitMulti, commitSingle],
   );
 
   const handleRemoveTag = useCallback(
     (val: V, e: MouseEvent | KeyboardEvent) => {
       e.stopPropagation();
-      if (disabled || !props.multiple) return;
+      if (disabled || !isMultiple) return;
       const nextVals = multiValues.filter((v) => !Object.is(v, val));
       const nextOpts = nextVals
         .map((v) => optionMap.get(v))
@@ -526,7 +567,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         triggerRef.current?.focus();
       }
     },
-    [disabled, props.multiple, multiValues, optionMap, commitMulti],
+    [disabled, isMultiple, multiValues, optionMap, commitMulti],
   );
 
   // Floating positioning
@@ -632,28 +673,42 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   // Focus search input when opening
   useEffect(() => {
-    if (open && searchable) {
+    if (open && effectiveSearchable && !isInline) {
       const id = requestAnimationFrame(() => {
         searchInputRef.current?.focus();
       });
       return () => cancelAnimationFrame(id);
     }
-  }, [open, searchable]);
+  }, [open, effectiveSearchable, isInline]);
 
   // Imperative handle
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => triggerRef.current?.focus(),
-      open: () => setOpen(true),
-      close: () => setOpen(false),
+      focus: () => {
+        if (isInline) {
+          inlineRef.current
+            ?.querySelector<HTMLElement>(
+              "input:not(:disabled), button:not(:disabled)",
+            )
+            ?.focus();
+        } else {
+          triggerRef.current?.focus();
+        }
+      },
+      open: () => {
+        if (!isInline) setOpen(true);
+      },
+      close: () => {
+        if (!isInline) setOpen(false);
+      },
       clear: () => handleClear(),
       reload: () => {
         setLoadError(null);
         setReloadEpoch((e) => e + 1);
       },
     }),
-    [setOpen, handleClear],
+    [isInline, setOpen, handleClear],
   );
 
   // Keyboard navigation shared between trigger and search input
@@ -840,8 +895,19 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           renderOption(opt, { selected, active })
         ) : (
           <>
+            {isMultiple && (
+              <span
+                className={cx(
+                  "auto-select-option-checkbox",
+                  selected && "is-checked",
+                )}
+                aria-hidden="true"
+              >
+                {selected ? "✓" : ""}
+              </span>
+            )}
             <span className="auto-select-option-label">{opt.label}</span>
-            {selected && (
+            {!isMultiple && selected && (
               <span className="auto-select-option-check" aria-hidden="true">
                 ✓
               </span>
@@ -854,18 +920,282 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
 
   // Render tags in multiple mode
   const visibleTags =
-    props.multiple && maxTagCount !== undefined && maxTagCount >= 0
+    isMultiple && maxTagCount !== undefined && maxTagCount >= 0
       ? multiValues.slice(0, maxTagCount)
       : multiValues;
   const hiddenTagCount =
-    props.multiple && maxTagCount !== undefined && maxTagCount >= 0
+    isMultiple && maxTagCount !== undefined && maxTagCount >= 0
       ? Math.max(0, multiValues.length - maxTagCount)
       : 0;
+
+  const statusNode = showLoadingStatus ? (
+    <div
+      className={cx("auto-select-status", classNames?.status)}
+      style={styles?.status}
+      role="status"
+    >
+      {loadingText ?? tr("Loading...")}
+    </div>
+  ) : showErrorStatus ? (
+    <div
+      className={cx(
+        "auto-select-status auto-select-error",
+        classNames?.status,
+      )}
+      style={styles?.status}
+      role="alert"
+    >
+      <span>{currentLoadError}</span>
+      <button
+        type="button"
+        disabled={disabled}
+        className="auto-select-retry"
+        onClick={() => {
+          setLoadError(null);
+          setLoadErrorSearch(null);
+          setReloadEpoch((e) => e + 1);
+        }}
+      >
+        {tr("Retry")}
+      </button>
+    </div>
+  ) : showEmptyStatus ? (
+    <div
+      className={cx("auto-select-status", classNames?.status)}
+      style={styles?.status}
+    >
+      {emptyText ?? tr("No options")}
+    </div>
+  ) : null;
+
+  const footerNode =
+    showFooterLoading || (currentLoadError && flatItems.length > 0) ? (
+      <div
+        className={cx(
+          "auto-select-footer",
+          currentLoadError && "auto-select-error",
+          classNames?.status,
+        )}
+        style={styles?.status}
+        role={currentLoadError ? "alert" : undefined}
+      >
+        {showFooterLoading ? (
+          <span>
+            {loadingText ??
+              tr(loadingMore ? "Loading more..." : "Loading...")}
+          </span>
+        ) : (
+          <>
+            <span>{currentLoadError}</span>
+            <button
+              type="button"
+              disabled={disabled}
+              className="auto-select-retry"
+              onClick={() => {
+                const scope = loadErrorScope;
+                setLoadError(null);
+                setLoadErrorSearch(null);
+                setLoadErrorScope(null);
+                if (scope === "more") {
+                  loadNextPage(true);
+                } else {
+                  setReloadEpoch((e) => e + 1);
+                }
+              }}
+            >
+              {tr("Retry")}
+            </button>
+          </>
+        )}
+      </div>
+    ) : null;
+
+  if (isInline) {
+    const showToolbar =
+      effectiveSearchable || (effectiveClearable && hasSelection && !disabled);
+    const radioName = name ?? controlId;
+    return (
+      <div
+        className={cx(
+          "auto-root auto-select",
+          `auto-select-${selectType}`,
+          className,
+          classNames?.root,
+        )}
+        style={{ ...style, ...styles?.root }}
+        data-type={selectType}
+        data-size={resolvedSize}
+        data-density={resolvedDensity}
+        data-disabled={disabled || undefined}
+        data-testid={dataTestId ?? `rac-select-${controlId}`}
+      >
+        {showToolbar && (
+          <div className="auto-select-inline-toolbar">
+            {effectiveSearchable && (
+              <input
+                ref={searchInputRef}
+                type="text"
+                disabled={disabled}
+                className={cx("auto-select-search", classNames?.search)}
+                style={styles?.search}
+                aria-label={tr("Search options")}
+                aria-describedby={ariaDescribedBy}
+                aria-invalid={ariaInvalid}
+                placeholder={searchPlaceholder ?? tr("Search options")}
+                value={search}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSearch(next);
+                  setActiveIndex(-1);
+                  onSearchChange?.(next);
+                }}
+              />
+            )}
+            {effectiveClearable && hasSelection && !disabled && (
+              <button
+                type="button"
+                aria-label={tr("Clear")}
+                className="auto-select-inline-clear"
+                onClick={handleClear}
+              >
+                {tr("Clear")}
+              </button>
+            )}
+          </div>
+        )}
+
+        {statusNode ?? (
+          <div
+            id={controlId}
+            ref={inlineRef}
+            role={selectType === "checkbox" ? "group" : "radiogroup"}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={ariaInvalid}
+            className={cx(
+              selectType === "segment"
+                ? "auto-select-segment-track"
+                : "auto-select-inline-list",
+              classNames?.listbox,
+            )}
+            style={styles?.listbox}
+          >
+            {flatItems.map((item) => {
+              if (item.kind === "group") {
+                return (
+                  <div
+                    key={item.key}
+                    role="presentation"
+                    data-group={item.group}
+                    className={cx("auto-select-group", classNames?.group)}
+                    style={styles?.group}
+                  >
+                    {renderGroup ? (
+                      renderGroup(item.group, item.count)
+                    ) : (
+                      <span>{item.group}</span>
+                    )}
+                  </div>
+                );
+              }
+              const opt = item.option;
+              const selected = isSelected(opt.value);
+              const itemDisabled = disabled || Boolean(opt.disabled);
+              if (selectType === "segment") {
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={itemDisabled}
+                    data-selected={selected || undefined}
+                    aria-describedby={ariaDescribedBy}
+                    aria-invalid={ariaInvalid}
+                    className={cx(
+                      "auto-select-segment-item",
+                      selected && "is-selected",
+                      itemDisabled && "is-disabled",
+                      classNames?.option,
+                    )}
+                    style={styles?.option}
+                    onClick={() => handleSelectOption(opt)}
+                  >
+                    {renderOption ? (
+                      renderOption(opt, { selected, active: false })
+                    ) : (
+                      <span className="auto-select-segment-label">
+                        {opt.label}
+                      </span>
+                    )}
+                  </button>
+                );
+              }
+              return (
+                <label
+                  key={item.key}
+                  data-selected={selected || undefined}
+                  className={cx(
+                    "auto-select-choice",
+                    selected && "is-selected",
+                    itemDisabled && "is-disabled",
+                    classNames?.option,
+                  )}
+                  style={styles?.option}
+                >
+                  <input
+                    type={selectType}
+                    name={selectType === "radio" ? radioName : name}
+                    value={String(opt.value)}
+                    checked={selected}
+                    disabled={itemDisabled}
+                    aria-describedby={ariaDescribedBy}
+                    aria-invalid={ariaInvalid}
+                    onChange={() => handleSelectOption(opt)}
+                  />
+                  {renderOption ? (
+                    renderOption(opt, { selected, active: false })
+                  ) : (
+                    <span className="auto-select-choice-label">
+                      {opt.label}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        )}
+
+        {footerNode ??
+          (loadOptions &&
+            hasMore &&
+            !loading &&
+            !loadingMore &&
+            !currentLoadError && (
+              <div
+                className={cx("auto-select-footer", classNames?.status)}
+                style={styles?.status}
+              >
+                <button
+                  type="button"
+                  disabled={disabled}
+                  className="auto-select-retry"
+                  onClick={() => loadNextPage(true)}
+                >
+                  {tr("Load more")}
+                </button>
+              </div>
+            ))}
+      </div>
+    );
+  }
 
   return (
     <div
       className={cx("auto-root auto-select", className, classNames?.root)}
       style={{ ...style, ...styles?.root }}
+      data-type={selectType}
       data-size={resolvedSize}
       data-density={resolvedDensity}
       data-open={open || undefined}
@@ -873,7 +1203,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       data-testid={dataTestId ?? `rac-select-${controlId}`}
     >
       {name &&
-        (props.multiple ? (
+        (isMultiple ? (
           multiValues.map((v, i) => (
             <input
               key={`${String(v)}-${i}`}
@@ -916,7 +1246,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
             <span className="auto-select-placeholder">
               {placeholder ?? tr("Select")}
             </span>
-          ) : props.multiple ? (
+          ) : isMultiple ? (
             <span className="auto-select-tags">
               {visibleTags.map((val, idx) => (
                 <span
@@ -960,7 +1290,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         </span>
 
         <span className="auto-select-suffix">
-          {clearable && hasSelection && !disabled && (
+          {effectiveClearable && hasSelection && !disabled && (
             <span
               role="button"
               tabIndex={0}
@@ -994,7 +1324,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           <FloatingFocusManager
             context={context}
             modal={false}
-            initialFocus={searchable ? searchInputRef : -1}
+            initialFocus={effectiveSearchable ? searchInputRef : -1}
             returnFocus
           >
             <div
@@ -1003,14 +1333,14 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
               data-size={resolvedSize}
               data-density={resolvedDensity}
               data-auto-theme={
-                triggerRef.current
+                context.elements.domReference
                   ?.closest<HTMLElement>("[data-auto-theme]")
                   ?.getAttribute("data-auto-theme") ?? undefined
               }
               style={{ ...floatingStyles, ...styles?.menu }}
               {...interactions.getFloatingProps({ onKeyDown: handleKeyDown })}
             >
-              {searchable && (
+              {effectiveSearchable && (
                 <div className="auto-select-search-wrap">
                   <input
                     ref={searchInputRef}
@@ -1034,50 +1364,13 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 </div>
               )}
 
-              {showLoadingStatus ? (
-                <div
-                  className={cx("auto-select-status", classNames?.status)}
-                  style={styles?.status}
-                  role="status"
-                >
-                  {loadingText ?? tr("Loading...")}
-                </div>
-              ) : showErrorStatus ? (
-                <div
-                  className={cx(
-                    "auto-select-status auto-select-error",
-                    classNames?.status,
-                  )}
-                  style={styles?.status}
-                  role="alert"
-                >
-                  <span>{currentLoadError}</span>
-                  <button
-                    type="button"
-                    className="auto-select-retry"
-                    onClick={() => {
-                      setLoadError(null);
-                      setLoadErrorSearch(null);
-                      setReloadEpoch((e) => e + 1);
-                    }}
-                  >
-                    {tr("Retry")}
-                  </button>
-                </div>
-              ) : showEmptyStatus ? (
-                <div
-                  className={cx("auto-select-status", classNames?.status)}
-                  style={styles?.status}
-                >
-                  {emptyText ?? tr("No options")}
-                </div>
-              ) : (
+              {statusNode ?? (
                 <div
                   id={listboxId}
                   ref={listboxRef}
                   role="listbox"
                   aria-label={ariaLabel ?? tr("Options")}
-                  aria-multiselectable={props.multiple || undefined}
+                  aria-multiselectable={isMultiple || undefined}
                   className={cx("auto-select-listbox", classNames?.listbox)}
                   style={{
                     maxHeight,
@@ -1120,46 +1413,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 </div>
               )}
 
-              {(showFooterLoading ||
-                (currentLoadError && flatItems.length > 0)) && (
-                <div
-                  className={cx(
-                    "auto-select-footer",
-                    currentLoadError && "auto-select-error",
-                    classNames?.status,
-                  )}
-                  style={styles?.status}
-                  role={currentLoadError ? "alert" : undefined}
-                >
-                  {showFooterLoading ? (
-                    <span>
-                      {loadingText ??
-                        tr(loadingMore ? "Loading more..." : "Loading...")}
-                    </span>
-                  ) : (
-                    <>
-                      <span>{currentLoadError}</span>
-                      <button
-                        type="button"
-                        className="auto-select-retry"
-                        onClick={() => {
-                          const scope = loadErrorScope;
-                          setLoadError(null);
-                          setLoadErrorSearch(null);
-                          setLoadErrorScope(null);
-                          if (scope === "more") {
-                            loadNextPage(true);
-                          } else {
-                            setReloadEpoch((e) => e + 1);
-                          }
-                        }}
-                      >
-                        {tr("Retry")}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+              {footerNode}
             </div>
           </FloatingFocusManager>
         </FloatingPortal>

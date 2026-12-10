@@ -382,3 +382,58 @@ test("auto-select field renders selectedOptions and resolveLabel in readOnly mod
   expect(screen.getByText("Alice Chen")).toBeInTheDocument();
   expect(screen.getByText("User:r1, User:r2")).toBeInTheDocument();
 });
+
+test("auto-select field supports selectType checkbox and radio in AutoForm", async () => {
+  const u = userEvent.setup();
+  const submit = vi.fn();
+  render(
+    <AutoForm<{ role: string; perms: string[]; view: string }>
+      defaultValue={{ role: "viewer", perms: ["read"], view: "list" }}
+      fields={[
+        {
+          name: "role",
+          type: "auto-select",
+          selectType: "radio",
+          label: "Role",
+          options: [
+            { value: "viewer", label: "Viewer", group: "Standard" },
+            { value: "admin", label: "Admin", group: "Elevated" },
+          ],
+        },
+        {
+          name: "perms",
+          type: "auto-select",
+          selectType: "checkbox",
+          label: "Permissions",
+          options: [
+            { value: "read", label: "Read" },
+            { value: "write", label: "Write" },
+          ],
+        },
+        {
+          name: "view",
+          type: "auto-select",
+          selectType: "segment",
+          label: "View",
+          options: [
+            { value: "list", label: "List" },
+            { value: "grid", label: "Grid" },
+          ],
+        },
+      ]}
+      onSubmit={submit}
+    />,
+  );
+
+  await u.click(screen.getByRole("radio", { name: "Admin" }));
+  await u.click(screen.getByRole("checkbox", { name: "Write" }));
+  await u.click(screen.getByRole("radio", { name: "Grid" }));
+  await u.click(screen.getByRole("button", { name: "Submit" }));
+  await waitFor(() =>
+    expect(submit).toHaveBeenCalledWith({
+      role: "admin",
+      perms: ["read", "write"],
+      view: "grid",
+    }),
+  );
+});

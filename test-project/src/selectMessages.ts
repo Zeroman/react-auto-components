@@ -53,6 +53,23 @@ const messages: Record<string, Record<string, string>> = {
     "No options": "No options",
     "Loading...": "Loading...",
     "Loading more...": "Loading more...",
+    "Checkbox, Radio & Form": "Checkbox, Radio & Form",
+    "Inline checkbox and radio modes plus AutoForm auto-select integration.":
+      "Inline checkbox and radio modes plus AutoForm auto-select integration.",
+    "AutoSelect — Checkbox, Radio & AutoForm":
+      "AutoSelect — Checkbox, Radio & AutoForm",
+    "Same options, grouping, and search logic rendered as inline checkbox/radio controls or inside AutoForm.":
+      "Same options, grouping, and search logic rendered as inline checkbox/radio controls or inside AutoForm.",
+    'Inline Radio (type="radio")': 'Inline Radio (type="radio")',
+    'Segmented (type="segment")': 'Segmented (type="segment")',
+    "Segmented Control": "Segmented Control",
+    'Inline Checkbox (type="checkbox", searchable)':
+      'Inline Checkbox (type="checkbox", searchable)',
+    'Inside AutoForm (type="auto-select")':
+      'Inside AutoForm (type="auto-select")',
+    "Dropdown Select": "Dropdown Select",
+    "Checkbox Group": "Checkbox Group",
+    "Radio Group": "Radio Group",
   },
   "zh-CN": {
     "Grouped & virtualized select": "分组与虚拟列表选择器",
@@ -98,6 +115,23 @@ const messages: Record<string, Record<string, string>> = {
     Product: "产品",
     Operations: "运营",
     Support: "支持",
+    "Checkbox, Radio & Form": "单选、多选与表单集成",
+    "Inline checkbox and radio modes plus AutoForm auto-select integration.":
+      "平铺单选/多选形态以及在 AutoForm 中的集成示例。",
+    "AutoSelect — Checkbox, Radio & AutoForm":
+      "AutoSelect — 单选、多选与 AutoForm 集成",
+    "Same options, grouping, and search logic rendered as inline checkbox/radio controls or inside AutoForm.":
+      "复用同一套选项、分组与搜索逻辑，支持平铺单选框、多选框以及在 AutoForm 中使用。",
+    'Inline Radio (type="radio")': '平铺单选（type="radio"）',
+    'Segmented (type="segment")': '分段选择器（type="segment"）',
+    "Segmented Control": "分段选择器",
+    'Inline Checkbox (type="checkbox", searchable)':
+      '平铺多选（type="checkbox"，可搜索）',
+    'Inside AutoForm (type="auto-select")':
+      '在 AutoForm 中使用（type="auto-select"）',
+    "Dropdown Select": "下拉选择",
+    "Checkbox Group": "多选框组",
+    "Radio Group": "单选框组",
     "User #{0} ({1})": "用户 #{0}（{1}）",
     "SKU-{0} · Item {1}": "SKU-{0} · 商品 {1}",
     "Warehouse {0}": "仓库 {0}",

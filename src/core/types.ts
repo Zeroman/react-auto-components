@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type {
   AutoSelectLoader,
   AutoSelectOption,
+  AutoSelectType,
   AutoSelectValue,
 } from "../components/AutoSelect/types";
 
@@ -391,6 +392,8 @@ export interface AutoSelectFieldOptions<
   T extends object,
   K extends FieldName<T> = FieldName<T>,
 > {
+  /** Display and selection mode (`"select"` dropdown, `"checkbox"` inline multi-select, `"radio"` inline single-select). */
+  selectType?: AutoSelectType;
   /** Async paginated loader for remote search and infinite scroll. */
   loadOptions?: AutoSelectLoader;
   /** Store an array of selected values. */
@@ -698,6 +701,7 @@ export interface AnyField<T extends object> extends Access, TipConfig {
   required?: boolean;
   placeholder?: string;
   options?: Dynamic<readonly Option[], T>;
+  selectType?: AutoSelectType;
   loadOptions?: AutoSelectLoader;
   multiple?: boolean;
   virtual?: boolean;

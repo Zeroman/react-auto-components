@@ -165,6 +165,7 @@ const defaultFileByExample: Record<string, Record<string, string>> = {
     grouped: "SelectDemo.tsx",
     massive: "SelectDemo.tsx",
     remote: "SelectDemo.tsx",
+    inline: "SelectDemo.tsx",
   },
   "tree-demo": {
     details: "NavigationDemo.tsx",

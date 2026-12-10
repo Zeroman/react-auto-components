@@ -2402,6 +2402,12 @@ nav.auto-menu > .auto-menu-list {
 .auto-select-tag-remove:hover {
   opacity: 1;
 }
+.auto-select-tag-remove:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--auto-accent);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
 .auto-select-suffix {
   display: inline-flex;
   align-items: center;
@@ -2423,6 +2429,10 @@ nav.auto-menu > .auto-menu-list {
 .auto-select-clear:hover {
   background: var(--auto-border);
   color: var(--auto-text);
+}
+.auto-select-clear:focus-visible {
+  outline: 2px solid var(--auto-accent);
+  outline-offset: 1px;
 }
 .auto-select-menu {
   z-index: 60;
@@ -2537,4 +2547,147 @@ nav.auto-menu > .auto-menu-list {
 .auto-select[data-density="compact"] .auto-select-option {
   padding: 3px 8px;
   font-size: 12px;
+}
+.auto-select-option-checkbox {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--auto-border);
+  border-radius: 4px;
+  background: var(--auto-bg);
+  font-size: 11px;
+  line-height: 1;
+  color: #fff;
+  box-sizing: border-box;
+}
+.auto-select-option-checkbox.is-checked {
+  border-color: var(--auto-accent);
+  background: var(--auto-accent);
+}
+.auto-select-inline-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.auto-select-inline-toolbar .auto-select-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.auto-select-inline-clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--auto-border);
+  border-radius: var(--auto-radius, 6px);
+  background: transparent;
+  color: var(--auto-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.auto-select-inline-clear:hover {
+  color: var(--auto-text);
+  border-color: var(--auto-text);
+}
+.auto-select-inline-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.auto-select-inline-list .auto-select-group {
+  flex: 0 0 100%;
+  padding: 6px 0 2px;
+}
+.auto-select-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--auto-radius, 6px);
+  font-size: 13px;
+  color: var(--auto-text);
+  cursor: pointer;
+}
+.auto-select-choice input {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+.auto-select-choice:hover:not(.is-disabled) {
+  background: var(--auto-accent-soft, rgba(0, 0, 0, 0.04));
+}
+.auto-select-choice.is-selected {
+  color: var(--auto-accent);
+  font-weight: 500;
+}
+.auto-select-choice.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.auto-select-choice-label {
+  min-width: 0;
+}
+.auto-select[data-density="compact"] .auto-select-choice {
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.auto-select-segment-track {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--auto-border);
+  border-radius: var(--auto-radius, 8px);
+  background: var(--auto-bg-subtle, rgba(0, 0, 0, 0.04));
+}
+.auto-select-segment-track .auto-select-group {
+  flex: 0 0 100%;
+  padding: 4px 6px 2px;
+}
+.auto-select-segment-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: calc(var(--auto-radius, 8px) - 2px);
+  background: transparent;
+  color: var(--auto-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.auto-select-segment-item:hover:not(:disabled) {
+  color: var(--auto-text);
+}
+.auto-select-segment-item.is-selected {
+  background: var(--auto-bg);
+  color: var(--auto-text);
+  font-weight: 500;
+  box-shadow: 0 1px 2px var(--auto-shadow-soft, rgba(0, 0, 0, 0.08));
+}
+.auto-select-segment-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.auto-select[data-size="small"] .auto-select-segment-item {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.auto-select[data-size="large"] .auto-select-segment-item {
+  padding: 6px 14px;
+  font-size: 14px;
 }

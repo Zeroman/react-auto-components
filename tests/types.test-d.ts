@@ -53,6 +53,7 @@ const virtualSelect: Field<Choice> = {
 const autoSelectRemote: Field<Choice> = {
   name: "status",
   type: "auto-select",
+  selectType: "radio",
   loadOptions: async ({ page, pageSize }) => ({
     options: [{ value: `p-${page}`, label: `Page ${page} (${pageSize})` }],
   }),
