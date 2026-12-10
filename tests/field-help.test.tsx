@@ -118,7 +118,7 @@ test("all range and choice controls expose their field help", async () => {
   expect(screen.getByLabelText("Cascader level 2")).toHaveAccessibleDescription(
     "Choose a city",
   );
-  const select = screen.getByRole("button", { name: "Virtual" });
+  const select = screen.getByRole("combobox", { name: "Virtual" });
   expect(select).toHaveAccessibleDescription("Search for an option");
   await user.click(select);
   expect(

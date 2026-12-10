@@ -1,5 +1,10 @@
 import type { TipConfig } from "./tip";
 import type { CSSProperties, ReactNode } from "react";
+import type {
+  AutoSelectLoader,
+  AutoSelectOption,
+  AutoSelectValue,
+} from "../components/AutoSelect/types";
 
 /** Loose record used by custom field renderers registered on the provider. */
 export type Values = Record<string, unknown>;
@@ -153,6 +158,7 @@ export type ValueFieldType =
   | "select"
   | "select-v2"
   | "virtual-select"
+  | "auto-select"
   | "radio"
   | "checkbox"
   | "cascader"
@@ -384,6 +390,63 @@ export interface ChoiceField<
   multiple?: boolean;
   /** Virtualize long lists of options. */
   virtual?: boolean;
+  /** Show search input inside the dropdown (`virtual-select` / `select-v2` / `virtual: true`). */
+  searchable?: boolean;
+  /** Allow clearing the current selection (`virtual-select` / `select-v2` / `virtual: true`). */
+  clearable?: boolean;
+  /** Maximum selected tags shown in multiple mode before collapsing into `+N`. */
+  maxTagCount?: number;
+}
+
+/**
+ * Full-featured virtualized & async paginated select powered by `AutoSelect`.
+ * Provide static `options`, async `loadOptions`, or both.
+ */
+export interface AutoSelectField<
+  T extends object,
+  K extends FieldName<T> = FieldName<T>,
+> extends FieldShared<T, K> {
+  type: "auto-select";
+  /** Static or dynamic local options (supports grouping via `group`). */
+  options?: Dynamic<readonly AutoSelectOption[], T>;
+  /** Async paginated loader for remote search and infinite scroll. */
+  loadOptions?: AutoSelectLoader;
+  /** Store an array of selected values. */
+  multiple?: boolean;
+  /** Enable virtualized list rendering. Default `true`. */
+  virtual?: boolean;
+  /** Page size passed to `loadOptions`. Default `50`. */
+  pageSize?: number;
+  /** Debounce delay in ms for remote search (`loadOptions`). Default `250`. */
+  searchDebounceMs?: number;
+  /** Pre-resolved option objects for selected values not yet present in loaded pages. */
+  selectedOptions?: Dynamic<readonly AutoSelectOption[], T>;
+  /** Load initial page immediately on mount instead of waiting for first open. */
+  loadOnMount?: boolean;
+  /** Show search input inside the dropdown. Default `true`. */
+  searchable?: boolean;
+  /** Allow clearing the current selection. Default `true`. */
+  clearable?: boolean;
+  /** Maximum selected tags shown in multiple mode before collapsing into `+N`. */
+  maxTagCount?: number;
+  /** Estimated height in px for each option row. Default `36`. */
+  optionHeight?: number;
+  /** Estimated height in px for each group header row. Default `28`. */
+  groupHeight?: number;
+  /** Extra rows rendered outside the visible viewport. Default `6`. */
+  overscan?: number;
+  /** Maximum height in px of the scrollable listbox. Default `260`. */
+  maxHeight?: number;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  loadingText?: string;
+  filterOption?: (option: AutoSelectOption, search: string) => boolean;
+  renderOption?: (
+    option: AutoSelectOption,
+    state: { selected: boolean; active: boolean },
+  ) => ReactNode;
+  renderGroup?: (group: string, count: number) => ReactNode;
+  resolveLabel?: (value: AutoSelectValue) => string;
 }
 
 /**
@@ -482,6 +545,7 @@ type FieldVariant<T extends object, K extends FieldName<T>> =
   | NumberField<T, K>
   | SwitchField<T, K>
   | ChoiceField<T, K>
+  | AutoSelectField<T, K>
   | DateField<T, K>
   | DateRangeFor<T, K>
   | UploadField<T, K>
@@ -621,8 +685,30 @@ export interface AnyField<T extends object> extends Access, TipConfig {
   required?: boolean;
   placeholder?: string;
   options?: Dynamic<readonly Option[], T>;
+  loadOptions?: AutoSelectLoader;
   multiple?: boolean;
   virtual?: boolean;
+  pageSize?: number;
+  searchDebounceMs?: number;
+  selectedOptions?: Dynamic<readonly AutoSelectOption[], T>;
+  loadOnMount?: boolean;
+  searchable?: boolean;
+  clearable?: boolean;
+  maxTagCount?: number;
+  optionHeight?: number;
+  groupHeight?: number;
+  overscan?: number;
+  maxHeight?: number;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  loadingText?: string;
+  filterOption?: (option: AutoSelectOption, search: string) => boolean;
+  renderOption?: (
+    option: AutoSelectOption,
+    state: { selected: boolean; active: boolean },
+  ) => ReactNode;
+  renderGroup?: (group: string, count: number) => ReactNode;
+  resolveLabel?: (value: AutoSelectValue) => string;
   span?: number;
   lineBreak?: boolean;
   style?: CSSProperties;

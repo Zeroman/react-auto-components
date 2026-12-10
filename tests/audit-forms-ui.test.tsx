@@ -85,7 +85,7 @@ test("focus reaches textarea and virtual-select controls", async () => {
   ref.current!.focus("bio");
   expect(screen.getByLabelText("Bio")).toHaveFocus();
   ref.current!.focus("role");
-  expect(screen.getByRole("button", { name: "Role" })).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "Role" })).toHaveFocus();
 });
 
 test("date range inputs label themselves from the effective label", () => {

@@ -6,7 +6,7 @@ Schema form. Field widgets, validation, and submit live here. `AutoSearch` and `
 
 `Field<T>` (aliased as `FormItem<T>`) is a discriminated union on `type`, composed of interactive `FormField<T>` and structural `DisplayItem<T>`:
 
-- **Form fields**: Value-bound controls (e.g. `input`, `number`, `integer`, `select`, `virtual-select`, `date`, `daterange`, `switch`, `checkbox`, `radio`, `file`). `select` without `options`, a scalar on `daterange`, and `match: "between"` on a scalar model field are TypeScript errors. `virtual-select` (or `type: "select", virtual: true`) enables virtualized scrolling for large option lists (modernized replacement for `select-v2`).
+- **Form fields**: Value-bound controls (e.g. `input`, `number`, `integer`, `select`, `virtual-select`, `auto-select`, `date`, `daterange`, `switch`, `checkbox`, `radio`, `file`). `select` without `options`, a scalar on `daterange`, and `match: "between"` on a scalar model field are TypeScript errors. `auto-select`, `virtual-select`, and `type: "select", virtual: true` render `AutoSelect` with grouped options, virtualization, search, clearable, multi-select tags, and optional async `loadOptions` (`selectedOptions` / `resolveLabel` for label preservation and `readOnly` display).
 - **Display items**: Non-input presentational items (`title`, `tip`, `button`, `append`, `divider`). They are skipped during validation and do not contribute to form values. `tip` and `append` accept `content?: ReactNode`.
 
 `component` is a key in `AutoConfigProvider` `config.fields`, used when `render` is absent. The field wrapper has `data-testid="rac-field-{name}"`. Submit is `rac-submit` and reset is `rac-reset`. See [llms.txt](../llms.txt).

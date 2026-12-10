@@ -50,6 +50,15 @@ const virtualSelect: Field<Choice> = {
   type: "virtual-select",
   options: [{ value: "open", label: "Open" }],
 };
+const autoSelectRemote: Field<Choice> = {
+  name: "status",
+  type: "auto-select",
+  loadOptions: async ({ page, pageSize }) => ({
+    options: [{ value: `p-${page}`, label: `Page ${page} (${pageSize})` }],
+  }),
+  searchable: true,
+  clearable: true,
+};
 const displayTitle: Field<Choice> = {
   type: "title",
   label: "Section Title",
@@ -67,6 +76,7 @@ void range;
 void rangeScalar;
 void between;
 void virtualSelect;
+void autoSelectRemote;
 void displayTitle;
 void displayDivider;
 void loose;

@@ -8,6 +8,7 @@ interface WarnField {
   name?: string;
   type?: string;
   options?: unknown;
+  loadOptions?: unknown;
   render?: unknown;
   component?: string;
   defaultValue?: unknown;
@@ -49,11 +50,13 @@ export function warnFields(
   const record = values as Record<string, unknown> | undefined;
   for (const field of fields) {
     const name = field.name ?? "(unnamed)";
+    const missingOptions =
+      field.options == null ||
+      (Array.isArray(field.options) && field.options.length === 0);
     if (
       field.type &&
-      CHOICE.has(field.type as ChoiceFieldType) &&
-      (field.options == null ||
-        (Array.isArray(field.options) && field.options.length === 0))
+      ((CHOICE.has(field.type as ChoiceFieldType) && missingOptions) ||
+        (field.type === "auto-select" && missingOptions && !field.loadOptions))
     ) {
       devWarn(
         component,

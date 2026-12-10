@@ -9,7 +9,9 @@ import type {
 } from "../../core/types";
 import { resolve, errorMessage } from "../../core/config";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
-import { Cascader, VirtualSelect } from "./ChoiceField";
+import { Cascader } from "./ChoiceField";
+import { AutoSelect } from "../AutoSelect";
+import type { AutoSelectValue } from "../AutoSelect/types";
 export function FormField<T extends object>({
   field,
   context,
@@ -32,6 +34,7 @@ export function FormField<T extends object>({
   const { id, value, values, onChange, disabled } = context;
   const type = field.type ?? "input";
   const options = resolve(field.options, values, []);
+  const selectedOptions = resolve(field.selectedOptions, values, []);
   const [uploading, setUploading] = useState(false),
     [uploadError, setUploadError] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -90,7 +93,22 @@ export function FormField<T extends object>({
       ? services.fields[field.component]
       : undefined;
   if (widget) return widget(enrichedContext as FieldContext<Values>);
-  if (readOnly || type === "text")
+  if (readOnly || type === "text") {
+    const resolveReadOnlyLabel = (item: unknown): string => {
+      const match =
+        options.find((o) => Object.is(o.value, item)) ??
+        selectedOptions.find((o) => Object.is(o.value, item));
+      if (match) return match.label;
+      if (
+        field.resolveLabel &&
+        (typeof item === "string" ||
+          typeof item === "number" ||
+          typeof item === "boolean")
+      ) {
+        return field.resolveLabel(item);
+      }
+      return String(item);
+    };
     return (
       <output
         id={id}
@@ -98,14 +116,14 @@ export function FormField<T extends object>({
         className={inputClassName}
         style={hasInputStyle ? inputStyle : undefined}
       >
-        {options.find((o) => Object.is(o.value, value))?.label ??
-          (value == null
-            ? "—"
-            : Array.isArray(value)
-              ? value.join(", ")
-              : String(value))}
+        {value == null
+          ? "—"
+          : Array.isArray(value)
+            ? value.map(resolveReadOnlyLabel).join(", ")
+            : resolveReadOnlyLabel(value)}
       </output>
     );
+  }
   if (type === "title")
     return (
       <h3
@@ -206,19 +224,52 @@ export function FormField<T extends object>({
       />
     );
   if (
+    type === "auto-select" ||
     type === "select-v2" ||
     type === "virtual-select" ||
     (type === "select" && field.virtual)
-  )
-    return (
-      <VirtualSelect
-        {...common}
-        value={value}
-        options={options}
-        onChange={onChange}
-        multiple={field.multiple}
+  ) {
+    const selectBaseProps = {
+      ...common,
+      placeholder: field.placeholder,
+      options: field.options !== undefined ? options : undefined,
+      loadOptions: field.loadOptions,
+      pageSize: field.pageSize,
+      searchDebounceMs: field.searchDebounceMs,
+      selectedOptions:
+        field.selectedOptions !== undefined ? selectedOptions : undefined,
+      loadOnMount: field.loadOnMount,
+      virtual: field.virtual,
+      optionHeight: field.optionHeight,
+      groupHeight: field.groupHeight,
+      overscan: field.overscan,
+      maxHeight: field.maxHeight,
+      searchable: field.searchable,
+      filterOption: field.filterOption,
+      clearable: field.clearable,
+      searchPlaceholder: field.searchPlaceholder,
+      emptyText: field.emptyText,
+      loadingText: field.loadingText,
+      maxTagCount: field.maxTagCount,
+      renderOption: field.renderOption,
+      renderGroup: field.renderGroup,
+      resolveLabel: field.resolveLabel,
+    };
+    return field.multiple ? (
+      <AutoSelect
+        {...selectBaseProps}
+        multiple
+        value={Array.isArray(value) ? (value as AutoSelectValue[]) : []}
+        onChange={(nextValues) => onChange(nextValues)}
+      />
+    ) : (
+      <AutoSelect
+        {...selectBaseProps}
+        value={(value as AutoSelectValue | null | undefined) ?? undefined}
+        onChange={(nextValue) => onChange(nextValue)}
       />
     );
+  }
   if (type === "cascader")
     return (
       <Cascader
