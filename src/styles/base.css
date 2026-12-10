@@ -315,6 +315,8 @@
 }
 .auto-tabs-heading {
   display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
   justify-content: space-between;
   border-bottom: 1px solid var(--auto-border);
   gap: 12px;
@@ -323,7 +325,7 @@
   display: flex;
   align-items: stretch;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 12rem;
   position: relative;
 }
 .auto-tab-list {
@@ -424,10 +426,17 @@
 }
 .auto-tabs-extra {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
   align-self: center;
+}
+.auto-tabs-extra .auto-badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .auto-tabs-extra button:not(.auto-tool-btn) {
   display: inline-flex;
@@ -460,12 +469,14 @@
 .auto-tabs-vertical > .auto-tabs-heading {
   border: 0;
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: stretch;
   gap: 8px;
   min-width: 0;
 }
 .auto-tabs-vertical .auto-tabs-nav {
   flex-direction: column;
+  flex-basis: auto;
 }
 .auto-tabs-vertical .auto-tabs-extra {
   width: 100%;
@@ -995,10 +1006,15 @@ th.auto-drop-after {
 .auto-pagination {
   padding: 12px 18px;
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: center;
   justify-content: space-between;
   border-top: 1px solid var(--auto-border);
   font-size: 12px;
+}
+.auto-pagination > .auto-actions {
+  margin-inline-start: auto;
 }
 .auto-pagination button {
   display: inline-flex;

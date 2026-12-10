@@ -1,3 +1,4 @@
+import { useText, type Text } from "../i18n";
 import { useMemo, useState } from "react";
 import {
   AutoTable,
@@ -29,7 +30,7 @@ function makeRows(count: number): Row[] {
       status: statuses[i % statuses.length],
       note:
         i % 41 === 0
-          ? `超长单元格 ${"漢".repeat(120)} / ${"x".repeat(240)} #${i}`
+          ? `${"漢".repeat(120)} / ${"x".repeat(240)} #${i}`
           : `note-${i % 50}`,
       wide: `col-extra-${i % 17}`,
       ...wideFields,
@@ -37,15 +38,35 @@ function makeRows(count: number): Row[] {
   });
 }
 
-const baseColumns: AutoColumn<Row>[] = [
-  { key: "id", label: "Id", width: 80, sortable: true },
-  { key: "name", label: "Name", width: 140, sortable: true },
-  { key: "owner", label: "Owner", width: 100, sortable: true },
-  { key: "status", label: "Status", width: 100, sortable: true },
-  { key: "note", label: "Note", width: 280 },
-];
+function baseColumns(t: Text): AutoColumn<Row>[] {
+  return [
+    { key: "id", label: t("Id"), width: 80, sortable: true },
+    { key: "name", label: t("Name"), width: 140, sortable: true },
+    { key: "owner", label: t("Owner"), width: 100, sortable: true },
+    {
+      key: "status",
+      label: t("Status"),
+      width: 100,
+      sortable: true,
+      format: (value) => {
+        const status = statuses.find((item) => item === value);
+        return status ? t(status) : String(value ?? "");
+      },
+    },
+    { key: "note", label: t("Note"), width: 280 },
+  ];
+}
+
+const modeLabels = {
+  large: "Large dataset",
+  empty: "Empty table",
+  wide: "Wide columns",
+  dynamic: "Dynamic columns",
+  long: "Long cells",
+} as const;
 
 export function TableStress() {
+  const t = useText();
   const [mode, setMode] = useState<
     "large" | "empty" | "wide" | "dynamic" | "long"
   >("large");
@@ -59,76 +80,69 @@ export function TableStress() {
   }, [mode, rowCount]);
 
   const columns = useMemo(() => {
+    const base = baseColumns(t);
     if (mode === "wide") {
       return [
-        ...baseColumns,
+        ...base,
         ...Array.from({ length: 40 }, (_, i) => ({
           key: `w${i}`,
-          label: `W${i + 1}-${"列".repeat(3)}`,
+          label: t("Wide column {0}", i + 1),
           width: 120,
         })),
       ] as AutoColumn<Row>[];
     }
     if (mode === "dynamic") {
       return [
-        ...baseColumns,
+        ...base,
         ...Array.from({ length: extraCols }, (_, i) => ({
           key: `w${i}`,
-          label: `Dyn ${i + 1}`,
+          label: t("Dynamic {0}", i + 1),
           width: 110,
         })),
       ] as AutoColumn<Row>[];
     }
     if (mode === "long") {
-      return baseColumns.map((c) =>
-        c.key === "note" ? { ...c, width: 480 } : c,
-      );
+      return base.map((c) => (c.key === "note" ? { ...c, width: 480 } : c));
     }
-    return baseColumns;
-  }, [mode, extraCols]);
+    return base;
+  }, [mode, extraCols, t]);
 
   const formFields: Field<Row>[] = [
-    { name: "name", label: "Name", required: true },
-    { name: "owner", label: "Owner" },
+    { name: "name", label: t("Name"), required: true },
+    { name: "owner", label: t("Owner") },
     {
       name: "status",
-      label: "Status",
+      label: t("Status"),
       type: "select",
-      options: statuses.map((value) => ({ value, label: value })),
+      options: statuses.map((value) => ({ value, label: t(value) })),
     },
-    { name: "note", label: "Note", span: 2 },
+    { name: "note", label: t("Note"), span: 2 },
   ];
 
   return (
     <div>
       <header className="page-head">
-        <h1>AutoTable 极限</h1>
+        <h1>AutoTable</h1>
         <p>
-          10 万行虚拟滚动、空数据、超宽列、运行时增删列、超长单元格文本。观察滚动卡顿与控制台报错。
+          {t(
+            "Test virtual scrolling, column changes and long cells with up to 100,000 rows.",
+          )}
         </p>
       </header>
       <div className="toolbar">
-        {(
-          [
-            ["large", "10万行"],
-            ["empty", "0 行"],
-            ["wide", "超宽列"],
-            ["dynamic", "动态列"],
-            ["long", "超长单元格"],
-          ] as const
-        ).map(([id, label]) => (
+        {(Object.keys(modeLabels) as (keyof typeof modeLabels)[]).map((id) => (
           <button
             key={id}
             type="button"
             className={mode === id ? "primary" : undefined}
             onClick={() => setMode(id)}
           >
-            {label}
+            {t(modeLabels[id])}
           </button>
         ))}
         {mode === "large" && (
           <label>
-            行数{" "}
+            {t("Row count")}{" "}
             <select
               value={rowCount}
               onChange={(e) => setRowCount(Number(e.target.value))}
@@ -144,24 +158,26 @@ export function TableStress() {
         {mode === "dynamic" && (
           <>
             <button type="button" onClick={() => setExtraCols((n) => n + 1)}>
-              +列
+              {t("Add column")}
             </button>
             <button
               type="button"
               onClick={() => setExtraCols((n) => Math.max(0, n - 1))}
             >
-              −列
+              {t("Remove column")}
             </button>
-            <span className="metric">额外列 {extraCols}</span>
+            <span className="metric">{t("{0} extra columns", extraCols)}</span>
           </>
         )}
-        <span className="metric">rows {rows.length.toLocaleString("en-US")}</span>
+        <span className="metric">
+          {t("{0} rows", rows.length.toLocaleString())}
+        </span>
       </div>
       <div className="panel table-frame">
         <AutoTable<Row>
-          key={`${mode}-${rowCount}-${extraCols}-${columns.length}`}
+          key={mode}
           id={`stress-table-${mode}`}
-          title={`Stress · ${mode}`}
+          title={t(modeLabels[mode])}
           rowKey="id"
           data={rows}
           columns={columns}
@@ -173,7 +189,9 @@ export function TableStress() {
         />
       </div>
       <p className="note">
-        large / wide / dynamic 关闭分页并开启 virtual，父容器固定高度。空表应仍渲染工具栏且无异常。
+        {t(
+          "Large, wide and dynamic tables use virtual scrolling. The toolbar remains available with zero rows.",
+        )}
       </p>
     </div>
   );

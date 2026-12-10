@@ -1,3 +1,4 @@
+import { useText, useDemoLog, type Text } from "../i18n";
 import {
   Component,
   useEffect,
@@ -16,7 +17,7 @@ import {
 type Draft = Record<string, unknown>;
 
 class Boundary extends Component<
-  { children: ReactNode; label: string },
+  { children: ReactNode; t: Text },
   { error: string }
 > {
   state = { error: "" };
@@ -27,10 +28,10 @@ class Boundary extends Component<
     if (this.state.error) {
       return (
         <div className="panel danger" role="alert">
-          <strong>{this.props.label} 捕获错误</strong>
+          <strong>{this.props.t("AutoForm could not render")}</strong>
           <pre className="log">{this.state.error}</pre>
           <button type="button" onClick={() => this.setState({ error: "" })}>
-            清除并重试挂载
+            {this.props.t("Retry")}
           </button>
         </div>
       );
@@ -39,10 +40,10 @@ class Boundary extends Component<
   }
 }
 
-function manyFields(count: number): Field<Draft>[] {
+function manyFields(count: number, t: Text): Field<Draft>[] {
   return Array.from({ length: count }, (_, i) => ({
     name: `f${i}`,
-    label: `Field ${i}`,
+    label: t("Field {0}", i),
     required: i % 37 === 0,
     span: i % 11 === 0 ? 2 : 1,
     defaultValue: i % 5 === 0 ? `seed-${i}` : "",
@@ -50,11 +51,10 @@ function manyFields(count: number): Field<Draft>[] {
 }
 
 export function FormStress() {
-  const [mode, setMode] = useState<"many" | "cross" | "burst" | "bad">(
-    "many",
-  );
+  const t = useText();
+  const [mode, setMode] = useState<"many" | "cross" | "burst" | "bad">("many");
   const [fieldCount, setFieldCount] = useState(500);
-  const [log, setLog] = useState("");
+  const [log, setLog] = useDemoLog();
   const [bursting, setBursting] = useState(false);
   const formRef = useRef<AutoFormHandle<Draft>>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -64,18 +64,16 @@ export function FormStress() {
       return [
         {
           name: "a",
-          label: "A（依赖 B 非空）",
+          label: t("A (requires B)"),
           rules: [
-            (_v, values) =>
-              values.b ? undefined : "A 要求 B 已填写（交叉依赖）",
+            (_v, values) => (values.b ? undefined : t("Enter a value for B.")),
           ],
         },
         {
           name: "b",
-          label: "B（依赖 A 非空）",
+          label: t("B (requires A)"),
           rules: [
-            (_v, values) =>
-              values.a ? undefined : "B 要求 A 已填写（交叉依赖）",
+            (_v, values) => (values.a ? undefined : t("Enter a value for A.")),
           ],
         },
         {
@@ -84,7 +82,7 @@ export function FormStress() {
           rules: [
             (value) =>
               String(value ?? "").length > 2000
-                ? "C 超过 2000 字符"
+                ? t("C exceeds 2,000 characters.")
                 : undefined,
           ],
         },
@@ -93,12 +91,12 @@ export function FormStress() {
     if (mode === "bad") {
       // Duplicate names intentionally — should throw RAC-FIELD-DUPLICATE.
       return [
-        { name: "dup", label: "First" },
-        unsafeField({ name: "dup", label: "Second duplicate" }),
+        { name: "dup", label: t("First") },
+        unsafeField({ name: "dup", label: t("Duplicate field") }),
       ] as Field<Draft>[];
     }
-    return manyFields(fieldCount);
-  }, [mode, fieldCount]);
+    return manyFields(fieldCount, t);
+  }, [mode, fieldCount, t]);
 
   const clearBurst = () => {
     if (timer.current) clearInterval(timer.current);
@@ -131,49 +129,60 @@ export function FormStress() {
   return (
     <div>
       <header className="page-head">
-        <h1>AutoForm 极限</h1>
+        <h1>AutoForm</h1>
         <p>
-          验证超长 schema、字段交叉校验死锁式依赖、连打 setValue、以及重复
-          name 挂载失败是否被明确抛出。
+          {t(
+            "Test large forms, cross-field validation and rapid value updates.",
+          )}
         </p>
       </header>
-      <div className="toolbar">
-        <button
-          type="button"
-          className={mode === "many" ? "primary" : undefined}
-          onClick={() => {
-            stopBurst();
-            setMode("many");
-          }}
+      <div className="toolbar form-toolbar">
+        <div
+          className="scenario-switch"
+          role="group"
+          aria-label={t("Form scenario")}
         >
-          大量字段
-        </button>
-        <button
-          type="button"
-          className={mode === "cross" ? "primary" : undefined}
-          onClick={() => {
-            stopBurst();
-            setMode("cross");
-          }}
-        >
-          交叉校验
-        </button>
-        <button type="button" onClick={startBurst}>
-          {bursting ? "停止连打" : "超快连打 setValue"}
-        </button>
-        <button
-          type="button"
-          className={mode === "bad" ? "primary" : undefined}
-          onClick={() => {
-            stopBurst();
-            setMode("bad");
-          }}
-        >
-          非法重复 name
-        </button>
+          <button
+            type="button"
+            aria-pressed={mode === "many"}
+            onClick={() => {
+              stopBurst();
+              setMode("many");
+            }}
+          >
+            {t("Large form")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "cross"}
+            onClick={() => {
+              stopBurst();
+              setMode("cross");
+            }}
+          >
+            {t("Cross-field rules")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "burst"}
+            onClick={startBurst}
+          >
+            {bursting ? t("Stop updates") : t("Rapid updates")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "bad"}
+            onClick={() => {
+              stopBurst();
+              setMode("bad");
+            }}
+          >
+            {t("Duplicate names")}
+          </button>
+        </div>
         {mode === "many" && (
           <label>
-            字段数{" "}
+            {t("Field count")}{" "}
             <select
               value={fieldCount}
               onChange={(e) => setFieldCount(Number(e.target.value))}
@@ -186,30 +195,41 @@ export function FormStress() {
             </select>
           </label>
         )}
-        <span className="metric">当前 {fields.length} 项</span>
       </div>
-      <Boundary key={`${mode}-${fieldCount}`} label="AutoForm">
-        <div className="panel" style={{ maxHeight: 640, overflow: "auto" }}>
-          <AutoForm<Draft>
-            ref={formRef}
-            key={`${mode}-${fieldCount}`}
-            fields={fields}
-            columns={mode === "many" || mode === "burst" ? 4 : 2}
-            onChange={(value) => {
-              if (mode === "burst") {
-                setLog(`keys=${Object.keys(value).length} f0=${String(value.f0 ?? "")}`);
-              }
-            }}
-            onSubmit={async (value) => {
-              setLog(`submit ok · keys=${Object.keys(value).length}`);
-            }}
-          />
-        </div>
+      <Boundary key={`${mode}-${fieldCount}`} t={t}>
+        <section className="panel form-panel">
+          <header className="panel-head">
+            <h2>{t("Form preview")}</h2>
+            <span className="metric">{t("{0} fields", fields.length)}</span>
+          </header>
+          <div className="form-scroll">
+            <AutoForm<Draft>
+              ref={formRef}
+              key={`${mode}-${fieldCount}`}
+              fields={fields}
+              columns={mode === "many" || mode === "burst" ? 4 : 2}
+              onChange={(value) => {
+                if (mode === "burst") {
+                  setLog(
+                    "{0} keys · f0={1}",
+                    Object.keys(value).length,
+                    String(value.f0 ?? ""),
+                  );
+                }
+              }}
+              onSubmit={async (value) => {
+                setLog("Submitted · {0} keys", Object.keys(value).length);
+              }}
+            />
+          </div>
+        </section>
       </Boundary>
       {log && <pre className="log">{log}</pre>}
       <p className="note">
-        交叉校验：只填一侧时提交应拦住；两侧都填才能通过。非法 schema
-        预期挂载抛 <code>RAC-FIELD-DUPLICATE</code>，由错误边界展示。
+        {t(
+          "Cross-field validation requires both A and B. Duplicate names trigger {0}.",
+          "RAC-FIELD-DUPLICATE",
+        )}
       </p>
     </div>
   );

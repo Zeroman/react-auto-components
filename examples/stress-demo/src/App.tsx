@@ -1,3 +1,5 @@
+import { useText } from "./i18n";
+import type { MessageKey } from "./messages";
 import { useEffect, useMemo, useState } from "react";
 import { FormStress } from "./pages/FormStress";
 import { TableStress } from "./pages/TableStress";
@@ -20,51 +22,51 @@ export type RouteId =
   | "focus"
   | "search";
 
-const ROUTES: { id: RouteId; label: string; verify: string }[] = [
+const ROUTES: { id: RouteId; label: string; verify: MessageKey }[] = [
   {
     id: "home",
-    label: "总览",
-    verify: "入口导航与场景说明",
+    label: "Overview",
+    verify: "Component scenarios",
   },
   {
     id: "form",
     label: "AutoForm",
-    verify: "超多字段 / 交叉校验 / 非法 schema / 连打",
+    verify: "Large schemas, cross-field rules and rapid updates",
   },
   {
     id: "table",
     label: "AutoTable",
-    verify: "10 万行 / 空表 / 超宽列 / 动态列 / 超长单元格",
+    verify: "Virtual scrolling, dynamic columns and large datasets",
   },
   {
     id: "chat",
     label: "AutoChat",
-    verify: "海量消息 / 超长消息 / 中断重试 / 并发发送",
+    verify: "Long conversations, streaming and overlapping sends",
   },
   {
     id: "dialog",
     label: "AutoDialog",
-    verify: "多层叠开 / 快速开关 / 关闭拦截",
+    verify: "Nested dialogs, rapid toggles and dismissal rules",
   },
   {
     id: "menu",
     label: "AutoMenu",
-    verify: "深嵌套 / 快速折叠 / 极小容器",
+    verify: "Deep trees, rapid collapse and narrow containers",
   },
   {
     id: "tabs",
     label: "AutoTabs",
-    verify: "大量标签 / 嵌套 / 快速切换",
+    verify: "Nested panels, rapid switching and draft retention",
   },
   {
     id: "focus",
     label: "AutoFocus",
-    verify: "竞争注册 / 显隐切换 / 极小视口",
+    verify: "Focus priority, visibility changes and clipped inputs",
   },
   {
     id: "search",
     label: "AutoSearch",
-    verify: "多字段即时搜索 / 连打 / 极小宽度",
+    verify: "Instant queries, rapid input and narrow layouts",
   },
 ];
 
@@ -74,6 +76,7 @@ function parseHash(): RouteId {
 }
 
 export function App() {
+  const t = useText();
   const [route, setRoute] = useState<RouteId>(parseHash);
   useEffect(() => {
     const onHash = () => setRoute(parseHash());
@@ -102,15 +105,20 @@ export function App() {
       case "search":
         return <SearchStress />;
       default:
-        return <Home routes={ROUTES.filter((r) => r.id !== "home")} onOpen={go} />;
+        return (
+          <Home routes={ROUTES.filter((r) => r.id !== "home")} onOpen={go} />
+        );
     }
   }, [route]);
 
   return (
     <div className="app-shell">
-      <aside className="app-nav">
-        <p className="brand">RAC Stress Demo</p>
-        <p className="brand-sub">极限场景集合 · 暴露组件边界</p>
+      <nav className="app-nav" aria-label={t("Scenarios")}>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          RAC<span className="brand-divider">/</span>
+          {t("Stress lab")}
+        </div>
         <ul className="nav-list">
           {ROUTES.map((item) => (
             <li key={item.id}>
@@ -122,12 +130,12 @@ export function App() {
                   go(item.id);
                 }}
               >
-                {item.label}
+                {item.id === "home" ? t("Overview") : item.label}
               </a>
             </li>
           ))}
         </ul>
-      </aside>
+      </nav>
       <main className="app-main">{page}</main>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useText, useDemoLog, type Text } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   AutoChat,
@@ -7,7 +8,7 @@ import {
 
 type Msg = AutoChatMessage & { seq: number };
 
-function makeMessages(count: number, start = 0): Msg[] {
+function makeMessages(t: Text, count: number, start = 0): Msg[] {
   return Array.from({ length: count }, (_, i) => {
     const n = start + i;
     const long = n % 89 === 0;
@@ -16,19 +17,20 @@ function makeMessages(count: number, start = 0): Msg[] {
       seq: n,
       role: n % 2 === 0 ? "user" : "assistant",
       content: long
-        ? `超长消息 #${n}\n${"段落 ".repeat(80)}\n${"🚀".repeat(40)}\n${"x".repeat(2000)}`
-        : `消息 #${n}`,
+        ? `${t("Long message #{0}", n)}\n${t("Paragraph").repeat(80)}\n${"🚀".repeat(40)}\n${"x".repeat(2000)}`
+        : t("Message #{0}", n),
     };
   });
 }
 
 export function ChatStress() {
+  const t = useText();
   const chat = useRef<AutoChatHandle>(null);
   const [count, setCount] = useState(10_000);
-  const [messages, setMessages] = useState(() => makeMessages(10_000));
+  const [messages, setMessages] = useState(() => makeMessages(t, 10_000));
   const [session, setSession] = useState(0);
   const [generating, setGenerating] = useState(false);
-  const [log, setLog] = useState("");
+  const [log, setLog] = useDemoLog();
   const [mounted, setMounted] = useState(0);
   const pending = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -53,16 +55,17 @@ export function ChatStress() {
   const reload = (n = count) => {
     clearTimer();
     setGenerating(false);
-    pending.current = 0;
-    setMessages(makeMessages(n));
+    // Invalidate outstanding sends without ever reusing a ticket.
+    pending.current += 1;
+    setMessages(makeMessages(t, n));
     setSession((s) => s + 1);
-    setLog(`reloaded ${n} messages`);
+    setLog("Reloaded {0} messages", n);
   };
 
   const flood = () => {
-    const batch = makeMessages(500, messages.length);
+    const batch = makeMessages(t, 500, messages.length);
     setMessages((rows) => [...rows, ...batch]);
-    setLog(`appended 500 · total≈${messages.length + 500}`);
+    setLog("Appended 500 · total {0}", messages.length + 500);
   };
 
   const stream = () => {
@@ -71,10 +74,16 @@ export function ChatStress() {
       setGenerating(false);
       setMessages((rows) =>
         rows.map((row) =>
-          row.streaming ? { ...row, streaming: false, content: `${row.content} [stopped]` } : row,
+          row.streaming
+            ? {
+                ...row,
+                streaming: false,
+                content: `${row.content} [${t("Stopped")}]`,
+              }
+            : row,
         ),
       );
-      setLog("stream interrupted");
+      setLog("Stream interrupted");
       return;
     }
     const id = `stream-${++seq.current}`;
@@ -106,7 +115,7 @@ export function ChatStress() {
       if (i >= 80) {
         clearTimer();
         setGenerating(false);
-        setLog("stream finished");
+        setLog("Stream finished");
       }
     }, 30);
   };
@@ -114,14 +123,16 @@ export function ChatStress() {
   return (
     <div>
       <header className="page-head">
-        <h1>AutoChat 极限</h1>
+        <h1>AutoChat</h1>
         <p>
-          海量虚拟消息、超长内容、流式中断、并发 onSend（后发不应清掉更新草稿）。
+          {t(
+            "Test long conversations, streaming replies and drafts across session changes.",
+          )}
         </p>
       </header>
       <div className="toolbar">
         <label>
-          规模{" "}
+          {t("Messages")}{" "}
           <select
             value={count}
             onChange={(e) => setCount(Number(e.target.value))}
@@ -134,24 +145,24 @@ export function ChatStress() {
           </select>
         </label>
         <button type="button" className="primary" onClick={() => reload()}>
-          重建会话
+          {t("Rebuild conversation")}
         </button>
         <button type="button" onClick={flood}>
-          灌入 +500
+          {t("Append 500")}
         </button>
         <button type="button" onClick={stream}>
-          {generating ? "中断流式" : "开始流式"}
+          {generating ? t("Interrupt stream") : t("Start streaming")}
         </button>
         <button
           type="button"
           onClick={() => {
             chat.current?.scrollToBottom();
-            setLog("scrollToBottom()");
+            setLog("Scrolled to latest");
           }}
         >
-          滚到底
+          {t("Scroll to latest")}
         </button>
-        <span className="metric">DOM 消息节点 ≈ {mounted}</span>
+        <span className="metric">{t("{0} mounted messages", mounted)}</span>
       </div>
       <div className="panel chat-frame">
         <AutoChat
@@ -166,18 +177,13 @@ export function ChatStress() {
           onStop={() => {
             clearTimer();
             setGenerating(false);
-            setLog("onStop");
+            setLog("Stream interrupted");
           }}
           onSend={async (text) => {
             const ticket = ++pending.current;
-            setLog(`send#${ticket} start · ${text.slice(0, 40)}`);
+            setLog("Sending #{0} · {1}", ticket, text.slice(0, 40));
             await new Promise((r) => setTimeout(r, 400 + (ticket % 3) * 200));
-            if (ticket !== pending.current) {
-              setLog(`send#${ticket} stale (ignored append)`);
-              // Still resolve so composer clears only for the latest accept path —
-              // AutoChat keeps newer drafts when an older send settles.
-              return;
-            }
+            if (ticket !== pending.current) return;
             setMessages((rows) => [
               ...rows,
               {
@@ -190,18 +196,19 @@ export function ChatStress() {
                 id: `bot-${Date.now()}-${ticket}`,
                 seq: rows.length + 1,
                 role: "assistant",
-                content: `echo #${ticket}: ${text}`,
+                content: t("Echo #{0} · {1}", ticket, text),
               },
             ]);
-            setLog(`send#${ticket} ok`);
+            setLog("Sent #{0}", ticket);
           }}
-          onSendError={(err) => setLog(`send error: ${String(err)}`)}
+          onSendError={(err) => setLog("Send failed · {0}", String(err))}
         />
       </div>
       {log && <pre className="log">{log}</pre>}
       <p className="note">
-        并发：快速连点发送多次；观察草稿是否被旧请求错误清空，以及 DOM
-        挂载节点是否远小于消息总数（虚拟化）。
+        {t(
+          "Send A, rebuild the conversation, send B and type a new draft. Only B should be echoed and the draft should survive.",
+        )}
       </p>
     </div>
   );

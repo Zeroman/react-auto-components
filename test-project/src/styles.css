@@ -139,7 +139,7 @@ textarea[aria-invalid="true"]:focus-visible {
 .studio .auto-menu-label {
   font-size: 10px;
   letter-spacing: 1.5px;
-  color: #94a298;
+  color: var(--auto-secondary);
   margin: 18px 8px 10px;
   font-weight: 500;
 }
@@ -155,7 +155,7 @@ textarea[aria-invalid="true"]:focus-visible {
 .sidebar-footer small {
   display: block;
   margin-top: 5px;
-  color: #9ba69e;
+  color: var(--auto-secondary);
 }
 
 .online-dot {
@@ -208,7 +208,7 @@ textarea[aria-invalid="true"]:focus-visible {
 }
 
 .breadcrumb {
-  color: #98a59c;
+  color: var(--auto-secondary);
   margin-left: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -529,7 +529,8 @@ main[data-page="tabs"] .card > .auto-tabs > .auto-tab-content:not([hidden]) {
   flex: 1 1 0%;
   min-height: 0;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* Mock server wraps the table. Pass the viewport height through that wrapper. */
@@ -616,15 +617,17 @@ main[data-page="table"] .table-server-demo > .mock-demo {
   padding: 8px 12px;
 }
 
-/* Exact data-height integration for AutoTable in TableDemo */
+/* Preserve the minimum data area and let the demo scroll when controls wrap. */
+.table-demo > section.auto-table[data-height="auto"],
 .table-demo
   .auto-tab-content:not([hidden])
   > section.auto-table[data-height="auto"] {
-  flex: 1 1 0%;
+  flex: 1 0 auto;
   min-height: min-content;
-  height: 100%;
+  height: auto;
 }
 
+.table-demo > section.auto-table[data-height="fixed"],
 .table-demo
   .auto-tab-content:not([hidden])
   > section.auto-table[data-height="fixed"] {
@@ -703,13 +706,14 @@ main[data-page="table"] .table-server-demo > .mock-demo {
 
 .muted {
   font-size: 12px;
-  color: #89998e;
+  color: var(--auto-secondary);
   line-height: 1.6;
   margin-bottom: 12px;
 }
 
 .demo-grid {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: 1.5fr 1fr;
   gap: 16px;
   min-height: 0;
@@ -850,12 +854,12 @@ main[data-page="search"] .search-example > .code-card {
 
 .code-title span {
   font-size: 10px;
-  color: #779381;
+  color: #92af9d;
 }
 
 .code-note {
   font-size: 11px;
-  color: #739380;
+  color: #92af9d;
   line-height: 1.6;
   margin-top: 20px;
 }
@@ -894,7 +898,7 @@ h3 {
 }
 
 .section-heading p {
-  color: #87968c;
+  color: var(--auto-secondary);
   font-size: 12px;
   line-height: 1.5;
   margin: 0;
@@ -975,13 +979,13 @@ h3 {
   padding: 10px 14px;
   border-radius: 7px;
   border: 1px dashed #d6e2d8;
-  color: #809488;
+  color: var(--auto-secondary);
   font-size: 11px;
   line-height: 1.5;
 }
 
 .hint span {
-  color: #4a8b61;
+  color: var(--auto-accent);
 }
 
 .status {
@@ -1013,17 +1017,17 @@ h3 {
 
 .status-active {
   background: #ecf4ee;
-  color: #448561;
+  color: #32694a;
 }
 
 .status-done {
   background: #e9eff8;
-  color: #5c7ea6;
+  color: #45658b;
 }
 
 .status-pending {
   background: #f5f0e4;
-  color: #ab914e;
+  color: #80651f;
 }
 
 .tab-demo-content {
@@ -1270,7 +1274,7 @@ h3 {
 }
 
 .studio-dark .auto-menu-label {
-  color: #7d9685;
+  color: var(--auto-secondary);
 }
 
 .studio-dark .studio .auto-menu [data-auto-menu-item] {

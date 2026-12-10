@@ -7,6 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "tests",
+  outputDir: "./test-results",
   timeout: 60_000,
   fullyParallel: false,
   retries: 0,

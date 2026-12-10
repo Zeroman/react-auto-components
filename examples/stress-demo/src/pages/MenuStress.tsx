@@ -1,28 +1,43 @@
+import { useText, useDemoLog, type Text } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AutoMenu, type AutoMenuItem } from "@zeroman.yang/react-auto-components";
+import {
+  AutoMenu,
+  type AutoMenuItem,
+} from "@zeroman.yang/react-auto-components";
 
-function deepItems(depth: number, breadth: number, prefix = "n"): AutoMenuItem[] {
+function deepItems(
+  t: Text,
+  depth: number,
+  breadth: number,
+  prefix = "n",
+): AutoMenuItem[] {
   if (depth <= 0) {
     return Array.from({ length: breadth }, (_, i) => ({
       id: `${prefix}-${i}`,
-      label: `Leaf ${prefix}-${i}`,
+      label: t("Leaf {0}", `${prefix}-${i}`),
       badge: i % 4 === 0 ? i + 1 : undefined,
     }));
   }
   return Array.from({ length: breadth }, (_, i) => ({
     id: `${prefix}-${i}`,
-    label: `Node ${prefix}-${i}`,
-    children: deepItems(depth - 1, Math.max(2, breadth - 1), `${prefix}-${i}`),
+    label: t("Node {0}", `${prefix}-${i}`),
+    children: deepItems(
+      t,
+      depth - 1,
+      Math.max(2, breadth - 1),
+      `${prefix}-${i}`,
+    ),
   }));
 }
 
 export function MenuStress() {
+  const t = useText();
   const [mode, setMode] = useState<"deep" | "tiny" | "toggle">("deep");
   const [value, setValue] = useState<string>("n-0-0-0-0");
   const [collapsed, setCollapsed] = useState(false);
-  const [log, setLog] = useState("");
+  const [log, setLog] = useDemoLog();
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const items = useMemo(() => deepItems(4, 4), []);
+  const items = useMemo(() => deepItems(t, 4, 4), [t]);
   // Navigating away mid-toggle must not keep collapsing an unmounted menu.
   useEffect(
     () => () => {
@@ -34,15 +49,19 @@ export function MenuStress() {
   return (
     <div>
       <header className="page-head">
-        <h1>AutoMenu 极限</h1>
-        <p>深嵌套树、折叠轨道快速切换、以及塞进极小容器时的可滚动性。</p>
+        <h1>AutoMenu</h1>
+        <p>
+          {t(
+            "Explore a nested menu at full width, collapsed and in a resizable container.",
+          )}
+        </p>
       </header>
       <div className="toolbar">
         {(
           [
-            ["deep", "深嵌套"],
-            ["tiny", "极小容器"],
-            ["toggle", "快速折叠"],
+            ["deep", t("Deep tree")],
+            ["tiny", t("Narrow container")],
+            ["toggle", t("Rapid collapse")],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -66,29 +85,40 @@ export function MenuStress() {
                 if (n >= 30) {
                   clearInterval(id);
                   timer.current = null;
-                  setLog("collapsed toggled 30 times");
+                  setLog("Completed 30 toggles");
                 }
               }, 40);
               timer.current = id;
             }}
           >
-            连折 30 次
+            {t("Toggle 30 times")}
           </button>
         )}
-        <span className="metric">selected {value}</span>
+        <span className="metric">{t("Selected · {0}", value)}</span>
       </div>
       <div
         className={mode === "tiny" ? "tiny-box" : "panel"}
-        style={mode === "tiny" ? { width: 120, height: 160, resize: "both" } : undefined}
+        style={
+          mode === "tiny"
+            ? { width: 120, height: 160, resize: "both" }
+            : undefined
+        }
       >
-        <div className="split" style={mode === "tiny" ? { gridTemplateColumns: "1fr", minHeight: 0 } : undefined}>
+        <div
+          className="split"
+          style={
+            mode === "tiny"
+              ? { gridTemplateColumns: "1fr", minHeight: 0 }
+              : undefined
+          }
+        >
           <AutoMenu
-            label="Stress menu"
+            label={t("Stress menu")}
             items={items}
             value={value}
             onChange={(id, _item, path) => {
               setValue(id);
-              setLog(`onChange ${id} · path=${path.join("/")}`);
+              setLog("Selected {0} · path {1}", id, path.join("/"));
             }}
             collapsible
             collapsed={collapsed}
@@ -96,9 +126,11 @@ export function MenuStress() {
           />
           {mode !== "tiny" && (
             <div className="panel">
-              <p>当前选中：{value}</p>
+              <p>{t("Selected item · {0}", value)}</p>
               <p className="note" style={{ marginTop: 0 }}>
-                深树约 4 层 × 递减宽度。极小容器可拖拽右下角缩放，检查裁剪与滚动。
+                {t(
+                  "Resize the narrow container from its lower right corner to check scrolling and clipping.",
+                )}
               </p>
             </div>
           )}

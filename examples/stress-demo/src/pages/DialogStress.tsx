@@ -1,61 +1,53 @@
-import { useEffect, useRef, useState } from "react";
+import { useText, useDemoLog } from "../i18n";
+import { useState } from "react";
 import {
   AutoDialog,
   useAutoDialog,
   type Field,
 } from "@zeroman.yang/react-auto-components";
+import { useStressRun } from "../useStressRun";
 
 type Draft = { name: string; note: string };
 
-const fields: Field<Draft>[] = [
-  { name: "name", label: "Name", required: true },
-  { name: "note", label: "Note", span: 2 },
-];
-
 export function DialogStress() {
+  const t = useText();
+  const fields: Field<Draft>[] = [
+    { name: "name", label: t("Name"), required: true },
+    { name: "note", label: t("Note"), span: 2 },
+  ];
   const dialog = useAutoDialog();
-  const [log, setLog] = useState("");
+  const [log, setLog] = useDemoLog();
   const [open, setOpen] = useState(false);
-  const [rapid, setRapid] = useState(false);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const run = useStressRun();
 
-  const stopRapid = () => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-    setRapid(false);
-  };
-  // Navigating away mid-toggle must not keep flipping an unmounted dialog.
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
+  function stopRapid() {
+    run.stop();
+    setOpen(false);
+  }
 
   const openNested = (depth: number) => {
     dialog.open({
-      title: `层级 ${depth}`,
+      title: t("Layer {0}", depth),
       width: Math.max(320, 560 - depth * 24),
       content: (
         <div>
-          <p>嵌套深度 {depth}。继续打开会叠在上层。</p>
+          <p>{t("Layer {0}. Open another dialog to add a layer.", depth)}</p>
           <div className="toolbar">
             <button type="button" onClick={() => openNested(depth + 1)}>
-              再开一层
+              {t("Open another layer")}
             </button>
             <button
               type="button"
               onClick={() =>
                 dialog.open({
-                  title: "表单层",
+                  title: t("Nested form"),
                   fields,
                   defaultValue: { name: "", note: `d${depth}` },
-                  onSubmit: async (v) =>
-                    setLog(`nested form submit: ${v.name}`),
+                  onSubmit: async (v) => setLog("Form submitted · {0}", v.name),
                 })
               }
             >
-              打开表单对话框
+              {t("Open form dialog")}
             </button>
           </div>
         </div>
@@ -66,75 +58,91 @@ export function DialogStress() {
   return (
     <div>
       <header className="page-head">
-        <h1>AutoDialog 极限</h1>
-        <p>多层命令式叠开、声明式快速开关、关闭拦截与表单提交失败保留草稿。</p>
+        <h1>AutoDialog</h1>
+        <p>
+          {t(
+            "Test stacked dialogs, rapid toggles, dismissal rules and failed submissions.",
+          )}
+        </p>
       </header>
       <div className="toolbar">
         <button type="button" className="primary" onClick={() => openNested(1)}>
-          多层叠开
+          {t("Stack dialogs")}
         </button>
         <button
           type="button"
           onClick={() => {
-            if (rapid) {
-              stopRapid();
-              setOpen(false);
-              return;
-            }
-            setRapid(true);
-            let n = 0;
-            timer.current = setInterval(() => {
-              n += 1;
-              setOpen((v) => !v);
-              if (n >= 40) {
-                stopRapid();
-                setOpen(false);
-                setLog("rapid toggle finished (40 flips)");
-              }
-            }, 50);
+            if (run.running) stopRapid();
+            else run.start(40, 50, (step) => setOpen(step % 2 === 1));
           }}
         >
-          {rapid ? "停止快速开关" : "声明式快速开关"}
+          {run.running ? t("Stop toggling") : t("Run 40 toggles")}
         </button>
         <button
           type="button"
           onClick={() =>
             dialog.open({
-              title: "关闭拦截",
-              content: <p>只有点确定才能关；取消/关闭被 beforeClose 拦住。</p>,
+              title: t("Guard dismissal"),
+              content: (
+                <p>
+                  {t(
+                    "Choose OK to close. The dismissal guard blocks Cancel and Close.",
+                  )}
+                </p>
+              ),
               beforeClose: (reason) => reason === "submit",
-              onClose: (reason) => setLog(`closed: ${reason}`),
+              onClose: (reason) => setLog("Closed · {0}", reason),
             })
           }
         >
-          关闭拦截
+          {t("Guard dismissal")}
         </button>
         <button
           type="button"
           onClick={() =>
             dialog.open({
-              title: "提交失败",
+              title: t("Failed submission"),
               fields,
               defaultValue: { name: "keep-me", note: "" },
               onSubmit: async () => {
-                throw new Error("模拟保存失败：对话框应保持打开");
+                throw new Error(
+                  t("Simulated save failure. The dialog stays open."),
+                );
               },
             })
           }
         >
-          提交失败保留
+          {t("Fail submission")}
         </button>
       </div>
       <div className="panel">
         <p className="note" style={{ marginTop: 0 }}>
-          声明式对话框状态：{open ? "open" : "closed"}
-          {rapid ? " · 快速切换中" : ""}
+          {open ? t("Dialog open") : t("Dialog closed")}
+          {run.summary && ` · ${run.summary}`}
         </p>
         <AutoDialog
           open={open}
-          onOpenChange={setOpen}
-          title="声明式对话框"
-          content={<p>被快速开关时不应泄漏焦点或留下不可关遮罩。</p>}
+          onOpenChange={(next) => {
+            if (!next) stopRapid();
+          }}
+          title={t("Controlled dialog")}
+          content={
+            <div>
+              <p>
+                {t(
+                  "After toggling, focus should return and the overlay should close.",
+                )}
+              </p>
+              {run.running && (
+                <>
+                  <p>{run.summary}</p>
+                  <button type="button" onClick={stopRapid}>
+                    {t("Stop toggling")}
+                  </button>
+                </>
+              )}
+            </div>
+          }
         />
       </div>
       {log && <pre className="log">{log}</pre>}

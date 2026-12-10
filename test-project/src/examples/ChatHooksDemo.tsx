@@ -182,11 +182,19 @@ export function ChatHooksDemo() {
       />
       <details className="chat-lab-events" open>
         <summary>
-          {tr("chat.lab.events")} ({events.length})
+          <span>
+            {tr("chat.lab.events")} ({events.length})
+          </span>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              setEvents([]);
+            }}
+          >
+            {tr("chat.lab.clear")}
+          </button>
         </summary>
-        <button type="button" onClick={() => setEvents([])}>
-          {tr("chat.lab.clear")}
-        </button>
         <ol aria-label={tr("chat.lab.events")}>
           {events.length ? (
             [...events].reverse().map((event) => (
