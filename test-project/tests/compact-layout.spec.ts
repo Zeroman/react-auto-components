@@ -298,6 +298,7 @@ test("adaptive label width supports auto mode and manual override in search pane
   expect(statusBoxForm).toBeTruthy();
   expect(dateBoxForm).toBeTruthy();
   expect(Math.abs(statusBoxForm!.x - dateBoxForm!.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(statusBoxForm!.height - dateBoxForm!.height)).toBeLessThanOrEqual(2);
 
   // 3. Test local label width override on FormDemo
   await page.getByLabel("Form label width").selectOption("120");
