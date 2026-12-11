@@ -90,9 +90,8 @@ test("user and organization changes update caller-owned checks", async ({
   await expect(demo.getByTestId("access-check-user")).toContainText("true");
   await expect(demo.getByTestId("access-check-org")).toContainText("true");
   await showExample(demo);
-  await demo
-    .getByLabel("Current user", { exact: true })
-    .selectOption({ label: "user-2" });
+  await demo.getByRole("combobox", { name: "Current user" }).click();
+  await page.getByRole("option", { name: "user-2", exact: true }).click();
   await showAccess(demo);
   await expect(demo.getByTestId("access-check-user")).toContainText("false");
   await expect(demo.getByTestId("access-status")).toHaveText("Access loaded.");
@@ -100,9 +99,8 @@ test("user and organization changes update caller-owned checks", async ({
   await expect(demo.getByTestId("access-check-role")).toContainText("false");
   await showExample(demo);
   await expect(auditColumn(demo)).toHaveCount(0);
-  await demo
-    .getByLabel("Current user", { exact: true })
-    .selectOption({ label: "user-1" });
+  await demo.getByRole("combobox", { name: "Current user" }).click();
+  await page.getByRole("option", { name: "user-1", exact: true }).click();
   await expect(demo.getByTestId("access-status")).toHaveText("Access loaded.");
   await showAccess(demo);
   await expect(demo.getByTestId("access-check-user")).toContainText("true");
@@ -110,9 +108,8 @@ test("user and organization changes update caller-owned checks", async ({
   await expect(demo.getByTestId("access-check-org")).toContainText("true");
   await showExample(demo);
   await expect(auditColumn(demo)).toBeVisible();
-  await demo
-    .getByLabel("Current organization", { exact: true })
-    .selectOption({ label: "org-2" });
+  await demo.getByRole("combobox", { name: "Current organization" }).click();
+  await page.getByRole("option", { name: "org-2", exact: true }).click();
   await showAccess(demo);
   await expect(demo.getByTestId("access-check-org")).toContainText("false");
 });
@@ -155,16 +152,15 @@ test("a pending response for user A cannot overwrite user B", async ({
     .getByRole("button", { name: "Reload from server", exact: true })
     .click();
   await expect(demo.getByTestId("access-status")).toHaveText("Loading access…");
-  await demo
-    .getByLabel("Current user", { exact: true })
-    .selectOption({ label: "user-2" });
+  await demo.getByRole("combobox", { name: "Current user" }).click();
+  await page.getByRole("option", { name: "user-2", exact: true }).click();
   await expect(demo.getByTestId("access-check-role")).toContainText("false");
   await showExample(demo);
   await expect(auditColumn(demo)).toHaveCount(0);
   await expect(demo.getByTestId("access-status")).toHaveText("Access loaded.");
   await expect(
-    demo.getByLabel("Current user", { exact: true }).locator("option:checked"),
-  ).toHaveText("user-2");
+    demo.getByRole("combobox", { name: "Current user" }),
+  ).toContainText("user-2");
   // A's slower mock request would finish after B; it must never restore A.
   await page.waitForTimeout(750);
   await showAccess(demo);
@@ -176,15 +172,14 @@ test("a pending response for user A cannot overwrite user B", async ({
 test("each Chrome tab retains its own user after reload", async ({ page }) => {
   await page.goto("/");
   const demo = await openAccess(page);
-  await demo
-    .getByLabel("Current user", { exact: true })
-    .selectOption({ label: "user-2" });
+  await demo.getByRole("combobox", { name: "Current user" }).click();
+  await page.getByRole("option", { name: "user-2", exact: true }).click();
   await expect(demo.getByTestId("access-status")).toHaveText("Access loaded.");
   await page.reload();
   await expect(demo.getByTestId("access-status")).toHaveText("Access loaded.");
   await expect(
-    demo.getByLabel("Current user", { exact: true }).locator("option:checked"),
-  ).toHaveText("user-2");
+    demo.getByRole("combobox", { name: "Current user" }),
+  ).toContainText("user-2");
   await showAccess(demo);
   await expect(demo.getByTestId("access-check-role")).toContainText("false");
 });
@@ -230,19 +225,16 @@ test("two tabs in one browser keep identity, permission updates and logout indep
     await showAccess(alice);
     await expect(alice.getByTestId("access-check-user")).toContainText("true");
     await expect(alice.getByTestId("access-check-role")).toContainText("true");
-    await bob
-      .getByLabel("Current organization", { exact: true })
-      .selectOption({ label: "org-2" });
+    await bob.getByRole("combobox", { name: "Current organization" }).click();
+    await bobPage.getByRole("option", { name: "org-2", exact: true }).click();
     await expect(
-      bob
-        .getByLabel("Current organization", { exact: true })
-        .locator("option:checked"),
-    ).toHaveText("org-2");
+      bob.getByRole("combobox", { name: "Current organization" }),
+    ).toContainText("org-2");
     await bobPage.reload();
     await expect(bob.getByTestId("access-status")).toHaveText("Access loaded.");
     await expect(
-      bob.getByLabel("Current user", { exact: true }).locator("option:checked"),
-    ).toHaveText("Select");
+      bob.getByRole("combobox", { name: "Current user" }),
+    ).toContainText("Select");
     await expect(alice.getByTestId("access-check-user")).toContainText("true");
   } finally {
     await bobPage.close();

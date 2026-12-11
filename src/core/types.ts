@@ -366,12 +366,16 @@ export interface NumberField<
   step?: number;
 }
 
-/** Boolean checkbox with `role="switch"`. The stored value is `true` or `false`. */
+/** Accessible binary toggle switch (`role="switch"`). The stored value is `true` or `false`. */
 export interface SwitchField<
   T extends object,
   K extends FieldName<T> = FieldName<T>,
 > extends FieldShared<T, K> {
   type: "switch";
+  /** Optional short label rendered inside the switch track when checked. */
+  checkedLabel?: ReactNode;
+  /** Optional short label rendered inside the switch track when unchecked. */
+  uncheckedLabel?: ReactNode;
 }
 
 type SelectValueFor<V> = 0 extends 1 & V
@@ -386,7 +390,7 @@ type SelectValueFor<V> = 0 extends 1 & V
 
 /**
  * Shared options supported by `AutoSelect`-backed choice fields
- * (`"auto-select"`, `"select-v2"`, `"virtual-select"`, and `"select"` with `virtual: true`).
+ * (`"select"`, `"auto-select"`, `"select-v2"`, and `"virtual-select"`).
  */
 export interface AutoSelectFieldOptions<
   T extends object,
@@ -477,6 +481,10 @@ export interface DateField<
   type: "date" | "datetime";
   /** Default `"string"`. */
   dateValue?: "string" | "timestamp";
+  min?: string | number;
+  max?: string | number;
+  disabledDate?: (date: Date) => boolean;
+  clearable?: boolean;
   /** Buttons that call `onChange` with `value()`. Return the same shape as the field value. */
   shortcuts?: readonly { label: string; value: () => unknown }[];
 }
@@ -492,6 +500,10 @@ export interface DateRangeField<
 > extends FieldShared<T, K> {
   type: DateRangeFieldType;
   dateValue?: "string" | "timestamp";
+  min?: string | number;
+  max?: string | number;
+  disabledDate?: (date: Date) => boolean;
+  clearable?: boolean;
   shortcuts?: readonly { label: string; value: () => unknown }[];
 }
 
@@ -702,6 +714,8 @@ export interface AnyField<T extends object> extends Access, TipConfig {
   placeholder?: string;
   options?: Dynamic<readonly Option[], T>;
   selectType?: AutoSelectType;
+  checkedLabel?: ReactNode;
+  uncheckedLabel?: ReactNode;
   loadOptions?: AutoSelectLoader;
   multiple?: boolean;
   virtual?: boolean;
@@ -738,13 +752,14 @@ export interface AnyField<T extends object> extends Access, TipConfig {
   render?: (context: FieldContext<T>) => ReactNode;
   component?: string;
   onChange?: (value: unknown, values: T) => Partial<T> | void;
-  min?: number;
-  max?: number;
+  min?: number | string;
+  max?: number | string;
   step?: number;
   rows?: number;
   accept?: string;
   upload?: (files: File[], signal: AbortSignal) => Promise<unknown>;
   dateValue?: "string" | "timestamp";
+  disabledDate?: (date: Date) => boolean;
   shortcuts?: readonly { label: string; value: () => unknown }[];
   onAction?: (values: Readonly<T>) => void;
   search?: SearchConfig;

@@ -185,6 +185,8 @@ test("server mode does not slice returned pages again and ignores stale requests
 test("column formField configuration and smart type derivation in edit dialog", async () => {
   const onAdd = vi.fn();
   const u = userEvent.setup();
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(220);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
   render(
     <AutoTable<{ id: string; name: string; status: string; birthDate: string }>
       id="smart-columns"
@@ -222,15 +224,18 @@ test("column formField configuration and smart type derivation in edit dialog", 
   // Status should be a select with options
   const statusSelect = screen.getByRole("combobox", { name: "Status" });
   expect(statusSelect).toBeVisible();
+  await u.click(statusSelect);
   expect(screen.getByRole("option", { name: "Active" })).toBeVisible();
 
-  // Birth Date should have type="date"
+  // Birth Date should render AutoDatePicker
   const dateInput = screen.getByLabelText("Birth Date");
-  expect(dateInput).toHaveAttribute("type", "date");
+  expect(dateInput).toHaveClass("auto-date-input");
 });
 
 test("deriveFormFields retains column options when custom formField overrides type", async () => {
   const u = userEvent.setup();
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(220);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
   render(
     <AutoTable
       id="test-derive-custom-type"
@@ -256,6 +261,7 @@ test("deriveFormFields retains column options when custom formField overrides ty
   expect(await screen.findByRole("dialog")).toBeVisible();
   const select = screen.getByRole("combobox", { name: "Role" });
   expect(select).toBeVisible();
+  await u.click(select);
   expect(screen.getByRole("option", { name: "Admin" })).toBeVisible();
 });
 

@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-11
+
+- Add `AutoSelect` with grouped options, virtualization, debounced remote search, infinite scroll, and inline `checkbox`, `radio`, and `segment` (single and multiple) modes.
+- Add `AutoSwitch` (`role="switch"`) with controlled/uncontrolled state, `loading`, `size`, and optional `checkedLabel` / `uncheckedLabel`, and use it for `AutoForm` `type: "switch"` fields.
+- Add `AutoDatePicker` with lazy-mounted calendar popover, month/year switching, `range`, `showTime`, `shortcuts`, `min`/`max`/`disabledDate`, and `AutoForm` integration (`date`, `datetime`, `daterange`, `datetimerange`).
+- Make `AutoSelect` the default renderer for `type: "select"` fields in `AutoForm` and `AutoSearch`.
+- Align `AutoForm` left-positioned labels with checkboxes, radios, switches, inline choice groups, multi-select `segment` clear buttons, and horizontal `cascader` level selects.
+
 ## 0.8.0 - 2026-12-09
 
 - Add a DevTools page toolbar for screenshot authorization and preview, page inspection and console output. `rac shot` can fall back to an authorized, verified current-tab capture when no Playwright connection is available.

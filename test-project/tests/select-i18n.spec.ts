@@ -128,3 +128,62 @@ test("scrolling a virtual list cannot leave an invisible active option", async (
   await search.press("Enter");
   await expect(trigger).toContainText("SKU-50000 · Item 50000");
 });
+
+test("AutoForm demo exercises all AutoSelect types and keeps multi-segment clear inline", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openComponent(page, "AutoSelect", "Checkbox, Radio & Form");
+
+  const form = page.locator("form");
+  // Dropdown Select (single)
+  await form.getByRole("combobox", { name: "Dropdown Select" }).click();
+  await page.getByRole("option", { name: "Mango" }).click();
+
+  // Dropdown Multiple (via default type: "select")
+  await form.getByRole("combobox", { name: "Dropdown Multiple" }).click();
+  await page.getByRole("option", { name: "Mango" }).click();
+  await page.keyboard.press("Escape");
+
+  // Segmented Control (single)
+  const segSingle = form.getByRole("radiogroup", { name: "Segmented Control" });
+  await segSingle.getByRole("radio", { name: "Banana" }).click();
+
+  // Segmented Multiple (multi-select segment + inline Clear alignment)
+  const segMulti = form.getByRole("group", { name: "Segmented Multiple" });
+  const segMultiRow = segMulti.locator("..");
+  const segMultiClear = segMultiRow.getByRole("button", { name: "Clear" });
+  const trackBox = await segMulti.boundingBox();
+  const clearBox = await segMultiClear.boundingBox();
+  expect(trackBox).not.toBeNull();
+  expect(clearBox).not.toBeNull();
+  const trackCenterY = trackBox!.y + trackBox!.height / 2;
+  const clearCenterY = clearBox!.y + clearBox!.height / 2;
+  expect(Math.abs(trackCenterY - clearCenterY)).toBeLessThan(6);
+
+  await segMulti.getByRole("checkbox", { name: "Mango" }).click();
+
+  // Checkbox Group
+  const checkboxGroup = form.getByRole("group", { name: "Checkbox Group" });
+  await checkboxGroup.getByRole("checkbox", { name: "Mango" }).check();
+
+  // Radio Group
+  const radioGroup = form.getByRole("radiogroup", { name: "Radio Group" });
+  await radioGroup.getByRole("radio", { name: "Apple" }).check();
+
+  // AutoSwitch field
+  const notifySwitch = form.getByRole("switch", { name: "Notifications" });
+  await expect(notifySwitch).toBeChecked();
+  await notifySwitch.click();
+  await expect(notifySwitch).not.toBeChecked();
+
+  await form.getByRole("button", { name: "Submit" }).click();
+  const result = page.locator(".mock-result");
+  await expect(result).toContainText('"food":"mango"');
+  await expect(result).toContainText('"multiFood":["apple","banana","mango"]');
+  await expect(result).toContainText('"view":"banana"');
+  await expect(result).toContainText('"segmentTags":["apple","banana","mango"]');
+  await expect(result).toContainText('"tags":["apple","carrot","mango"]');
+  await expect(result).toContainText('"mode":"apple"');
+  await expect(result).toContainText('"notify":false');
+});

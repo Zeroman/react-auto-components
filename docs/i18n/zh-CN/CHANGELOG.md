@@ -4,6 +4,14 @@
 
 ## 未发布
 
+## 0.9.0 - 2026-12-11
+
+- 新增 `AutoSelect` 组件，支持分组选项、虚拟列表、防抖远程搜索、无限滚动以及内联 `checkbox`、`radio` 和 `segment`（单选与多选）模式。
+- 新增 `AutoSwitch` 开关组件（`role="switch"`），支持受控/非受控状态、`loading`、`size` 以及 `checkedLabel` / `uncheckedLabel`，并接入 `AutoForm` 的 `type: "switch"` 字段。
+- 新增 `AutoDatePicker` 日期组件，采用惰性日历浮层（未展开不挂载日历网格与监听，500 实例无卡顿），支持年月切换、区间选择、时间选择、`shortcuts`、`min`/`max`/`disabledDate`，并接入 `AutoForm` 的 `date`/`datetime`/`daterange`/`datetimerange` 字段。
+- `AutoForm` 与 `AutoSearch` 中的 `type: "select"` 字段默认改用 `AutoSelect` 渲染。
+- 修复 `AutoForm` 左侧标签与复选框、单选框、开关、多选 `segment` 清空按钮的对齐问题，并支持 `cascader` 多级下拉同行展示。
+
 ## 0.8.0 - 2026-12-09
 
 - 新增 DevTools 页面工具栏，支持截图授权与预览、页面检查和日志查看。没有 Playwright 连接时，`rac shot` 可通过授权并验证的当前标签页共享进行截图。

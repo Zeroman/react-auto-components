@@ -42,6 +42,8 @@ test("controlled values update without echoing onChange", async () => {
 });
 test("select preserves falsy identity", async () => {
   const submit = vi.fn();
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(220);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
   const user = userEvent.setup();
   render(
     <AutoForm
@@ -59,7 +61,8 @@ test("select preserves falsy identity", async () => {
       onSubmit={submit}
     />,
   );
-  await user.selectOptions(screen.getByLabelText("Status"), "1");
+  await user.click(screen.getByRole("combobox", { name: "Status" }));
+  await user.click(screen.getByRole("option", { name: "Zero" }));
   await user.click(screen.getByText("Submit"));
   await waitFor(() => expect(submit).toHaveBeenCalledWith({ status: 0 }));
 });

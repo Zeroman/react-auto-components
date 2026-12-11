@@ -12,7 +12,9 @@ import type {
 import { resolve, errorMessage } from "../../core/config";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { Cascader } from "./ChoiceField";
+import { AutoDatePicker, type AutoDateValue } from "../AutoDatePicker";
 import { AutoSelect } from "../AutoSelect";
+import { AutoSwitch } from "../AutoSwitch";
 import type { AutoSelectValue } from "../AutoSelect/types";
 export function FormField<T extends object>({
   field,
@@ -228,12 +230,13 @@ export function FormField<T extends object>({
   };
   if (type === "switch")
     return (
-      <input
+      <AutoSwitch
         {...common}
-        type="checkbox"
-        role="switch"
+        size={size}
         checked={!!value}
-        onChange={(e) => onChange(e.target.checked)}
+        checkedLabel={field.checkedLabel}
+        uncheckedLabel={field.uncheckedLabel}
+        onChange={(checked) => onChange(checked)}
       />
     );
   if (type === "progress")
@@ -251,10 +254,10 @@ export function FormField<T extends object>({
       />
     );
   if (
+    type === "select" ||
     type === "auto-select" ||
     type === "select-v2" ||
-    type === "virtual-select" ||
-    (type === "select" && field.virtual)
+    type === "virtual-select"
   ) {
     const { className: _c, style: _s, ...selectCommon } = common;
     const selectBaseProps = {
@@ -328,38 +331,6 @@ export function FormField<T extends object>({
         options={options}
         onChange={onChange}
       />
-    );
-  if (type === "select")
-    return (
-      <select
-        {...common}
-        multiple={field.multiple}
-        value={
-          field.multiple
-            ? options.flatMap((o, i) =>
-                Array.isArray(value) && value.includes(o.value)
-                  ? [String(i)]
-                  : [],
-              )
-            : String(options.findIndex((o) => Object.is(o.value, value)))
-        }
-        onChange={(e) =>
-          onChange(
-            field.multiple
-              ? Array.from(e.target.selectedOptions).map(
-                  (o) => options[Number(o.value)].value,
-                )
-              : options[Number(e.target.value)]?.value,
-          )
-        }
-      >
-        {!field.multiple && <option value="-1">{tr("Select")}</option>}
-        {options.map((o, i) => (
-          <option value={i} key={i} disabled={o.disabled}>
-            {o.label}
-          </option>
-        ))}
-      </select>
     );
   if (type === "radio" || type === "checkbox")
     return (
@@ -452,55 +423,38 @@ export function FormField<T extends object>({
       ("lang" in field && field.lang
         ? services.t(field.lang, field.label)
         : field.label) ?? ("name" in field ? field.name : undefined);
-    const format = (v: unknown) => {
-      if (v == null || v === "") return "";
-      if (field.dateValue !== "timestamp") return String(v);
-      const d = new Date(Number(v));
-      if (Number.isNaN(d.getTime())) return "";
-      const pad = (n: number) => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${withTime ? `T${pad(d.getHours())}:${pad(d.getMinutes())}` : ""}`;
-    };
-    const parse = (s: string) =>
-      s === ""
-        ? null
-        : field.dateValue === "timestamp"
-          ? new Date(withTime ? s : `${s}T00:00:00`).getTime()
-          : s;
     return (
-      <div className="auto-actions">
-        {(range ? [0, 1] : [0]).map((i) => (
-          <input
-            {...common}
-            id={i ? `${id}-end` : id}
-            key={i}
-            aria-label={
-              range ? `${rangeLabel} ${i ? tr("end") : tr("start")}` : undefined
-            }
-            type={withTime ? "datetime-local" : "date"}
-            value={format(
-              range ? (Array.isArray(value) ? value[i] : null) : value,
-            )}
-            onChange={(e) => {
-              if (!range) onChange(parse(e.target.value));
-              else {
-                const next = Array.isArray(value) ? [...value] : [null, null];
-                next[i] = parse(e.target.value);
-                onChange(next);
-              }
-            }}
-          />
-        ))}
-        {field.shortcuts?.map((s) => (
-          <button
-            type="button"
-            key={s.label}
-            disabled={disabled}
-            onClick={() => onChange(s.value())}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <AutoDatePicker
+        id={id}
+        range={range}
+        showTime={withTime}
+        dateValue={field.dateValue ?? "string"}
+        min={field.min}
+        max={field.max}
+        disabledDate={field.disabledDate}
+        clearable={field.clearable}
+        shortcuts={field.shortcuts}
+        placeholder={field.placeholder}
+        disabled={disabled}
+        size={size}
+        density={density}
+        className={inputClassName}
+        style={hasInputStyle ? inputStyle : undefined}
+        aria-label={range ? rangeLabel : undefined}
+        aria-invalid={!!context.error}
+        aria-describedby={enrichedContext.describedBy}
+        value={
+          range
+            ? Array.isArray(value)
+              ? ([value[0] ?? null, value[1] ?? null] as [
+                  AutoDateValue | null,
+                  AutoDateValue | null,
+                ])
+              : [null, null]
+            : ((value as AutoDateValue | null | undefined) ?? null)
+        }
+        onChange={onChange}
+      />
     );
   }
   return (

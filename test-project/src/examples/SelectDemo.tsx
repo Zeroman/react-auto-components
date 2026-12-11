@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AutoForm,
   AutoSelect,
+  AutoSwitch,
   type AutoSelectLoadParams,
   type AutoSelectOption,
   type AutoSelectValue,
@@ -105,6 +106,7 @@ export function SelectDemo({ example }: { example?: string }) {
     "apple",
     "carrot",
   ]);
+  const [switchValue, setSwitchValue] = useState(true);
   const [formResult, setFormResult] = useState<string>("");
   const [massiveOptions, setMassiveOptions] = useState<
     AutoSelectOption<number>[]
@@ -329,19 +331,47 @@ export function SelectDemo({ example }: { example?: string }) {
           </div>
           <div>
             <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
+              {tr("AutoSwitch (Binary Toggle)")}
+            </label>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
+              <AutoSwitch
+                checked={switchValue}
+                onChange={setSwitchValue}
+                checkedLabel={tr("On")}
+                uncheckedLabel={tr("Off")}
+              >
+                {tr("Realtime sync")}
+              </AutoSwitch>
+              <AutoSwitch defaultChecked size="small">
+                {tr("Small")}
+              </AutoSwitch>
+              <AutoSwitch defaultChecked size="large">
+                {tr("Large")}
+              </AutoSwitch>
+              <AutoSwitch checked loading aria-label={tr("Loading switch")} />
+            </div>
+          </div>
+          <div>
+            <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
               {tr("Inside AutoForm (type=\"auto-select\")")}
             </label>
             <AutoForm<{
               food: AutoSelectValue;
+              multiFood: AutoSelectValue[];
               tags: AutoSelectValue[];
               mode: AutoSelectValue;
               view: AutoSelectValue;
+              segmentTags: AutoSelectValue[];
+              notify: boolean;
             }>
               defaultValue={{
                 food: "apple",
+                multiFood: ["apple", "banana"],
                 tags: ["apple", "carrot"],
                 mode: "banana",
                 view: "apple",
+                segmentTags: ["apple", "banana"],
+                notify: true,
               }}
               columns={1}
               fields={[
@@ -352,10 +382,25 @@ export function SelectDemo({ example }: { example?: string }) {
                   options: groupedOptions,
                 },
                 {
+                  name: "multiFood",
+                  type: "select",
+                  multiple: true,
+                  label: tr("Dropdown Multiple"),
+                  options: groupedOptions,
+                },
+                {
                   name: "view",
                   type: "auto-select",
                   selectType: "segment",
                   label: tr("Segmented Control"),
+                  options: groupedOptions.slice(0, 3),
+                },
+                {
+                  name: "segmentTags",
+                  type: "auto-select",
+                  selectType: "segment",
+                  multiple: true,
+                  label: tr("Segmented Multiple"),
                   options: groupedOptions.slice(0, 3),
                 },
                 {
@@ -371,6 +416,13 @@ export function SelectDemo({ example }: { example?: string }) {
                   selectType: "radio",
                   label: tr("Radio Group"),
                   options: groupedOptions,
+                },
+                {
+                  name: "notify",
+                  type: "switch",
+                  label: tr("Notifications"),
+                  checkedLabel: tr("On"),
+                  uncheckedLabel: tr("Off"),
                 },
               ]}
               onSubmit={(vals) => setFormResult(JSON.stringify(vals))}

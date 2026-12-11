@@ -26,6 +26,7 @@ const choices = [
 ];
 
 test.each([
+  ["select", { type: "select" as const }],
   ["auto-select", { type: "auto-select" as const }],
   ["virtual-select", { type: "virtual-select" as const }],
   ["select-v2", { type: "select-v2" as const }],
@@ -142,6 +143,8 @@ test("a controlled form can reject both selection and clearing", async () => {
 });
 
 test("dynamic options, selected labels, and disabled state follow other form fields", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(220);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
   type Model = { team: string; member: string; locked: boolean };
   const user = userEvent.setup();
   const ref = createRef<AutoFormHandle<Model>>();
@@ -180,7 +183,8 @@ test("dynamic options, selected labels, and disabled state follow other form fie
   );
   const member = screen.getByRole("combobox", { name: "Member" });
   expect(member).toHaveTextContent("Alice");
-  await user.selectOptions(screen.getByRole("combobox", { name: "Team" }), "1");
+  await user.click(screen.getByRole("combobox", { name: "Team" }));
+  await user.click(screen.getByRole("option", { name: "East" }));
   expect(member).toHaveTextContent("Former Alice");
   await user.click(member);
   await user.click(screen.getByRole("option", { name: "Bob" }));

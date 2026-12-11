@@ -72,8 +72,45 @@ const messages: Record<string, Record<string, string>> = {
     'Inside AutoForm (type="auto-select")':
       'Inside AutoForm (type="auto-select")',
     "Dropdown Select": "Dropdown Select",
+    "Dropdown Multiple": "Dropdown Multiple",
+    "Segmented Multiple": "Segmented Multiple",
     "Checkbox Group": "Checkbox Group",
     "Radio Group": "Radio Group",
+    "AutoSwitch (Binary Toggle)": "AutoSwitch (Binary Toggle)",
+    "Realtime sync": "Realtime sync",
+    On: "On",
+    Off: "Off",
+    Small: "Small",
+    Large: "Large",
+    "Loading switch": "Loading switch",
+    Notifications: "Notifications",
+    "Date, range & fast picker": "Date, range & fast picker",
+    "Date, Time & Range": "Date, Time & Range",
+    "Single date, datetime, date range with shortcuts, and AutoForm integration.":
+      "Single date, datetime, date range with shortcuts, and AutoForm integration.",
+    "500 Instances": "500 Instances",
+    "Lazy calendar popup keeps 500 mounted date pickers fast.":
+      "Lazy calendar popup keeps 500 mounted date pickers fast.",
+    "AutoDatePicker — 500 Instances Performance":
+      "AutoDatePicker — 500 Instances Performance",
+    "Closed date pickers mount only lightweight inputs without calendar grids or floating listeners, keeping 500 instances instant.":
+      "Closed date pickers mount only lightweight inputs without calendar grids or floating listeners, keeping 500 instances instant.",
+    "Remount 500 Pickers": "Remount 500 Pickers",
+    "Mounted: {0} pickers": "Mounted: {0} pickers",
+    "AutoDatePicker — Date, Time & Range":
+      "AutoDatePicker — Date, Time & Range",
+    "Lazy calendar popover with month/year switching, range selection, time picker, shortcuts, and AutoForm integration.":
+      "Lazy calendar popover with month/year switching, range selection, time picker, shortcuts, and AutoForm integration.",
+    "Single Date": "Single Date",
+    "Date & Time": "Date & Time",
+    "Date Range with Shortcuts": "Date Range with Shortcuts",
+    "This Week": "This Week",
+    "This Month": "This Month",
+    "Inside AutoForm": "Inside AutoForm",
+    "Release Date": "Release Date",
+    "Schedule Time": "Schedule Time",
+    "Sprint Window": "Sprint Window",
+    Q4: "Q4",
   },
   "zh-CN": {
     "Grouped & virtualized select": "分组与虚拟列表选择器",
@@ -133,13 +170,50 @@ const messages: Record<string, Record<string, string>> = {
     'Segmented Multiple (type="segment", multiple)':
       '分段多选（type="segment", multiple）',
     "Segmented Control": "分段选择器",
+    "Segmented Multiple": "分段多选",
     'Inline Checkbox (type="checkbox", searchable)':
       '平铺多选（type="checkbox"，可搜索）',
     'Inside AutoForm (type="auto-select")':
       '在 AutoForm 中使用（type="auto-select"）',
     "Dropdown Select": "下拉选择",
+    "Dropdown Multiple": "下拉多选",
     "Checkbox Group": "多选框组",
     "Radio Group": "单选框组",
+    "AutoSwitch (Binary Toggle)": "AutoSwitch（开关组件）",
+    "Realtime sync": "实时同步",
+    On: "开",
+    Off: "关",
+    Small: "小",
+    Large: "大",
+    "Loading switch": "加载中开关",
+    Notifications: "通知开关",
+    "Date, range & fast picker": "日期、区间与高性能选择器",
+    "Date, Time & Range": "日期、时间与区间",
+    "Single date, datetime, date range with shortcuts, and AutoForm integration.":
+      "单日期、日期时间、带快捷项的区间选择以及 AutoForm 集成。",
+    "500 Instances": "500 实例性能",
+    "Lazy calendar popup keeps 500 mounted date pickers fast.":
+      "惰性日历浮层确保同时渲染 500 个日期选择器依然流畅。",
+    "AutoDatePicker — 500 Instances Performance":
+      "AutoDatePicker — 500 个实例性能测试",
+    "Closed date pickers mount only lightweight inputs without calendar grids or floating listeners, keeping 500 instances instant.":
+      "未展开的日期选择器仅渲染轻量输入框，不挂载日历网格与浮动定位监听，同时渲染 500 个依然瞬时响应。",
+    "Remount 500 Pickers": "重新挂载 500 个选择器",
+    "Mounted: {0} pickers": "已挂载：{0} 个选择器",
+    "AutoDatePicker — Date, Time & Range":
+      "AutoDatePicker — 日期、时间与区间",
+    "Lazy calendar popover with month/year switching, range selection, time picker, shortcuts, and AutoForm integration.":
+      "支持惰性日历弹窗、年月切换、区间选择、时间选择、快捷项与 AutoForm 集成。",
+    "Single Date": "单个日期",
+    "Date & Time": "日期与时间",
+    "Date Range with Shortcuts": "带快捷项的日期区间",
+    "This Week": "本周",
+    "This Month": "本月",
+    "Inside AutoForm": "在 AutoForm 中使用",
+    "Release Date": "发布日期",
+    "Schedule Time": "计划时间",
+    "Sprint Window": "迭代周期",
+    Q4: "第四季度",
     "User #{0} ({1})": "用户 #{0}（{1}）",
     "SKU-{0} · Item {1}": "SKU-{0} · 商品 {1}",
     "Warehouse {0}": "仓库 {0}",

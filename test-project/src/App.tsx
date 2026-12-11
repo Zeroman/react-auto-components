@@ -30,6 +30,7 @@ import { DialogDemo } from "./examples/DialogDemo";
 import { TabsDemo } from "./examples/TabsDemo";
 import { MenuDemo } from "./examples/MenuDemo";
 import { SelectDemo } from "./examples/SelectDemo";
+import { DateDemo } from "./examples/DateDemo";
 import { ServerTableDemo } from "./examples/mock/ServerTableDemo";
 import { ServerFormDemo } from "./examples/mock/ServerFormDemo";
 import { ServerSearchDemo } from "./examples/mock/ServerSearchDemo";
@@ -209,6 +210,9 @@ function PageExample({
   if (page === "select") {
     return <SelectDemo example={example} />;
   }
+  if (page === "date") {
+    return <DateDemo example={example} />;
+  }
   if (page === "chat") {
     if (example === "permissions")
       return <ChatPermissionsDemo {...permissions} />;
@@ -232,6 +236,7 @@ const pages: ReadonlyArray<readonly [string, ReactNode, string, string]> = [
   ["table", tableIcon, "AutoTable", "Smart table"],
   ["form", formIcon, "AutoForm", "Dynamic form"],
   ["select", formIcon, "AutoSelect", "Grouped & virtualized select"],
+  ["date", formIcon, "AutoDatePicker", "Date, range & fast picker"],
   ["search", searchIcon, "AutoSearch", "Search panel"],
   ["dialog", dialogIcon, "AutoDialog", "Dialog"],
   ["tabs", tabsIcon, "AutoTabs", "Tab navigation"],

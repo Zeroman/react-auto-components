@@ -219,6 +219,11 @@
   width: 100%;
   text-overflow: ellipsis;
 }
+.auto-field .auto-actions > select {
+  width: auto;
+  flex: 1 1 120px;
+  min-width: 120px;
+}
 .auto-form-actions {
   margin-top: 22px;
 }
@@ -1241,6 +1246,56 @@ th.auto-drop-after {
   align-self: flex-start;
 }
 .auto-form[data-label-position="left"]
+  .auto-field-control
+  > input[type="checkbox"],
+.auto-form[data-label-position="left"]
+  .auto-field-control
+  > input[type="radio"] {
+  margin: 10px 0;
+}
+.auto-form[data-label-position="left"] .auto-field-control > .auto-actions {
+  min-height: 36px;
+  align-items: center;
+}
+.auto-form[data-label-position="left"]
+  .auto-field-control
+  > .auto-select
+  > .auto-select-inline-list {
+  min-height: 36px;
+  align-content: center;
+}
+.auto-form[data-label-position="left"] .auto-field-control > .auto-switch,
+.auto-form[data-label-position="left"]
+  .auto-field-control
+  > .auto-switch-field {
+  margin: 7px 0;
+}
+.auto-form[data-density="compact"][data-label-position="left"]
+  .auto-field-control
+  > input[type="checkbox"],
+.auto-form[data-density="compact"][data-label-position="left"]
+  .auto-field-control
+  > input[type="radio"] {
+  margin: 8px 0;
+}
+.auto-form[data-density="compact"][data-label-position="left"]
+  .auto-field-control
+  > .auto-switch,
+.auto-form[data-density="compact"][data-label-position="left"]
+  .auto-field-control
+  > .auto-switch-field {
+  margin: 5px 0;
+}
+.auto-form[data-density="compact"][data-label-position="left"]
+  .auto-field-control
+  > .auto-actions,
+.auto-form[data-density="compact"][data-label-position="left"]
+  .auto-field-control
+  > .auto-select
+  > .auto-select-inline-list {
+  min-height: 32px;
+}
+.auto-form[data-label-position="left"]
   > .auto-form-grid
   > .auto-field[data-field] {
   display: grid;
@@ -1368,11 +1423,11 @@ th.auto-drop-after {
 }
 .auto-root[data-size]
   button:where(
-    :not(.auto-tab-list button, .auto-menu button, .auto-column-heading button)
+    :not(.auto-tab-list button, .auto-menu button, .auto-column-heading button, .auto-switch, .auto-date button)
   ),
 .auto-overlay[data-size]
   button:where(
-    :not(.auto-tab-list button, .auto-menu button, .auto-column-heading button)
+    :not(.auto-tab-list button, .auto-menu button, .auto-column-heading button, .auto-switch, .auto-date button)
   ) {
   padding: var(--auto-button-padding);
   font-size: var(--auto-control-font);
@@ -2658,6 +2713,12 @@ nav.auto-menu > .auto-menu-list {
   padding: 2px 4px;
   font-size: 12px;
 }
+.auto-select-segment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .auto-select-segment-track {
   display: inline-flex;
   flex-wrap: wrap;
@@ -2709,4 +2770,363 @@ nav.auto-menu > .auto-menu-list {
 .auto-select[data-size="large"] .auto-select-segment-item {
   padding: 6px 14px;
   font-size: 14px;
+}
+
+/* AutoSwitch */
+button.auto-root.auto-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 40px;
+  min-width: 40px;
+  height: 22px;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--auto-border);
+  color: var(--auto-secondary);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+.auto-root.auto-switch:hover:not(:disabled) {
+  background: var(--auto-secondary);
+  color: var(--auto-on-accent);
+}
+.auto-root.auto-switch.is-checked {
+  background: var(--auto-accent);
+  color: var(--auto-on-accent);
+}
+.auto-root.auto-switch.is-checked:hover:not(:disabled) {
+  background: var(--auto-accent);
+  filter: brightness(0.94);
+}
+.auto-root.auto-switch.has-labels {
+  width: auto;
+  min-width: 48px;
+  padding: 2px 6px;
+  justify-content: space-between;
+}
+.auto-switch-thumb {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--auto-bg);
+  box-shadow: 0 1px 2px var(--auto-shadow-soft);
+  transition: transform 0.16s;
+}
+.auto-root.auto-switch:not(.has-labels).is-checked .auto-switch-thumb {
+  transform: translateX(18px);
+}
+.auto-switch-inner {
+  user-select: none;
+  white-space: nowrap;
+}
+.auto-root.auto-switch.is-loading .auto-switch-thumb {
+  opacity: 0.7;
+}
+.auto-root.auto-switch[data-size="small"] {
+  width: 32px;
+  min-width: 32px;
+  height: 18px;
+  font-size: 10px;
+}
+.auto-root.auto-switch[data-size="small"] .auto-switch-thumb {
+  width: 12px;
+  height: 12px;
+}
+.auto-root.auto-switch[data-size="small"]:not(.has-labels).is-checked
+  .auto-switch-thumb {
+  transform: translateX(14px);
+}
+.auto-root.auto-switch[data-size="large"] {
+  width: 48px;
+  min-width: 48px;
+  height: 26px;
+  font-size: 12px;
+}
+.auto-root.auto-switch[data-size="large"] .auto-switch-thumb {
+  width: 20px;
+  height: 20px;
+}
+.auto-root.auto-switch[data-size="large"]:not(.has-labels).is-checked
+  .auto-switch-thumb {
+  transform: translateX(22px);
+}
+.auto-root.auto-switch.has-labels[data-size="small"],
+.auto-root.auto-switch.has-labels[data-size="large"] {
+  width: auto;
+}
+.auto-switch-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.auto-switch-label {
+  font-size: 13px;
+  color: var(--auto-text);
+  cursor: pointer;
+}
+
+/* AutoDatePicker */
+.auto-date {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  min-width: 160px;
+}
+.auto-date-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--auto-border);
+  border-radius: var(--auto-radius, 6px);
+  background: var(--auto-bg);
+  color: var(--auto-text);
+  transition: border-color 0.15s;
+}
+.auto-date-trigger:hover:not(.is-disabled),
+.auto-date.is-open .auto-date-trigger {
+  border-color: var(--auto-accent);
+}
+.auto-date-trigger[aria-invalid="true"] {
+  border-color: var(--auto-danger);
+}
+.auto-date.is-disabled .auto-date-trigger {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.auto-root.auto-date .auto-date-input {
+  flex: 1 1 0%;
+  min-width: 82px;
+  width: auto;
+  height: 24px;
+  min-height: 0;
+  padding: 0 2px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  line-height: 24px;
+  outline: none;
+}
+.auto-date-sep {
+  flex: 0 0 auto;
+  color: var(--auto-secondary);
+  font-size: 12px;
+}
+.auto-date-suffix {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.auto-root.auto-date .auto-date-clear,
+.auto-root.auto-date .auto-date-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--auto-secondary);
+}
+.auto-root.auto-date .auto-date-clear:hover,
+.auto-root.auto-date .auto-date-icon-btn:hover:not(:disabled) {
+  background: var(--auto-muted);
+  color: var(--auto-text);
+}
+.auto-date[data-size="small"] .auto-date-trigger {
+  min-height: 28px;
+  padding: 2px 6px;
+}
+.auto-date[data-size="small"] .auto-date-input {
+  height: 20px;
+  line-height: 20px;
+  font-size: 12px;
+}
+.auto-date[data-size="large"] .auto-date-trigger {
+  min-height: 42px;
+  padding: 6px 10px;
+}
+.auto-date[data-size="large"] .auto-date-input {
+  height: 28px;
+  line-height: 28px;
+  font-size: 14px;
+}
+.auto-popover.auto-date-popover {
+  z-index: 1200;
+  padding: 10px;
+  border: 1px solid var(--auto-border);
+  border-radius: var(--auto-radius, 8px);
+  background: var(--auto-bg);
+  color: var(--auto-text);
+  box-shadow: 0 10px 28px var(--auto-shadow-overlay);
+}
+.auto-date-panel-body {
+  display: flex;
+  gap: 10px;
+}
+.auto-date-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 10px;
+  border-right: 1px solid var(--auto-border);
+}
+.auto-popover.auto-date-popover .auto-date-shortcut-btn {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--auto-text);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.auto-popover.auto-date-popover .auto-date-shortcut-btn:hover {
+  background: var(--auto-muted);
+  color: var(--auto-accent);
+}
+.auto-date-calendar {
+  width: 252px;
+}
+.auto-date-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.auto-date-title {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.auto-popover.auto-date-popover .auto-date-nav,
+.auto-popover.auto-date-popover .auto-date-title-btn {
+  padding: 3px 7px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--auto-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.auto-popover.auto-date-popover .auto-date-nav:hover,
+.auto-popover.auto-date-popover .auto-date-title-btn:hover {
+  background: var(--auto-muted);
+}
+.auto-date-weekdays,
+.auto-date-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.auto-date-wd {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--auto-secondary);
+  padding: 4px 0;
+}
+.auto-popover.auto-date-popover .auto-date-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--auto-text);
+  font-size: 12px;
+}
+.auto-popover.auto-date-popover .auto-date-cell.is-outside {
+  color: var(--auto-secondary);
+  opacity: 0.55;
+}
+.auto-popover.auto-date-popover .auto-date-cell.is-today {
+  border-color: var(--auto-accent);
+  color: var(--auto-accent);
+  font-weight: 600;
+}
+.auto-popover.auto-date-popover .auto-date-cell.is-in-range {
+  background: var(--auto-accent-soft);
+  border-radius: 0;
+}
+.auto-popover.auto-date-popover .auto-date-cell.is-selected {
+  background: var(--auto-accent);
+  border-color: var(--auto-accent);
+  color: var(--auto-on-accent);
+  font-weight: 600;
+  opacity: 1;
+}
+.auto-popover.auto-date-popover .auto-date-cell:hover:not(:disabled):not(.is-selected) {
+  background: var(--auto-muted);
+}
+.auto-date-subgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px 0;
+}
+.auto-popover.auto-date-popover .auto-date-subcell {
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--auto-text);
+  font-size: 13px;
+}
+.auto-popover.auto-date-popover .auto-date-subcell:hover {
+  background: var(--auto-muted);
+}
+.auto-popover.auto-date-popover .auto-date-subcell.is-selected {
+  background: var(--auto-accent);
+  color: var(--auto-on-accent);
+  font-weight: 600;
+}
+.auto-popover.auto-date-popover .auto-date-subcell.is-outside {
+  color: var(--auto-secondary);
+}
+.auto-date-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--auto-border);
+}
+.auto-date-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.auto-popover.auto-date-popover .auto-date-time select {
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.auto-popover.auto-date-popover .auto-date-today-btn,
+.auto-popover.auto-date-popover .auto-date-ok-btn {
+  padding: 4px 10px;
+  font-size: 12px;
 }

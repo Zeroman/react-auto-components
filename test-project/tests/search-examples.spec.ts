@@ -17,9 +17,8 @@ test("instant search updates results without submitting and resets", async ({
   await expect(
     page.getByRole("heading", { name: "Real-time matches (3 items)" }),
   ).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Status" })
-    .selectOption({ label: "Completed" });
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "Completed" }).click();
   await expect(
     page.getByRole("heading", { name: "Real-time matches (1 items)" }),
   ).toBeVisible();
@@ -37,15 +36,15 @@ test("advanced search combines cross-field text and multiple statuses", async ({
   await expect(
     page.getByRole("heading", { name: "Real-time matches (6 items)" }),
   ).toBeVisible();
-  await page
-    .getByRole("listbox", { name: "Status" })
-    .selectOption([{ label: "In Progress" }, { label: "Completed" }]);
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "In Progress" }).click();
+  await page.getByRole("option", { name: "Completed" }).click();
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", { name: "Real-time matches (4 items)" }),
   ).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Region" })
-    .selectOption({ label: "Shanghai" });
+  await page.getByRole("combobox", { name: "Region" }).click();
+  await page.getByRole("option", { name: "Shanghai" }).click();
   await expect(
     page.getByRole("heading", { name: "Real-time matches (2 items)" }),
   ).toBeVisible();

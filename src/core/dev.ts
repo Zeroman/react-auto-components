@@ -55,10 +55,10 @@ export function warnFields(
       field.options == null ||
       (Array.isArray(field.options) && field.options.length === 0);
     const supportsLoadOptions =
+      field.type === "select" ||
       field.type === "auto-select" ||
       field.type === "select-v2" ||
-      field.type === "virtual-select" ||
-      (field.type === "select" && field.virtual);
+      field.type === "virtual-select";
     if (
       field.type &&
       missingOptions &&

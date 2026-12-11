@@ -373,14 +373,14 @@ function PermissionsFrame({
         </div>
       </div>
       <div className="permissions-identity">
-        <AutoForm<{ userId: string; orgId: string }>
+        <AutoForm<{ userId?: string; orgId?: string }>
           actions={false}
           value={{
-            userId: snapshot.userId ?? "",
-            orgId: snapshot.orgIds[0] ?? "",
+            userId: snapshot.userId || undefined,
+            orgId: snapshot.orgIds[0] || undefined,
           }}
           onChange={(next) => {
-            if (next.userId !== (snapshot.userId ?? ""))
+            if ((next.userId ?? "") !== (snapshot.userId ?? ""))
               switchUser(next.userId || "");
             else access.setState({ orgIds: next.orgId ? [next.orgId] : [] });
           }}

@@ -494,6 +494,9 @@ describe("AutoSelect", () => {
     );
 
     expect(screen.getByRole("group")).toBeInTheDocument();
+    const clearBtn = screen.getByRole("button", { name: "Clear" });
+    expect(clearBtn.closest(".auto-select-segment-row")).not.toBeNull();
+    expect(clearBtn.closest(".auto-select-inline-toolbar")).toBeNull();
     await u.click(screen.getByRole("checkbox", { name: "Tue" }));
     expect(onChange).toHaveBeenLastCalledWith(
       ["mon", "tue"],

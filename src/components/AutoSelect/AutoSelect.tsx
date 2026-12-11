@@ -1033,7 +1033,10 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   if (isInline) {
     const showClearButton =
       isMultiple && effectiveClearable && hasSelection && !disabled;
-    const showToolbar = effectiveSearchable || showClearButton;
+    const inlineClearInSegmentRow =
+      selectType === "segment" && !effectiveSearchable && showClearButton;
+    const showToolbar =
+      effectiveSearchable || (showClearButton && !inlineClearInSegmentRow);
     const radioName = name ?? controlId;
     return (
       <div
@@ -1085,9 +1088,11 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           </div>
         )}
 
-        {statusNode ?? (
-          <div
-            id={controlId}
+        {statusNode ??
+          (() => {
+            const inlineControl = (
+              <div
+                id={controlId}
             ref={inlineRef}
             role={isMultiple ? "group" : "radiogroup"}
             aria-label={ariaLabel}
@@ -1198,8 +1203,24 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 </label>
               );
             })}
-          </div>
-        )}
+              </div>
+            );
+            return inlineClearInSegmentRow ? (
+              <div className="auto-select-segment-row">
+                {inlineControl}
+                <button
+                  type="button"
+                  aria-label={tr("Clear")}
+                  className="auto-select-inline-clear"
+                  onClick={handleClear}
+                >
+                  {tr("Clear")}
+                </button>
+              </div>
+            ) : (
+              inlineControl
+            );
+          })()}
 
         {footerNode ??
           (loadOptions &&

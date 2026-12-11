@@ -291,8 +291,8 @@ test("adaptive label width supports auto mode and manual override in search pane
   await expect(form).toHaveAttribute("data-label-width", "auto");
 
   // In column 2, Status and Delivery date start their controls at the same x.
-  const statusControl = form.locator('[data-field="status"] select');
-  const dateControl = form.locator('[data-field="date"] input');
+  const statusControl = form.locator('[data-field="status"] .auto-select-trigger');
+  const dateControl = form.locator('[data-field="date"] .auto-date-trigger');
   const statusBoxForm = await statusControl.boundingBox();
   const dateBoxForm = await dateControl.boundingBox();
   expect(statusBoxForm).toBeTruthy();

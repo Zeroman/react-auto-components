@@ -127,7 +127,9 @@ export function createPageDriver(allowEval = false) {
       ...(el instanceof HTMLInputElement &&
       ["checkbox", "radio"].includes(el.type)
         ? { checked: el.checked }
-        : {}),
+        : el.getAttribute("role") === "switch"
+          ? { checked: el.getAttribute("aria-checked") === "true" }
+          : {}),
       ...(el instanceof HTMLSelectElement
         ? {
             options: Array.from(el.options).map((option) => ({
@@ -197,6 +199,7 @@ export function createPageDriver(allowEval = false) {
         !el.matches(':disabled,[aria-disabled="true"]') &&
         (el instanceof HTMLSelectElement ||
           el.isContentEditable ||
+          el.getAttribute("role") === "switch" ||
           (el instanceof HTMLTextAreaElement && !el.readOnly) ||
           (el instanceof HTMLInputElement &&
             !el.readOnly &&
@@ -343,6 +346,24 @@ export function createPageDriver(allowEval = false) {
             "The control did not accept that checked state.",
             "Choose the intended radio option or inspect the controlled field.",
           );
+      } else if (el.getAttribute("role") === "switch") {
+        if (!["true", "false"].includes(value))
+          throw new RacError(
+            "RAC-DEVTOOLS-INPUT",
+            "Checkbox and radio values must be true or false.",
+            "Pass true or false as the fill value.",
+          );
+        const current = el.getAttribute("aria-checked") === "true";
+        if (current !== (value === "true")) {
+          el.click();
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        if ((el.getAttribute("aria-checked") === "true") !== (value === "true"))
+          throw new RacError(
+            "RAC-PAGE-ACTION",
+            "The control did not accept that checked state.",
+            "Choose the intended radio option or inspect the controlled field.",
+          );
       } else if (
         el instanceof HTMLInputElement ||
         el instanceof HTMLTextAreaElement ||
@@ -377,6 +398,24 @@ export function createPageDriver(allowEval = false) {
         Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
         el.dispatchEvent(new Event("input", { bubbles: true }));
         el.dispatchEvent(new Event("change", { bubbles: true }));
+      } else if (el.getAttribute("role") === "switch") {
+        if (!["true", "false"].includes(value))
+          throw new RacError(
+            "RAC-DEVTOOLS-INPUT",
+            "Checkbox and radio values must be true or false.",
+            "Pass true or false as the fill value.",
+          );
+        const current = el.getAttribute("aria-checked") === "true";
+        if (current !== (value === "true")) {
+          el.click();
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        if ((el.getAttribute("aria-checked") === "true") !== (value === "true"))
+          throw new RacError(
+            "RAC-PAGE-ACTION",
+            "The control did not accept that checked state.",
+            "Choose the intended radio option or inspect the controlled field.",
+          );
       } else if (el.isContentEditable) {
         el.textContent = value;
         el.dispatchEvent(new Event("input", { bubbles: true }));

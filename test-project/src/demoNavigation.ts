@@ -163,6 +163,18 @@ export const demoExamples: Record<string, readonly DemoExample[]> = {
       tip: "Inline checkbox and radio modes plus AutoForm auto-select integration.",
     },
   ],
+  date: [
+    {
+      id: "picker",
+      label: "Date, Time & Range",
+      tip: "Single date, datetime, date range with shortcuts, and AutoForm integration.",
+    },
+    {
+      id: "performance",
+      label: "500 Instances",
+      tip: "Lazy calendar popup keeps 500 mounted date pickers fast.",
+    },
+  ],
   chat: [
     {
       id: "conversation",

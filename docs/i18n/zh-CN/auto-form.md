@@ -6,7 +6,7 @@
 
 `Field<T>`（别名 `FormItem<T>`）按 `type` 做判别联合，由交互控件 `FormField<T>` 和结构化展示项 `DisplayItem<T>` 组成：
 
-- **表单字段**：绑定值的录入控件（如 `input`、`number`、`integer`、`select`、`virtual-select`、`auto-select`、`date`、`daterange`、`switch`、`checkbox`、`radio`、`file`）。`select` 不给 `options`、`daterange` 配标量、标量字段上写 `match: "between"`，都是 TypeScript 错误。`auto-select`、`virtual-select` 以及 `type: "select", virtual: true` 底层均使用 `AutoSelect` 渲染，支持分组选项、虚拟滚动、搜索、清除、多选标签、切换 `selectType`（`"select"` | `"checkbox"` | `"radio"` | `"segment"`）以及异步分页 `loadOptions`（可通过 `selectedOptions` / `resolveLabel` 保持与只读回显标签）。`AnyField` 和 `unsafeField()` 是逃生舱；开发模式仍会警告。错误码见 [errors.md](errors.md)。
+- **表单字段**：绑定值的录入控件（如 `input`、`number`、`integer`、`select`、`virtual-select`、`auto-select`、`date`、`daterange`、`switch`、`checkbox`、`radio`、`file`）。`select` 不给 `options`、`daterange` 配标量、标量字段上写 `match: "between"`，都是 TypeScript 错误。`select`、`auto-select` 与 `virtual-select` 底层均使用 `AutoSelect` 渲染，支持分组选项、虚拟滚动、搜索、清除、多选标签、切换 `selectType`（`"select"` | `"checkbox"` | `"radio"` | `"segment"`）以及异步分页 `loadOptions`（可通过 `selectedOptions` / `resolveLabel` 保持与只读回显标签）。`AnyField` 和 `unsafeField()` 是逃生舱；开发模式仍会警告。错误码见 [errors.md](errors.md)。
 - **展示项**：纯展示与辅助排版项（`title`、`tip`、`button`、`append`、`divider`）。校验时自动跳过，不收集表单值。`tip` 和 `append` 支持传入 `content?: ReactNode`。
 
 具名字段的 `tip` 在字段悬停或内部控件聚焦时显示浮层；输入框通过 `aria-describedby` 同时关联持久的帮助文本与校验错误。自定义 `render`／注册字段应将 `context.describedBy` 传给每个控件的 `aria-describedby`。字段的 `tipComponent` 优先于表单参数。展示字段 `type: "tip"` 和 `"append"` 仍直接显示内容。

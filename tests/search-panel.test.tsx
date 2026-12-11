@@ -1,8 +1,9 @@
-import { test, expect, vi } from "vitest";
+import { afterEach, test, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AutoConfigProvider } from "../src/core/AutoConfigProvider";
 import { AutoSearch } from "../src/components/AutoSearch";
+afterEach(() => vi.restoreAllMocks());
 test("manual searches only on submit and reset once", async () => {
   const onSearch = vi.fn(),
     u = userEvent.setup();
@@ -21,6 +22,8 @@ test("manual searches only on submit and reset once", async () => {
   expect(onSearch).toHaveBeenCalledTimes(2);
 });
 test("searches immediately by default for text and choice changes, and reset emits once", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(220);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
   const onSearch = vi.fn();
   const u = userEvent.setup();
   render(
@@ -51,10 +54,8 @@ test("searches immediately by default for text and choice changes, and reset emi
     }),
     expect.objectContaining({ name: "A" }),
   );
-  await u.selectOptions(
-    screen.getByRole("combobox", { name: "Status" }),
-    screen.getByRole("option", { name: "Active" }),
-  );
+  await u.click(screen.getByRole("combobox", { name: "Status" }));
+  await u.click(screen.getByRole("option", { name: "Active" }));
   expect(onSearch).toHaveBeenLastCalledWith(
     expect.objectContaining({
       children: expect.arrayContaining([
@@ -185,6 +186,8 @@ test("search rechecks permission after values were entered and access was revoke
   });
 });
 test("moreLayout popover keeps more fields out of the grid and filters inside the panel", async () => {
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(220);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
   const onSearch = vi.fn();
   const u = userEvent.setup();
   render(
@@ -217,15 +220,23 @@ test("moreLayout popover keeps more fields out of the grid and filters inside th
     name: "Region",
   });
   expect(region).toBeVisible();
-  fireEvent.change(region, { target: { value: "south" } });
-  // Searching inside the popover emits the combined filter.
+  await u.click(region);
+  await u.click(await screen.findByRole("option", { name: "South" }));
+  // Searching inside the popover emits the combined filter and closes the popover.
   await u.click(within(panel).getByRole("button", { name: "Search" }));
   // onSearch receives (queryAst, values) — the values carry the fields.
   expect(onSearch.mock.calls[0]?.[1]).toEqual({ name: undefined, region: "south" });
-  // Reset inside the popover clears only the secondary fields (suppressed
-  // from instant search, same as the main panel's Reset).
-  await u.click(within(panel).getByRole("button", { name: "Reset" }));
+  // Reopen the popover and reset inside it.
+  await u.click(screen.getByTestId("rac-more-filters"));
+  const reopenedPanel = document.querySelector(
+    ".auto-search-popover-panel",
+  ) as HTMLElement;
+  await u.click(within(reopenedPanel).getByRole("button", { name: "Reset" }));
   await expect
-    .poll(() => (region as HTMLSelectElement).value)
-    .not.toBe("south");
+    .poll(
+      () =>
+        within(reopenedPanel).getByRole("combobox", { name: "Region" })
+          .textContent,
+    )
+    .not.toContain("South");
 });
