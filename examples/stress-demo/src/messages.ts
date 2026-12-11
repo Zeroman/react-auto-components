@@ -17,6 +17,19 @@ export const chinese = {
     "焦点优先级、显隐切换和裁剪输入框",
   "Instant queries, rapid input and narrow layouts":
     "即时搜索、连续输入和窄屏布局",
+  "Hundreds of closed date pickers with zero calendar popovers":
+    "数百个未展开日期选择器，零日历浮层挂载",
+  "Hundreds or thousands of closed date pickers keep zero calendar popovers mounted in the DOM.":
+    "数百至数千个未展开的日期选择器在 DOM 中不挂载任何日历浮层。",
+  Pickers: "选择器数量",
+  Mode: "模式",
+  Single: "单日",
+  DateTime: "日期时间",
+  Range: "区间",
+  Remount: "重新挂载",
+  "Date {0}": "日期 {0}",
+  "Date {0} -> {1}": "日期 {0} -> {1}",
+  "Mounted {0} date pickers in {1} ms": "已挂载 {0} 个日期选择器（耗时 {1} ms）",
   "Stress lab": "压力实验室",
   Scenarios: "测试场景",
   Overview: "总览",

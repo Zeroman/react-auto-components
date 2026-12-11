@@ -9,6 +9,7 @@ import { MenuStress } from "./pages/MenuStress";
 import { TabsStress } from "./pages/TabsStress";
 import { FocusStress } from "./pages/FocusStress";
 import { SearchStress } from "./pages/SearchStress";
+import { DateStress } from "./pages/DateStress";
 import { Home } from "./pages/Home";
 
 export type RouteId =
@@ -20,7 +21,8 @@ export type RouteId =
   | "menu"
   | "tabs"
   | "focus"
-  | "search";
+  | "search"
+  | "date";
 
 const ROUTES: { id: RouteId; label: string; verify: MessageKey }[] = [
   {
@@ -68,6 +70,11 @@ const ROUTES: { id: RouteId; label: string; verify: MessageKey }[] = [
     label: "AutoSearch",
     verify: "Instant queries, rapid input and narrow layouts",
   },
+  {
+    id: "date",
+    label: "AutoDatePicker",
+    verify: "Hundreds of closed date pickers with zero calendar popovers",
+  },
 ];
 
 function parseHash(): RouteId {
@@ -104,6 +111,8 @@ export function App() {
         return <FocusStress />;
       case "search":
         return <SearchStress />;
+      case "date":
+        return <DateStress />;
       default:
         return (
           <Home routes={ROUTES.filter((r) => r.id !== "home")} onOpen={go} />

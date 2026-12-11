@@ -14,6 +14,7 @@ const ROUTES: [label: string, id: string, heading: string][] = [
   ["AutoTabs", "tabs", "AutoTabs 极限"],
   ["AutoFocus", "focus", "AutoFocus 极限"],
   ["AutoSearch", "search", "AutoSearch 极限"],
+  ["AutoDatePicker", "date", "AutoDatePicker"],
 ];
 
 /** Collect console errors and uncaught exceptions for the lifetime of a test. */
