@@ -82,3 +82,46 @@ jobs:
           fi
       - run: pnpm install --frozen-lockfile
       - run: node scripts/publish-packages.mjs --only ${{ matrix.package }}
+
+  # npm can accept a package and still leave a version out of the registry a
+  # consumer can see, and a matrix leg can publish one package while the other
+  # stays absent (DevTools 0.8.0 shipped this way). Verify both packages at the
+  # tag, then record the release on GitHub from the same CHANGELOG section.
+  release:
+    needs: publish
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify both packages on npm
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for name in \
+            @zeroman.yang/react-auto-components \
+            @zeroman.yang/react-auto-components-devtools; do
+            published="$(npm view "$name@$version" version --registry=https://registry.npmjs.org || true)"
+            if [ "$published" != "$version" ]; then
+              echo "$name@$version is missing from npm (got: ${published:-nothing})"
+              exit 1
+            fi
+          done
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release-notes.mjs --out release-notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; leaving it untouched."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --notes-file release-notes.md \
+              --verify-tag
+          fi

@@ -1035,6 +1035,13 @@ USAGE
     pnpm install --lockfile-only --ignore-scripts || return 1
     pnpm check:docs || return 1
 
+    # The Publish workflow renders the GitHub release from this exact section,
+    # so a missing note would fail after npm already accepted the version.
+    if ! node scripts/release-notes.mjs --out /dev/null; then
+        echo "docs/CHANGELOG.md has no usable release notes for ${version}; the GitHub release would fail. Nothing committed, nothing pushed." >&2
+        return 1
+    fi
+
     # check:public verifies that test-project pins tarballs of the released
     # version, so it must run after prepare:test-project repacks them.
     echo "Running typecheck, lint, test, check:public and the chromium e2e." >&2
@@ -1079,7 +1086,7 @@ console.log(["package.json", "packages/devtools/package.json", "pnpm-lock.yaml",
     git push origin main || return 1
     git tag "v${version}" || return 1
     git push origin "v${version}" || return 1
-    echo "Pushed v${version}. The GitHub Actions Publish workflow will test and publish to npm."
+    echo "Pushed v${version}. The GitHub Actions Publish workflow will test both packages, publish them to npm, verify the registry and create the GitHub release."
 }
 
 run_main "$@"

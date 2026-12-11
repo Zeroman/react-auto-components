@@ -52,8 +52,10 @@ npm publish --access public --registry=https://registry.npmjs.org/
 
 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) 将 `@zeroman.yang/react-auto-components` 绑定到 GitHub 仓库 `Zeroman/react-auto-components` 与 workflow 文件 `publish.yml`。该 workflow 使用 GitHub 托管 runner 和 OIDC `id-token: write`，无需长期 npm token。要求 Node >=22.14.0、npm CLI >=11.5.1。tag、`package.json` 版本和被测提交必须一致。
 
-tag 触发的 workflow 会先检查被 tag 的提交是否已在 main 上通过 CI（发布脚本将二者一起推送）。若判定为绿，发布不再重跑矩阵——执行 tag/版本一致性校验和双包发布脚本。若判定缺失、20 分钟内仍在运行或为红，则在 tag 上重跑完整验证矩阵后再发布。gate 或验证失败都会阻断发布。
+tag 触发的 workflow 会在 tag 上自行运行验证矩阵，而不复用 main 上的 CI 结论：main 的 CI 只跑 Chromium，因此被 tag 提交上的绿色 check-run 并不能证明 Firefox 与 WebKit。`verify` job 在 tag 提交上执行类型检查、lint、单元测试、tarball 消费构建，以及 `chromium`/`firefox`/`webkit` 全矩阵；全部通过后才运行两个发布 job。验证失败即阻断发布，重推 tag 会重跑矩阵。
 
 `scripts/publish-packages.mjs` 先发布组件包，再发布 DevTools；npm 已存在的版本会跳过，因此部分完成的发布可以续跑。每个包都需要独立的 npm 发布权限或 Trusted Publisher；组件包的配置不会自动授权新的 DevTools 包。`./run.sh release` 同步更新两个版本，并只维护启用的语言。
+
+随后 `release` job 回读 registry，两个包都必须报告 tag 版本，否则失败——这样“npm 已接受但 registry 不完整”的情况（如 DevTools 0.8.0）不会再静默通过。它用 `docs/CHANGELOG.md` 中 `## <版本>` 一节创建该 tag 的 GitHub release；打 tag 前必须写好这一节，缺了 `scripts/release-notes.mjs` 会直接报错。已存在的 release 不会被覆盖，因此重推 tag 是安全的。
 
 GitHub Actions CI 执行锁文件安装、类型检查、单元测试、真实 tarball 消费构建和 Chromium 测试。分支保护可将 CI 设为合并要求；有外部贡献后再按维护需要配置。
