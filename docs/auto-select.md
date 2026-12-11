@@ -40,7 +40,8 @@ const options = [
 
 ## Massive data and remote loading
 
-- **Local massive datasets**: Pass 50,000+ grouped or flat items to `options`. `AutoSelect` flattens group headers and options into one virtualized list so only visible rows are mounted in the DOM.
-- **Remote paginated loading**: Pass `loadOptions` to fetch pages on demand. Scrolling near the bottom of the dropdown automatically triggers the next page when `hasMore` is true. Failed requests display an error with a **Retry** button.
+- **Local massive datasets**: Pass 50,000+ grouped or flat items to `options`. `AutoSelect` flattens group headers and options into one virtualized list so only visible rows are mounted in the DOM. Build large `options` arrays off the render path (idle callback, worker, or `loadOptions`) — synchronous construction during render/navigation can freeze the page before virtualization helps.
+- **Ungrouped options**: Items without `group` still render; they appear before grouped sections and have no group header. Prefer assigning a group (for example `"Other"`) when a header improves scanning.
+- **Remote paginated loading**: Pass `loadOptions` to fetch pages on demand. Scrolling near the bottom of the dropdown automatically triggers the next page when `hasMore` is true. Failed requests display an error with a **Retry** button. Prefer `loadOptions` over shipping tens of thousands of local options when data lives on a server.
 - **Remote search**: Results from an earlier search are hidden while the new query is pending; server results are not filtered again locally.
 - **Label preservation**: Selected options are cached internally (or provided via `selectedOptions` / `resolveLabel`) so trigger labels and tags remain visible even when a remote search changes the loaded option list.

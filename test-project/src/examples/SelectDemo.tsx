@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AutoForm,
   AutoSelect,
@@ -8,6 +8,9 @@ import {
 } from "@zeroman.yang/react-auto-components";
 import { useDemoLanguage, useDemoText } from "../i18n";
 import "./mock/mock.css";
+
+const MASSIVE_TOTAL = 50_000;
+const MASSIVE_CHUNK = 2_500;
 
 const GROUPED_OPTIONS: AutoSelectOption[] = [
   { label: "Apple", value: "apple", group: "Fruits" },
@@ -21,7 +24,7 @@ const GROUPED_OPTIONS: AutoSelectOption[] = [
     group: "Vegetables",
     disabled: true,
   },
-  { label: "Sparkling Water", value: "water" },
+  { label: "Sparkling Water", value: "water", group: "Drinks" },
 ];
 
 const REMOTE_TOTAL = 10000;
@@ -103,6 +106,11 @@ export function SelectDemo({ example }: { example?: string }) {
     "carrot",
   ]);
   const [formResult, setFormResult] = useState<string>("");
+  const [massiveOptions, setMassiveOptions] = useState<
+    AutoSelectOption<number>[]
+  >([]);
+  const [massiveReady, setMassiveReady] = useState(false);
+  const [massiveProgress, setMassiveProgress] = useState(0);
 
   const groupedOptions = useMemo(
     () =>
@@ -113,21 +121,69 @@ export function SelectDemo({ example }: { example?: string }) {
       })),
     [tr],
   );
-  const massiveOptions = useMemo<AutoSelectOption<number>[]>(() => {
-    if (example !== "massive") return [];
+
+  useEffect(() => {
+    if (example !== "massive") {
+      setMassiveOptions([]);
+      setMassiveReady(false);
+      setMassiveProgress(0);
+      return;
+    }
+
+    let cancelled = false;
+    let idleId: number | undefined;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const itemLabel = tr("SKU-{0} · Item {1}");
     const warehouseLabel = tr("Warehouse {0}");
     const warehouses = Array.from({ length: 100 }, (_, i) =>
       warehouseLabel.replace("{0}", String(i + 1)),
     );
-    return Array.from({ length: 50000 }, (_, i) => ({
-      label: itemLabel
-        .replace("{0}", String(i + 1).padStart(5, "0"))
-        .replace("{1}", String(i + 1)),
-      value: i + 1,
-      group: warehouses[Math.floor(i / 500)],
-    }));
+    const built: AutoSelectOption<number>[] = [];
+    setMassiveOptions([]);
+    setMassiveReady(false);
+    setMassiveProgress(0);
+
+    const schedule = (fn: () => void) => {
+      if (typeof requestIdleCallback === "function") {
+        idleId = requestIdleCallback(fn, { timeout: 80 });
+      } else {
+        timeoutId = setTimeout(fn, 0);
+      }
+    };
+
+    const pump = () => {
+      if (cancelled) return;
+      const start = built.length;
+      const end = Math.min(start + MASSIVE_CHUNK, MASSIVE_TOTAL);
+      for (let i = start; i < end; i++) {
+        built.push({
+          label: itemLabel
+            .replace("{0}", String(i + 1).padStart(5, "0"))
+            .replace("{1}", String(i + 1)),
+          value: i + 1,
+          group: warehouses[Math.floor(i / 500)],
+        });
+      }
+      setMassiveProgress(end);
+      if (end >= MASSIVE_TOTAL) {
+        setMassiveOptions(built);
+        setMassiveReady(true);
+        return;
+      }
+      schedule(pump);
+    };
+
+    schedule(pump);
+
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof cancelIdleCallback === "function") {
+        cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+    };
   }, [example, tr]);
+
   const loadUsers = useCallback(
     (params: AutoSelectLoadParams) => mockLoadUsers(params, tr),
     [tr],
@@ -158,12 +214,21 @@ export function SelectDemo({ example }: { example?: string }) {
           )}
         </p>
         <div className="mock-split">
-          <AutoSelect
-            options={massiveOptions}
-            value={massiveValue}
-            onChange={(val) => setMassiveValue(val)}
-            placeholder={tr("Search 50,000 SKUs...")}
-          />
+          {massiveReady ? (
+            <AutoSelect
+              options={massiveOptions}
+              value={massiveValue}
+              onChange={(val) => setMassiveValue(val)}
+              placeholder={tr("Search 50,000 SKUs...")}
+            />
+          ) : (
+            <div className="mock-result" role="status" aria-live="polite">
+              {tr("Building options… {0}/{1}", [
+                String(massiveProgress),
+                String(MASSIVE_TOTAL),
+              ])}
+            </div>
+          )}
           <div className="mock-result" aria-live="polite">
             {tr("Selected: {0}", [
               massiveValue === undefined ? tr("None") : String(massiveValue),

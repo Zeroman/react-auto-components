@@ -60,10 +60,30 @@ describe("AutoSelect", () => {
     expect(trigger).toHaveTextContent("Banana");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
+    expect(trigger).toHaveAccessibleName("Banana");
+
     // Clear selection
     await u.click(screen.getByRole("button", { name: "Clear" }));
     expect(onChange).toHaveBeenLastCalledWith(undefined, undefined);
     expect(trigger).toHaveTextContent("Pick food");
+  });
+
+  test("keeps combobox accessible name free of clear/remove glyphs", async () => {
+    render(
+      <AutoSelect
+        multiple
+        options={groupedOptions}
+        value={["apple", "carrot"]}
+        virtual={false}
+      />,
+    );
+
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toHaveAccessibleName("Apple, Carrot");
+    expect(trigger.getAttribute("aria-label")).toBe("Apple, Carrot");
+    expect(trigger.getAttribute("aria-label")).not.toMatch(/×/);
+    expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
   });
 
   test("supports controlled multiple selection, maxTagCount, and tag removal", async () => {

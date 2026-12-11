@@ -286,6 +286,9 @@ export function FormField<T extends object>({
       renderOption: field.renderOption,
       renderGroup: field.renderGroup,
       resolveLabel: field.resolveLabel,
+      // Keep the field label as the combobox name so selection glyphs / tags
+      // inside the trigger do not replace "Owner" / "Choice" etc.
+      "aria-label": field.label,
     };
     const isMultiSelect =
       Boolean(field.multiple) || field.selectType === "checkbox";

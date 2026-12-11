@@ -936,6 +936,18 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       ? Math.max(0, multiValues.length - maxTagCount)
       : 0;
 
+  // When the consumer did not supply a name, describe the selection explicitly
+  // so nested × / clear controls are not concatenated into the combobox name.
+  const triggerAriaLabel = (() => {
+    if (ariaLabel) return ariaLabel;
+    if (ariaLabelledBy) return undefined;
+    if (!hasSelection) return undefined;
+    if (isMultiple) {
+      return multiValues.map((val) => getLabelForValue(val)).join(", ");
+    }
+    return singleValue !== undefined ? getLabelForValue(singleValue) : undefined;
+  })();
+
   const statusNode = showLoadingStatus ? (
     <div
       className={cx("auto-select-status", classNames?.status)}
@@ -1254,7 +1266,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         aria-expanded={open}
         aria-controls={open && showListbox ? listboxId : undefined}
         aria-activedescendant={activeItemId}
-        aria-label={ariaLabel}
+        aria-label={triggerAriaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
@@ -1293,7 +1305,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                         }
                       }}
                     >
-                      ×
+                      <span aria-hidden="true">×</span>
                     </span>
                   )}
                 </span>
@@ -1326,7 +1338,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 }
               }}
             >
-              ×
+              <span aria-hidden="true">×</span>
             </span>
           )}
           <span className="auto-select-arrow" aria-hidden="true">
