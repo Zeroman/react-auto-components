@@ -265,6 +265,47 @@ test("global size and density options update tabs, tables and forms across pages
   await expect(demoTabs).toHaveAttribute("data-size", "small");
 });
 
+test("form controls and actions share heights across size and density options", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto("/");
+  await openComponent(page, "AutoForm");
+
+  for (const [size, comfortableHeight, compactHeight] of [
+    ["small", 26, 26],
+    ["medium", 36, 32],
+    ["large", 42, 42],
+  ] as const) {
+    for (const density of ["comfortable", "compact"] as const) {
+      await page.getByRole("button", { name: "Open Global Settings" }).click();
+      const dialog = page.getByRole("dialog", {
+        name: "Global settings",
+        exact: true,
+      });
+      await dialog.getByLabel("Global Component Size").selectOption(size);
+      await dialog
+        .getByLabel("Global form density")
+        .selectOption(density);
+      await dialog.getByRole("button", { name: "Close dialog" }).click();
+
+      const expectedHeight =
+        density === "compact" ? compactHeight : comfortableHeight;
+      const form = page.locator(".card form.auto-form").first();
+      for (const selector of [
+        '[data-field="name"] input',
+        '[data-field="status"] .auto-select-trigger',
+        '[data-field="date"] .auto-date-trigger',
+        ".auto-form-actions button",
+      ]) {
+        const control = form.locator(selector).first();
+        await expect(control).toBeVisible();
+        expect((await control.boundingBox())!.height).toBe(expectedHeight);
+      }
+    }
+  }
+});
+
 test("adaptive label width supports auto mode and manual override in search panel and form", async ({
   page,
 }) => {
