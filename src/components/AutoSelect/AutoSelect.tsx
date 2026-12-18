@@ -18,6 +18,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -638,6 +639,29 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   });
 
   const virtualItems = virtual ? virtualizer.getVirtualItems() : [];
+  const [virtualContentWidth, setVirtualContentWidth] = useState(0);
+
+  // Virtualized rows are position:absolute and do not contribute intrinsic width.
+  // Expand the listbox width from rendered labels so narrow triggers don't clip options.
+  useEffect(() => {
+    if (!open) setVirtualContentWidth(0);
+  }, [open, search]);
+
+  useLayoutEffect(() => {
+    if (!open || !virtual) return;
+    const listbox = listboxRef.current;
+    if (!listbox) return;
+    let maxOverflow = 0;
+    for (const label of listbox.querySelectorAll<HTMLElement>(
+      ".auto-select-option-label",
+    )) {
+      const overflow = label.scrollWidth - label.clientWidth;
+      if (overflow > maxOverflow) maxOverflow = overflow;
+    }
+    if (maxOverflow <= 1) return;
+    const next = Math.ceil(listbox.clientWidth + maxOverflow);
+    setVirtualContentWidth((prev) => (next > prev + 1 ? next : prev));
+  }, [open, virtual, virtualItems]);
 
   // Trigger infinite scroll when near the end of virtualized items
   useEffect(() => {
@@ -887,6 +911,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         disabled={opt.disabled}
         data-active={active || undefined}
         data-selected={selected || undefined}
+        title={typeof opt.label === "string" ? opt.label : undefined}
         className={cx(
           "auto-select-option",
           selected && "is-selected",
@@ -1429,7 +1454,11 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                   className={cx("auto-select-listbox", classNames?.listbox)}
                   style={{
                     maxHeight,
-                    overflow: "auto",
+                    overflowX: "hidden",
+                    overflowY: "auto",
+                    ...(virtual && virtualContentWidth > 0
+                      ? { width: virtualContentWidth, maxWidth: "100%" }
+                      : undefined),
                     ...styles?.listbox,
                   }}
                   onScroll={handleListboxScroll}

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-18
+
+- Add `ne`, `gt`, `ge`, `lt`, `le`, `notIn`, and `isNotNull` to `MatchOperator` / `QueryNode` with RSQL serialization and `AutoTable` `FilterEditor` support.
+- Expand `AutoSelect` dropdown menu width to fit option labels (including virtualized lists) instead of clipping at narrow triggers, and add `title` tooltips on string options.
+- Add semantic `components`, `describe`, `set-field`, `patch`, `search`, and `table` commands to `@zeroman.yang/react-auto-components-devtools`, plus a toolbar warmup indicator while waiting for the first screenshot frame.
+
 ## 0.9.0 - 2026-12-11
 
 - Add `AutoSelect` with grouped options, virtualization, debounced remote search, infinite scroll, and inline `checkbox`, `radio`, and `segment` (single and multiple) modes.

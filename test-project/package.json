@@ -9,7 +9,7 @@
     "test": "playwright test"
   },
   "dependencies": {
-    "@zeroman.yang/react-auto-components": "file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz",
+    "@zeroman.yang/react-auto-components": "file:../artifacts/zeroman.yang-react-auto-components-0.9.1-8bf1e918bd84.tgz",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",
@@ -23,7 +23,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.1",
-    "@zeroman.yang/react-auto-components-devtools": "file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-013237e6f778.tgz"
+    "@zeroman.yang/react-auto-components-devtools": "file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.1-9e0106a8135c.tgz"
   },
   "packageManager": "pnpm@12.5.1"
 }

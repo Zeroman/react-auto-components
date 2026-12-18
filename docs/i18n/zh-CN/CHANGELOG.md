@@ -4,6 +4,12 @@
 
 ## 未发布
 
+## 0.9.1 - 2026-12-18
+
+- 为 `MatchOperator` / `QueryNode` 新增 `ne`、`gt`、`ge`、`lt`、`le`、`notIn` 与 `isNotNull` 操作符，支持 RSQL 序列化与 `AutoTable` `FilterEditor` 配置。
+- 修复 `AutoSelect` 下拉菜单在窄触发器及虚拟滚动模式下宽度塌陷导致的选项文字截断问题，并为字符串选项补充 `title` 悬停提示。
+- 为 `@zeroman.yang/react-auto-components-devtools` 新增 `components`、`describe`、`set-field`、`patch`、`search` 与 `table` 语义化命令，以及工具栏等待截图首帧时的准备状态提示。
+
 ## 0.9.0 - 2026-12-11
 
 - 新增 `AutoSelect` 组件，支持分组选项、虚拟列表、防抖远程搜索、无限滚动以及内联 `checkbox`、`radio` 和 `segment`（单选与多选）模式。

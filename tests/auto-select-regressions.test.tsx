@@ -468,3 +468,58 @@ test("externally selected remote labels survive a later search", async () => {
   await screen.findByRole("option", { name: "Berry" });
   expect(screen.getByRole("combobox")).toHaveTextContent("Apple");
 });
+
+test("dropdown options expose title and virtualized listbox expands for overflowing labels", async () => {
+  const user = userEvent.setup();
+  const scrollWidthSpy = vi
+    .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("auto-select-option-label") ? 280 : 0;
+    });
+  const clientWidthSpy = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("auto-select-option-label")) return 100;
+      if (this.classList.contains("auto-select-listbox")) return 140;
+      return 0;
+    });
+  const clientHeightSpy = vi
+    .spyOn(HTMLElement.prototype, "clientHeight", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("auto-select-listbox") ? 260 : 0;
+    });
+  const offsetHeightSpy = vi
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("auto-select-listbox") ? 260 : 0;
+    });
+  try {
+    render(
+      <AutoSelect
+        options={[
+          {
+            label: "A very long option label that exceeds a narrow trigger",
+            value: "long",
+          },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole("combobox"));
+    const option = await screen.findByRole("option", {
+      name: "A very long option label that exceeds a narrow trigger",
+    });
+    expect(option).toHaveAttribute(
+      "title",
+      "A very long option label that exceeds a narrow trigger",
+    );
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.style.width).toBe("320px");
+    expect(listbox.style.overflowX).toBe("hidden");
+    expect(listbox.style.overflowY).toBe("auto");
+  } finally {
+    scrollWidthSpy.mockRestore();
+    clientWidthSpy.mockRestore();
+    clientHeightSpy.mockRestore();
+    offsetHeightSpy.mockRestore();
+  }
+});

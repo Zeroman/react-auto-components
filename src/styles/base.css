@@ -2507,6 +2507,7 @@ nav.auto-menu > .auto-menu-list {
 }
 .auto-select-menu {
   z-index: 60;
+  width: max-content;
   min-width: var(--auto-select-trigger-width, 200px);
   max-width: min(480px, calc(100vw - 16px));
   box-shadow: 0 8px 24px var(--auto-shadow-soft);
