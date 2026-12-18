@@ -117,16 +117,6 @@
   color: inherit;
   max-width: 100%;
 }
-.auto-root select,
-.auto-overlay select,
-.auto-popover select {
-  appearance: none;
-  padding-inline-end: 26px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%237a8680' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 12px 12px;
-}
 .auto-root input[aria-invalid="true"],
 .auto-root select[aria-invalid="true"],
 .auto-root textarea[aria-invalid="true"],
@@ -190,7 +180,7 @@
   gap: 6px;
 }
 .auto-actions select {
-  padding: 4px 26px 4px 10px;
+  padding: 4px 10px;
   min-height: 30px;
   font-size: 13px;
   line-height: 20px;
@@ -1057,8 +1047,7 @@ th.auto-drop-after {
 .auto-pagination select {
   height: 28px;
   min-height: 28px;
-  padding: 3px 24px 3px 8px;
-  background-position: right 6px center;
+  padding: 3px 8px;
   font-size: 12px;
   line-height: 18px;
   border-radius: var(--auto-radius, 4px);
@@ -1370,9 +1359,6 @@ th.auto-drop-after {
   font-size: var(--auto-compact-control-font, 13px);
   line-height: 20px;
 }
-.auto-form[data-density="compact"] .auto-field select {
-  padding-inline-end: 26px;
-}
 .auto-form[data-density="compact"] > .auto-form-actions {
   margin-top: 12px;
 }
@@ -1482,11 +1468,6 @@ th.auto-drop-after {
   font-size: var(--auto-control-font);
   min-height: var(--auto-control-height);
   border-radius: var(--auto-control-radius);
-}
-.auto-root[data-size] select,
-.auto-overlay[data-size] select,
-.auto-popover[data-size] select {
-  padding-inline-end: 26px;
 }
 
 /* Small Size */
