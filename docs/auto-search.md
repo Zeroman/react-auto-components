@@ -53,8 +53,11 @@ import "@zeroman.yang/react-auto-components/style.css";
 | omitted      | `"between"` for `daterange` / `datetimerange`; otherwise `"eq"` (arrays use `"in"`).                                                                                                   |
 | `"contains"` | Substring. `ignoreCase: true` folds case.                                                                                                                                              |
 | `"between"`  | `[from, to]`. A missing bound (`null`, `undefined`, or `""`) leaves that side open; two missing bounds omit the condition. A scalar warns `RAC-FIELD-BETWEEN` and does not match rows. |
+| `ne`, `gt`, `ge`, `lt`, `le` | Not equal, greater, greater or equal, less, less or equal. Exclude nullish rows. |
+| `notIn` | Exclude listed values and nullish rows. |
+| `isNotNull` | Match defined non-null values regardless of input. |
 | `"isNull"`   | Matches null or undefined. The entered value is ignored.                                                                                                                               |
-| empty        | `undefined`, `null`, `""`, and empty arrays are omitted, except `"isNull"`.                                                                                                            |
+| empty        | `undefined`, `null`, `""`, and empty arrays are omitted, except `"isNull"` and `"isNotNull"`.                                                                                                            |
 
 `includeNull: true` OR-s an `isNull` condition. `searchFields` OR-s the same comparison across those row keys instead of `name`. These options live on `field.search = { match, ignoreCase, includeNull, searchFields, more }`; the former top-level spellings were removed in 0.2.0.
 

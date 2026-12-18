@@ -1,5 +1,5 @@
 import { RacError, devWarn, valueKind } from "./errors";
-import type { SearchConfig, MatchOperator } from "./types";
+import { matchOperators, type SearchConfig, type MatchOperator } from "./types";
 
 /**
  * Filter tree shared by search panels and tables.
@@ -10,7 +10,7 @@ export type QueryNode =
   | {
       kind: "condition";
       field: string;
-      operator: "eq" | "in" | "contains" | "between" | "isNull";
+      operator: MatchOperator;
       value: unknown;
       ignoreCase?: boolean;
     }
@@ -57,6 +57,7 @@ export function buildQuery(
           : "eq");
     if (
       match !== "isNull" &&
+      match !== "isNotNull" &&
       (v === undefined ||
         v === null ||
         v === "" ||
@@ -114,6 +115,24 @@ export function matchesQuery(row: object, q: QueryNode): boolean {
   switch (q.operator) {
     case "isNull":
       return raw == null;
+    case "isNotNull":
+      return raw != null;
+    case "ne":
+      return a != null && b != null && !Object.is(a, b);
+    case "gt":
+      return a != null && b != null && a > b;
+    case "ge":
+      return a != null && b != null && a >= b;
+    case "lt":
+      return a != null && b != null && a < b;
+    case "le":
+      return a != null && b != null && a <= b;
+    case "notIn":
+      return (
+        a != null &&
+        Array.isArray(q.value) &&
+        !q.value.some((v) => Object.is(a, normalize(v)))
+      );
     case "eq":
       return Object.is(a, b);
     case "contains":
@@ -154,8 +173,12 @@ export function serializeRsql(q: QueryNode): string {
       ? `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`
       : String(v);
   if (q.operator === "isNull") return `${q.field}==null`;
-  if (q.operator === "in")
-    return `${q.field}=in=(${(Array.isArray(q.value) ? q.value : []).map(quote).join(",")})`;
+  if (q.operator === "isNotNull") return `${q.field}!=null`;
+  if (q.operator === "ne") return `${q.field}!=${quote(q.value)}`;
+  if (["gt", "ge", "lt", "le"].includes(q.operator))
+    return `${q.field}=${q.operator}=${quote(q.value)}`;
+  if (q.operator === "in" || q.operator === "notIn")
+    return `${q.field}=${q.operator === "in" ? "in" : "out"}=(${(Array.isArray(q.value) ? q.value : []).map(quote).join(",")})`;
   if (q.operator === "between") {
     if (!Array.isArray(q.value) || q.value.length !== 2)
       throw new RacError(
@@ -196,11 +219,9 @@ export function isQueryNode(
     (keys && !keys.includes(n.field))
   )
     return false;
-  if (
-    !["eq", "in", "contains", "between", "isNull"].includes(String(n.operator))
-  )
-    return false;
-  if (n.operator === "in") return Array.isArray(n.value);
+  if (!matchOperators.includes(n.operator as MatchOperator)) return false;
+  if (n.operator === "in" || n.operator === "notIn")
+    return Array.isArray(n.value);
   if (n.operator === "between")
     return Array.isArray(n.value) && n.value.length === 2;
   return true;

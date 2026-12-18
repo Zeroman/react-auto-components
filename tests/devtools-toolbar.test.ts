@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { attachToolbar } from "../packages/devtools/src/toolbar";
 
 const driver = { execute: async () => ({}) };
@@ -86,4 +86,44 @@ test("waiting out the deadline without authorizing stays an authorization timeou
     problem: "Timed out waiting for screenshot authorization.",
   });
   toolbar.dispose();
+});
+
+test("the verified tab reports active only after playback starts", async () => {
+  installMedia(async () => {});
+  let start!: () => void;
+  const playback = new Promise<void>((resolve) => {
+    start = resolve;
+  });
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, "play")
+    .mockReturnValue(playback);
+  const pause = vi
+    .spyOn(HTMLMediaElement.prototype, "pause")
+    .mockImplementation(() => {});
+  const toolbar = attachToolbar(driver, () => []);
+  try {
+    authorize();
+    const root = document.querySelector(
+      "[data-rac-devtools-toolbar]",
+    )!.shadowRoot!;
+    const indicator = root.querySelector<HTMLElement>(".capture-indicator")!;
+    await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(root.querySelector(".status")!.textContent).toMatch(
+      /Waiting for first frame|正在等待截图首帧/,
+    );
+    expect(indicator.hidden).toBe(false);
+    expect(indicator.hasAttribute("data-starting")).toBe(true);
+    start();
+    await vi.waitFor(() =>
+      expect(root.querySelector(".status")!.textContent).toMatch(
+        /Screenshot sharing active|截图共享中/,
+      ),
+    );
+    expect(indicator.hasAttribute("data-starting")).toBe(false);
+  } finally {
+    start();
+    toolbar.dispose();
+    play.mockRestore();
+    pause.mockRestore();
+  }
 });

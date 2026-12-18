@@ -195,6 +195,7 @@ export function TableHeader<T extends object>({
           return (
             <th
               key={c.key}
+              data-column-key={c.key}
               style={style(c)}
               className={
                 [

@@ -10,7 +10,7 @@ import {
   type Presets,
 } from "./settings";
 import type { AutoColumn, TableSort } from "./types";
-import type { QueryNode } from "../../core/query";
+import { isQueryNode, type QueryNode } from "../../core/query";
 export function SettingsPanel<T extends object>({
   value,
   columns,
@@ -367,28 +367,17 @@ export function SettingsPanel<T extends object>({
                 const q = JSON.parse(
                   raw || JSON.stringify(active(value.filter)),
                 ) as QueryNode;
-                function valid(n: QueryNode): boolean {
-                  return (
-                    (n?.kind === "group" &&
-                      ["and", "or"].includes(n.operator) &&
-                      Array.isArray(n.children) &&
-                      n.children.every(valid)) ||
-                    (n?.kind === "condition" &&
-                      columns.some((c) => c.key === n.field) &&
-                      ["eq", "in", "contains", "between", "isNull"].includes(
-                        n.operator,
-                      ) &&
-                      (n.operator !== "in" || Array.isArray(n.value)) &&
-                      (n.operator !== "between" ||
-                        (Array.isArray(n.value) && n.value.length === 2)))
-                  );
-                }
-                if (!valid(q)) {
+                if (
+                  !isQueryNode(
+                    q,
+                    columns.map((c) => c.key),
+                  )
+                ) {
                   devWarn(
                     "AutoTable",
                     "RAC-TABLE-FILTER",
                     "The filter JSON is not a query this table can apply.",
-                    'Use { kind: "group", operator: "and" | "or", children } or { kind: "condition", field, operator, value }. field must be a column key. operator is eq, in, contains, between, or isNull. between value is [from, to].',
+                    'Use { kind: "group", operator: "and" | "or", children } or { kind: "condition", field, operator, value }. field must be a column key. Use a supported MatchOperator. between value is [from, to].',
                   );
                   setError(tr("Invalid filter"));
                   return;

@@ -56,6 +56,77 @@ pnpm exec rac console --page <pageId>
 
 `AutoNavigationProvider` 在开发模式下自动提供导航能力，无需应用设置全局变量。未使用该 provider 的页面仍可进行 DOM 操作；导航命令会报告能力缺失。存在多个导航 provider 时返回歧义错误，不自动挑选。交互成功仅表示动作已执行，不保证后续数据请求全部结束，应再次检查或等待相关状态。
 
+## 读取单个组件
+
+选定页面后，先列出可见组件，再读取目标结构。需要当前值或操作控件时才执行局部检查。
+
+```sh
+pnpm exec rac components --page <pageId>
+pnpm exec rac describe <id-or-ref> --page <pageId>
+pnpm exec rac inspect --component <id-or-ref> --page <pageId>
+```
+
+优先使用返回的唯一 `id`（DOM id 或测试标识，例如 `rac-table-orders`）。缺少 id 或有重名时，使用最新的 `ref`。每次成功调用 components、describe 或 inspect 都会替换旧引用，工具栏检查也一样。找不到目标或目标不唯一时会报错。多服务时还要指定服务。
+
+- `components` 在 `data.components` 返回类型、名称、可选 id 和 ref。
+- `describe` 在 `data` 返回可见字段的键、类型、必填标记、标签、可用的原生输入上下限和直接子组件。表格还返回可见列键、可用的字符串行键、加载状态、已渲染行数，以及可用的内置新增、编辑、删除、批量删除或刷新控件。这两个命令都不读取字段值。可见标签可能包含业务信息。
+- 局部 `inspect` 沿用顶层 elements 和当前值。先按最近所属组件筛选，再应用 300 个控件的上限。嵌套搜索可用 describe 返回的子组件 ref 单独检查。行内控件可带 `rowId`。
+
+结果只反映当前渲染的界面，无法推断未渲染的虚拟行、隐藏字段或服务端权限。控件可操作不代表写入成功。`state` 仍返回导航状态。
+
+## 按字段键填写并检查搜索进度
+
+使用 components、describe 或 inspect 最新返回的组件 ref。下面假设手动搜索面板含 name 字段。按需应用，核对结果后再重置。
+
+```sh
+pnpm exec rac components --page <pageId>
+pnpm exec rac set-field <searchRef> name Atlas --page <pageId>
+pnpm exec rac search <searchRef> state --page <pageId>
+pnpm exec rac search <searchRef> apply --page <pageId>
+pnpm exec rac search <searchRef> reset --page <pageId>
+```
+
+`set-field` 接受 AutoForm 或 AutoSearch 的 ref 和一个可见字段键。它沿用 fill 的事件和 DOM 值，包括开关的 true/false 和原生下拉框的选项值。复合控件请单独操作具体控件 ref。隐藏、重名、禁用或过期目标会失败。填写不会提交表单，即时搜索会随编辑触发。
+
+`search state` 保留现有引用，返回模式、可见草稿 QueryNode、partial、phase、revision 和可见错误提示。草稿排除无权访问的字段。partial 表示部分参与搜索的字段未返回，例如已关闭的弹层、自定义渲染器或对象值。phase 初始为 idle，编辑可进入 draft，搜索校验和回调执行时为 pending，之后为 resolved 或 failed。revision 是变化计数。手动表单可能在计数变化前就被校验拦截，请检查 alerts。resolved 只表示搜索回调已完成，仍需单独核对表格加载状态和结果。
+
+apply 和 reset 各点击一次原有控件。executed 只确认动作已发出。超时后不要自动重试。
+
+## 操作已渲染的表格
+
+使用最新引用和大小写完全匹配的行 ID。describe 返回的新弹窗 ref 和子 AutoForm ref 可以配合使用。
+
+```sh
+pnpm exec rac components --page <pageId>
+pnpm exec rac table <tableRef> rows --page <pageId>
+pnpm exec rac table <tableRef> get <rowId> --page <pageId>
+pnpm exec rac table <tableRef> edit <rowId> --page <pageId>
+pnpm exec rac components --page <pageId>
+pnpm exec rac describe <dialogRef> --page <pageId>
+pnpm exec rac set-field <childFormRef> name Nebula --page <pageId>
+pnpm exec rac table <newDialogRef> save --page <pageId>
+```
+
+- `rows` 返回 loadState、从零开始的 pageIndex、pageSize、total 和最多 300 个已渲染的行 ID。`get` 按列键返回单元格显示文本，每格最多 1000 个字符。合并单元格可能缺失。`found: false` 仅说明当前渲染范围内没有这一行。可以先筛选、翻页或滚动。`refresh` 点击原有刷新控件。
+- `add`、`edit <rowId>` 和 `delete <rowId>` 打开原有弹窗。重新检查并核对弹窗的 table.tableId、operation 和 rowId。使用 `table <dialogRef> cancel` 取消。仅在获准删除单条记录时使用 `table <dialogRef> confirm-delete <sameRowId>`。save 无法确认删除。这些命令不处理批量删除。
+- save 和 confirm-delete 返回 outcome。`invalid` 表示校验阻止提交。`rejected` 表示发生异常，可能已部分写入，请检查可见错误提示。`resolved` 表示提交回调已完成且允许关闭弹窗。五秒内未确认则为 `unknown`。不要自动重试写操作。重新检查，等表格就绪再单独核对行和单元格。持久化和 ID 生成由宿主负责。
+
+## 批量填写并定位结果
+
+描述新增弹窗后，使用返回的子表单引用和最新弹窗引用。保存后重新发现表格。
+
+```sh
+pnpm exec rac patch <formRef> '{"name":"Nebula","budget":5000}' --page <pageId>
+pnpm exec rac table <dialogRef> save --page <pageId>
+pnpm exec rac components --page <pageId>
+pnpm exec rac table <tableRef> wait-for name Nebula --timeout 5000 --page <pageId>
+pnpm exec rac table <tableRef> find name Nebula --page <pageId>
+```
+
+- `patch` 接受 AutoForm 或 AutoSearch 的 1 到 50 个字符串、数字或布尔 DOM 值。先校验值的类型，再按 JavaScript 键顺序逐个执行 set-field。前面的编辑可以显示后续字段，也可能触发即时搜索。completed 只确认事件已执行。stopped 返回已执行的键、失败字段和修复提示。已完成的修改会保留，请先检查再继续。不会自动提交。
+- 保存结果为 invalid 或 rejected 时，`errors` 列出可见错误的 field 和 message。弹窗级错误的 field 为 null。异步或自定义提示可能需要重新检查。
+- `find` 在就绪表格的可见列中精确匹配去除首尾空白的显示文本。`wait-for` 轮询同一表格直至匹配或超时，默认 5 秒，最长 30 秒。两者返回 count、最多 300 个匹配的 rowIds 和 truncated。修改前确认唯一匹配。命令不会改变筛选条件、滚动、翻页或重试写操作。目标可能在请求前已存在，请核对 ID 和变更后的值。
+
 ## 观察表单和搜索数据如何改变界面
 
 在本仓库运行 `pnpm dev:agent`，打开终端显示的本地地址，在 AutoForm 或 AutoSearch 下选择 **RAC 联动演示**。这些示例也支持手动输入。RAC 操作真实控件，触发正常的 React 变更回调。

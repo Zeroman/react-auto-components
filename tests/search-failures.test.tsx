@@ -227,3 +227,60 @@ test("external controlled values invalidate an outstanding search error", async 
   expect(screen.getByRole("textbox")).toHaveValue("external");
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+test("search state only reports visible criteria and the latest callback outcome", async () => {
+  const older = deferred();
+  const newer = deferred();
+  const onSearch = vi.fn(
+    (_query, values: { name: string; secret: string; other: string }) =>
+      values.name === "old" ? older.promise : newer.promise,
+  );
+  render(
+    <AutoSearch
+      fields={[
+        { name: "name", label: "Name" },
+        { name: "secret", hidden: true },
+        { name: "other", label: "Other" },
+      ]}
+      defaultValue={{
+        name: "",
+        secret: "hidden-token",
+        other: "outside-scope",
+      }}
+      onSearch={onSearch}
+    />,
+  );
+  const root = screen.getByTestId("rac-search-panel");
+  const read = () => {
+    const detail: { keys: string[]; state?: unknown } = {
+      keys: ["name", "secret"],
+    };
+    root.dispatchEvent(new CustomEvent("rac:search-state", { detail }));
+    return detail.state;
+  };
+  expect(read()).toBeUndefined();
+  vi.stubGlobal("__racPageId", "test-page");
+  try {
+    const input = screen.getByRole("textbox", { name: "Name" });
+    fireEvent.change(input, { target: { value: "old" } });
+    await waitFor(() => expect(onSearch).toHaveBeenCalledTimes(1));
+    fireEvent.change(input, { target: { value: "new" } });
+    await waitFor(() => expect(onSearch).toHaveBeenCalledTimes(2));
+    expect(read()).toMatchObject({
+      phase: "pending",
+      partial: true,
+      draft: { children: [{ field: "name", value: "new" }] },
+    });
+    await act(async () => {
+      newer.reject(new Error("Latest failure"));
+    });
+    expect(read()).toMatchObject({ phase: "failed" });
+    await act(async () => {
+      older.resolve();
+    });
+    expect(read()).toMatchObject({ phase: "failed" });
+    expect(JSON.stringify(read())).not.toMatch(/hidden-token|outside-scope/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

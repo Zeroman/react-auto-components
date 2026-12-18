@@ -14,6 +14,7 @@ import { defaults, equal, errorMessage, resolve } from "../../core/config";
 import { buildQuery, type QueryNode } from "../../core/query";
 import { validateFields } from "../../core/validation";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
+import { isProductionBuild } from "../../core/env";
 import { useLibraryStyles } from "../../core/dev";
 import type {
   Field,
@@ -49,7 +50,7 @@ export interface AutoSearchStyles extends AutoFormStyles {
  * All searches catch thrown/rejected errors and keep the current draft. Only the latest search may display an error.
  * Instant edits and submit validate fields. Reset clears errors and searches defaults without validation.
  * Hidden and inaccessible fields are omitted from the query; the values argument stays raw.
- * Empty values are omitted. `match: "isNull"` is the exception and matches null.
+ * Empty values are omitted except for isNull and isNotNull.
  * `match: "between"` requires a two-item value. See docs/auto-search.md.
  */
 export interface AutoSearchProps<T extends object>
@@ -125,6 +126,10 @@ export function AutoSearch<T extends object>({
   const ref = useRef<InternalAutoFormHandle<T>>(null);
   const moreRef = useRef<InternalAutoFormHandle<T>>(null);
   const [searchError, setSearchError] = useState("");
+  const panel = useRef<HTMLElement>(null);
+  const phase = useRef<"idle" | "draft" | "pending" | "resolved" | "failed">(
+    "idle",
+  );
   const request = useRef(0);
   const mounted = useRef(true);
   const resetting = useRef(false);
@@ -138,6 +143,7 @@ export function AutoSearch<T extends object>({
   }, []);
   useEffect(() => {
     if (value !== undefined && !equal(value, latestValues.current)) {
+      phase.current = "draft";
       latestValues.current = value;
       request.current++;
       setSearchError("");
@@ -161,6 +167,7 @@ export function AutoSearch<T extends object>({
     scope: "all" | "more" = "all",
   ): Promise<boolean> => {
     const ticket = ++request.current;
+    phase.current = "pending";
     setSearchError("");
     try {
       if (disabled) return false;
@@ -207,15 +214,25 @@ export function AutoSearch<T extends object>({
       }
       if (!mounted.current || ticket !== request.current) return false;
       await onSearch(buildQuery(v, fields.filter(participates(v))), v);
+      if (mounted.current && ticket === request.current)
+        phase.current = "resolved";
       return true;
     } catch (error) {
       if (mounted.current && ticket === request.current)
         setSearchError(errorMessage(error));
       return false;
+    } finally {
+      if (
+        mounted.current &&
+        ticket === request.current &&
+        phase.current === "pending"
+      )
+        phase.current = "failed";
     }
   };
   const change = (v: T) => {
     if (resetting.current) return;
+    phase.current = "draft";
     latestValues.current = v;
     request.current++;
     setSearchError("");
@@ -228,6 +245,45 @@ export function AutoSearch<T extends object>({
   const moreFields = fields.filter(isFieldMore);
   const hasMoreFields = moreFields.length > 0;
   const isPopoverMore = moreLayout === "popover" && hasMoreFields;
+
+  // Expose only the current visible draft. Never retain old queries after
+  // a permission change or return the host's raw values object.
+  useEffect(() => {
+    const root = panel.current;
+    if (isProductionBuild || !root) return;
+    const read = (event: Event) => {
+      if (event.target !== root || !("__racPageId" in window)) return;
+      const detail = (event as CustomEvent).detail;
+      if (!Array.isArray(detail?.keys)) return;
+      const keys = new Set(detail.keys);
+      const scalar = (v: unknown) =>
+        v == null ||
+        typeof v === "string" ||
+        typeof v === "boolean" ||
+        (typeof v === "number" && Number.isFinite(v));
+      const participating = fields.filter(participates(current));
+      const readable = participating.filter((f) => {
+        if (
+          !f.name ||
+          !keys.has(f.name) ||
+          ("render" in f && f.render) ||
+          ("component" in f && f.component)
+        )
+          return false;
+        const v = (current as Record<string, unknown>)[f.name];
+        return Array.isArray(v) ? v.every(scalar) : scalar(v);
+      });
+      detail.state = {
+        mode,
+        phase: phase.current,
+        revision: request.current,
+        draft: buildQuery(current, readable),
+        partial: readable.length !== participating.length,
+      };
+    };
+    root.addEventListener("rac:search-state", read);
+    return () => root.removeEventListener("rac:search-state", read);
+  });
 
   const activeMoreCount = moreFields.filter((f) => {
     if (!f.name) return false;
@@ -249,6 +305,7 @@ export function AutoSearch<T extends object>({
 
   return (
     <section
+      ref={panel}
       className={["auto-root auto-search", classNames?.panel]
         .filter(Boolean)
         .join(" ")}

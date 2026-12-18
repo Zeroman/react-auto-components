@@ -88,7 +88,7 @@ export function FilterEditor<T extends object>({
                   value:
                     operator === "between"
                       ? ["", ""]
-                      : operator === "in"
+                      : operator === "in" || operator === "notIn"
                         ? []
                         : "",
                 });
@@ -96,6 +96,13 @@ export function FilterEditor<T extends object>({
             >
               {[
                 ["eq", tr("Equals")],
+                ["ne", tr("Not equal")],
+                ["gt", tr("Greater than")],
+                ["ge", tr("At least")],
+                ["lt", tr("Less than")],
+                ["le", tr("At most")],
+                ["notIn", tr("Not in")],
+                ["isNotNull", tr("Is not empty")],
                 ["contains", tr("Contains")],
                 ["in", tr("In")],
                 ["between", tr("Between")],
@@ -106,13 +113,13 @@ export function FilterEditor<T extends object>({
                 </option>
               ))}
             </select>
-            {node.operator !== "isNull" && (
+            {node.operator !== "isNull" && node.operator !== "isNotNull" && (
               <input
                 aria-label={tr("Filter value {0}", [index + 1])}
                 placeholder={
                   node.operator === "between"
                     ? tr("Min, max")
-                    : node.operator === "in"
+                    : node.operator === "in" || node.operator === "notIn"
                       ? tr("Value 1, value 2")
                       : tr("Value")
                 }
@@ -137,7 +144,9 @@ export function FilterEditor<T extends object>({
                   change(index, {
                     ...node,
                     value:
-                      node.operator === "between" || node.operator === "in"
+                      node.operator === "between" ||
+                      node.operator === "in" ||
+                      node.operator === "notIn"
                         ? e.target.value.split(",").map(parse)
                         : parse(e.target.value),
                   });

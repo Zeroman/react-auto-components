@@ -414,6 +414,10 @@ export function AutoForm<T extends object>({
             >
               <div
                 data-field={name}
+                data-field-type={
+                  structural ? undefined : ("type" in f && f.type) || "input"
+                }
+                data-field-required={structural ? undefined : !!f.required}
                 data-testid={name ? racTestId("field", name) : undefined}
                 className={rootClass}
                 style={rootStyle}

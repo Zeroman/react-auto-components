@@ -42,7 +42,7 @@ import "@zeroman.yang/react-auto-components/style.css";
 
 ## JSON 驱动的表格（零函数属性）
 
-把这一节当作 `zm_api` 这类 JSON 生产方服务的接入模板：宿主一次性注册可执行行为，表格描述只包含 JSON。下面的端点只是示例宿主 API，不是库内置端点。
+把这一节当作 返回 JSON 的服务的接入模板：宿主一次性注册可执行行为，表格描述只包含 JSON。下面的端点只是示例宿主 API，不是库内置端点。
 
 把这份描述保存为 `orders.table.json`：
 

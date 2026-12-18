@@ -195,7 +195,21 @@ export type DateRangeFieldType = "daterange" | "datetimerange";
  * `"between"` is legal only when the model field is a two-item tuple.
  * `"isNull"` ignores the value and matches null or undefined.
  */
-export type MatchOperator = "eq" | "in" | "contains" | "between" | "isNull";
+export const matchOperators = [
+  "eq",
+  "ne",
+  "gt",
+  "ge",
+  "lt",
+  "le",
+  "in",
+  "notIn",
+  "contains",
+  "between",
+  "isNull",
+  "isNotNull",
+] as const;
+export type MatchOperator = (typeof matchOperators)[number];
 
 /**
  * Search-specific configuration when used in AutoSearch or table search panels.

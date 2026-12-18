@@ -2,15 +2,15 @@
  * Reproducible recorder for docs/assets/devtools.gif.
  *
  * Records a real agent debugging session against the demo dev server:
- * every app action runs through the `rac` CLI (pages / inspect / goto / fill /
- * dom) with explicit --page targeting, and the GIF's terminal strip presents
- * the actual command output. Playwright only opens the two demo tabs, waits
+ * every app action runs through the `rac` CLI with explicit --page targeting, and the GIF's terminal strip presents
+ * selected command results and verified state. Playwright only opens the two demo tabs, waits
  * for readiness, and takes screenshots — it never pretends to be the agent.
  *
  * FFMPEG_PATH overrides the ffmpeg binary (default: ffmpeg from PATH).
  * Scratch frames/logs stay under data/agent-runs/devtools-readme-media/.
- * Output: docs/assets/devtools.gif (1000x680, one frame per CLI step).
+ * Output: docs/assets/devtools.gif (1000x860, one frame per CLI step).
  */
+import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
 import {
   mkdirSync,
@@ -171,7 +171,7 @@ main().catch((error) => {
 
 async function record(base, browser) {
   const context = await browser.newContext({
-    viewport: { width: 1000, height: 500 },
+    viewport: { width: 1000, height: 680 },
     deviceScaleFactor: 2,
     locale: "en-US",
   });
@@ -191,9 +191,13 @@ async function record(base, browser) {
   log("pages", "two demo pages registered");
 
   // Discovery: both tabs must be registered before choosing pages.
+  const pages = async () => {
+    const result = await rac(["pages"], { quiet: true, allowFailure: true });
+    return result.servers?.flatMap((server) => server.pages) ?? [];
+  };
   let registry;
   await waitFor(async () => {
-    registry = await rac(["pages"], { quiet: true, allowFailure: true });
+    registry = { pages: await pages() };
     const ready = registry.pages?.filter((p) => p.status === "ready") ?? [];
     return ready.length === 2 &&
       ready.some((p) => p.url === tabA.url()) &&
@@ -226,7 +230,7 @@ async function record(base, browser) {
   await tabB.waitForSelector(".auto-search");
   await waitFor(
     async () =>
-      (await rac(["pages"], { quiet: true })).pages.some(
+      (await pages()).some(
         (p) => p.pageId === searchPage.pageId && p.url === tabB.url(),
       ),
     "other page metadata",
@@ -245,7 +249,7 @@ async function record(base, browser) {
 
   // The composer renders the full-width app screenshot over a terminal strip.
   const composer = await context.newPage();
-  await composer.setViewportSize({ width: 1000, height: 680 });
+  await composer.setViewportSize({ width: 1000, height: 860 });
   let frameIndex = 0;
   const lines = [];
   const escape = (text) =>
@@ -260,13 +264,13 @@ async function record(base, browser) {
       lines.push({
         text: typeof output === "string" ? output : JSON.stringify(output),
       });
-    const shot = await tab.screenshot();
+    const shot = await tab.screenshot({ animations: "disabled" });
     const recent = lines.slice(-3);
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>
       * { margin: 0; box-sizing: border-box; }
-      body { width: 1000px; height: 680px; display: flex; flex-direction: column; background: #0f1512; color: #e8efe9; font: 14px/1.4 "SF Mono", ui-monospace, Menlo, monospace; }
+      body { width: 1000px; height: 860px; display: flex; flex-direction: column; background: #0f1512; color: #e8efe9; font: 14px/1.4 "SF Mono", ui-monospace, Menlo, monospace; }
       header { padding: 8px 14px; border-bottom: 1px solid #263229; color: #9fd6b3; font-weight: 600; font-size: 13px; }
-      .app { height: 500px; flex-shrink: 0; background: #f4f6f4; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+      .app { height: 680px; flex-shrink: 0; background: #f4f6f4; display: flex; align-items: center; justify-content: center; overflow: hidden; }
       .app img { max-width: 100%; max-height: 100%; }
       .strip { flex: 1; padding: 8px 14px; overflow: hidden; }
       .cmd { color: #d9e8dc; background: #1a231d; border-left: 3px solid #3f7d55; padding: 2px 8px; margin: 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -274,7 +278,7 @@ async function record(base, browser) {
       .ok { color: #9fd6b3; }
       footer { padding: 5px 14px; border-top: 1px solid #263229; color: #7d8f82; font-size: 10.5px; white-space: nowrap; overflow: hidden; }
     </style></head><body>
-      <header>React Auto Components · agent debugging — ${escape(heading)}</header>
+      <header>React Auto Components   /   Agent CRUD   / ${escape(heading)}</header>
       <div class="app"><img src="data:image/png;base64,${shot.toString("base64")}"></div>
       <div class="strip">${recent
         .map((l) =>
@@ -283,7 +287,7 @@ async function record(base, browser) {
             : `<div class="out ${l.tone ?? ""}">${escape(l.text)}</div>`,
         )
         .join("")}</div>
-      <footer>Actual rac activity · $PAGE and $OTHER are page IDs returned by discovery · every action targets one page</footer>
+      <footer>Live CLI session · $PAGE and $OTHER identify tabs · $TABLE, $DIALOG and $FORM use fresh refs · output condensed</footer>
     </body></html>`;
     await composer.setContent(html, { waitUntil: "load" });
     await composer.screenshot({
@@ -296,98 +300,160 @@ async function record(base, browser) {
     log("frame", `${frameIndex - 1}: ${invocation}`);
   }
 
-  // Step 1 · discovery with both pages listed.
-  const pagesOut = await rac(["pages"]);
-  await step(
-    tabA,
-    "step 1 · discover",
-    "rac pages",
-    pagesOut.pages
-      .map(
-        (p) =>
-          `${p.pageId === tablePage.pageId ? "$PAGE" : "$OTHER"}  ${new URL(p.url).hash.slice(2)}  [${p.status}]`,
-      )
-      .join("\n"),
-    "two live pages — the agent must name its target on every command",
-  );
-
-  // Step 2 · inspect before acting.
-  const inspectA = await rac(["inspect", "--page", tablePage.pageId]);
-  if (!inspectA.elements?.length)
-    throw new Error("inspect returned no elements");
-  await step(
-    tabA,
-    "step 2 · inspect before acting",
-    `rac inspect --page $PAGE`,
-    {
-      route: new URL(inspectA.url).hash.slice(2),
-      controls: inspectA.elements.length,
-      navigation: inspectA.navigation?.available,
-    },
-    "the agent reads refs before touching anything",
-  );
-
-  // Step 3 · drive navigation on the chosen page only.
-  const gotoOut = await rac([
-    "goto",
-    "form:component",
-    "--page",
-    tablePage.pageId,
-  ]);
-  await tabA.waitForURL(/form:component/, { timeout: 20000 });
-  await tabA.waitForSelector("form.auto-form");
-  await step(
-    tabA,
-    "step 3 · drive navigation",
-    `rac goto form:component --page $PAGE`,
-    { status: gotoOut.status },
-    "the chosen page now shows the AutoForm example",
-  );
-
-  // Step 4 · fill by ref.
-  const inspectForm = await rac(["inspect", "--page", tablePage.pageId]);
-  const field = inspectForm.elements.find(
-    (e) =>
-      e.role === "textbox" && !e.disabled && (e.actions ?? []).includes("fill"),
-  );
-  if (!field?.ref)
-    throw new Error("No fillable textbox found on the form page");
-  const fillOut = await rac([
-    "fill",
-    field.ref,
-    "Agent demo project",
-    "--page",
-    tablePage.pageId,
-  ]);
-  if (fillOut.data?.executed !== true)
-    throw new Error(`fill did not execute: ${JSON.stringify(fillOut)}`);
-  await step(
-    tabA,
-    "step 4 · fill a field by ref",
-    `rac fill ${field.ref} "Agent demo project" --page $PAGE`,
-    { executed: fillOut.data.executed },
-    `ref ${field.ref} (${field.name || field.role}) filled`,
-  );
-
-  // Step 5 · verify the outcome on the live page.
-  const domOut = await rac(["dom", field.ref, "--page", tablePage.pageId]);
-  if (domOut.data?.value !== "Agent demo project")
-    throw new Error(
-      `Verification failed: field value is ${JSON.stringify(domOut.data)}`,
+  // Drive the local example only. Every state-changing command runs once.
+  const call = async (...args) =>
+    (await rac([...args, "--page", tablePage.pageId])).data;
+  const one = (items, label) => {
+    assert.equal(items.length, 1, "Expected a unique " + label);
+    return items[0];
+  };
+  const discover = async () => (await call("components")).components;
+  const table = async () =>
+    one(
+      (await discover()).filter((c) => c.id === "rac-table-projects-local"),
+      "local table",
+    ).ref;
+  const modal = async (operation, rowId) => {
+    await tabA.getByTestId("rac-dialog").waitFor();
+    const entry = one(
+      (await discover()).filter(
+        (c) =>
+          c.type === "AutoDialog" &&
+          c.table?.tableId === "projects-local" &&
+          c.table.operation === operation &&
+          c.table.rowId === rowId,
+      ),
+      "target dialog",
     );
-  await step(
-    tabA,
-    "step 5 · verify the outcome",
-    `rac dom ${field.ref} --page $PAGE`,
+    return call("describe", entry.ref);
+  };
+  const patch = async (dialog, values) => {
+    const form = one(
+      dialog.children.filter((c) => c.type === "AutoForm"),
+      "editor",
+    );
+    const result = await call("patch", form.ref, JSON.stringify(values));
+    assert.equal(result.outcome, "completed");
+    assert.deepEqual(result.applied, Object.keys(values));
+    return result;
+  };
+  const commit = async (dialog, ...args) => {
+    const result = await call("table", dialog.ref, ...args);
+    assert.equal(result.outcome, "resolved");
+    await tabA.getByTestId("rac-dialog").waitFor({ state: "hidden" });
+    return result;
+  };
+  const record = async (heading, cmd, data, note) => {
+    await step(tabA, heading, "rac " + cmd + " --page $PAGE", data, note);
+  };
+  let ref = await table();
+  const baseline = await call("table", ref, "rows");
+  assert.equal(baseline.loadState, "ready");
+  assert.equal(baseline.total, 48);
+  assert.equal((await call("table", ref, "find", "name", "Nebula")).count, 0);
+  await record(
+    "01   /   Read the project table",
+    "table $TABLE rows",
     {
-      value: domOut.data.value,
-      tag: domOut.data.tag,
-      visible: domOut.data.visible,
+      total: baseline.total,
+      pageSize: baseline.pageSize,
+      loadState: baseline.loadState,
     },
-    "value verified on the live page",
+    "Two tabs connected. Only the local projects table on $PAGE will change.",
   );
 
-  // Step 6 · compare the unselected page with its pre-action baseline.
+  await call("table", ref, "add");
+  const add = await modal("add");
+  const invalid = await call("table", add.ref, "save");
+  assert.equal(invalid.outcome, "invalid");
+  assert.ok(invalid.errors.some((e) => e.field === "name"));
+  await record(
+    "02   /   Catch a missing required field",
+    "table $DIALOG save",
+    { outcome: invalid.outcome, errors: invalid.errors },
+    "Validation kept the form open. No project was added.",
+  );
+  const filled = await patch(add, { name: "Nebula", budget: 5000 });
+  await record(
+    "03   /   Fill two fields in one call",
+    `patch $FORM '{"name":"Nebula","budget":5000}'`,
+    filled,
+    "The agent corrects the draft using field keys.",
+  );
+  const saved = await commit(add, "save");
+  ref = await table();
+  const created = await call("table", ref, "wait-for", "name", "Nebula");
+  assert.equal(created.count, 1);
+  const id = one(created.rowIds, "created project");
+  const readBudget = async (expected) => {
+    const row = await call("table", ref, "get", id);
+    assert.equal(row.found, true);
+    const name = one(
+      row.cells.filter((c) => c.key === "name"),
+      "name",
+    ).text;
+    const budget = one(
+      row.cells.filter((c) => c.key === "budget"),
+      "budget",
+    ).text;
+    assert.equal(name, "Nebula");
+    assert.equal(budget, expected);
+    return { name, budget, total: row.total };
+  };
+  const initial = await readBudget("¥ 5,000");
+  assert.equal(initial.total, baseline.total + 1);
+  await record(
+    "04   /   Create and check the new record",
+    "table $DIALOG save",
+    { outcome: saved.outcome, ...initial },
+    "A separate read verifies the displayed values and row count.",
+  );
+  await record(
+    "05   /   Find the generated row ID",
+    "table $TABLE wait-for name Nebula",
+    created,
+    "Exactly one rendered row matched. Its ID becomes $ID.",
+  );
+  await call("table", ref, "edit", id);
+  const edit = await modal("edit", id);
+  const changed = await patch(edit, { budget: 8000 });
+  await record(
+    "06   /   Edit the same project",
+    `patch $FORM '{"budget":8000}'`,
+    changed,
+    "The edit dialog is bound to the row ID returned by the table.",
+  );
+  await commit(edit, "save");
+  ref = await table();
+  const updated = await readBudget("¥ 8,000");
+  assert.equal(updated.total, initial.total);
+  await record(
+    "07   /   Verify the saved change",
+    "table $TABLE get $ID",
+    updated,
+    "The budget changed from 5,000 to 8,000. The row ID stayed the same.",
+  );
+  await call("table", ref, "delete", id);
+  const deletion = await modal("delete", id);
+  await record(
+    "08   /   Review the deletion target",
+    "table $TABLE delete $ID",
+    { operation: deletion.table.operation, rowId: deletion.table.rowId },
+    "Opening this dialog has not deleted the record.",
+  );
+  const deleted = await commit(deletion, "confirm-delete", id);
+  ref = await table();
+  const absent = await call("table", ref, "get", id);
+  assert.equal(absent.found, false);
+  assert.equal(absent.total, baseline.total);
+  await record(
+    "09   /   Confirm and verify removal",
+    "table $DIALOG confirm-delete $ID",
+    { outcome: deleted.outcome, found: absent.found, total: absent.total },
+    "The test row is gone from the local table. The original count is restored.",
+  );
+
+  // Finally, compare the unselected page with its pre-action baseline.
   const afterB = await rac(["inspect", "--page", searchPage.pageId]);
   const bUrl = await tabB.evaluate(() => location.href);
   const bStillSearch =
@@ -417,10 +483,10 @@ async function record(base, browser) {
     );
   await step(
     tabB,
-    "step 6 · the other page was untouched",
+    "10   /   Check the second tab",
     `rac inspect --page $OTHER`,
     {
-      route: bUrl.replace(/^https?:\/\/[^/]+\/?/, ""),
+      route: new URL(bUrl).hash.slice(2),
       field: bField.name || bField.role,
       value: afterValue,
     },
@@ -435,7 +501,11 @@ async function record(base, browser) {
       {
         targetPageId: tablePage.pageId,
         otherPageId: searchPage.pageId,
-        targetValue: domOut.data.value,
+        created: initial,
+        updated,
+        deleted: absent,
+        rowId: id,
+        validation: invalid.errors,
         otherBefore: baselineB.data.value,
         otherAfter: afterValue,
         otherUrlUnchanged: bUrl === baselineUrl,
@@ -457,7 +527,7 @@ function composeGif(frameCount) {
   };
   const palette = resolve(framesDir, "palette.png");
   const stagedGif = resolve(framesDir, "devtools.gif");
-  // Each frame holds 2 seconds: 6 steps form a 12-second loop.
+  // Hold each verified step for two seconds.
   run([
     "-y",
     "-framerate",

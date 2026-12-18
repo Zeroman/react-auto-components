@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@zeroman.yang/react-auto-components':
-        specifier: file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz
-        version: file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz
+        version: file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -198,8 +198,8 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1(vite@8.3.2(@types/node@26.6.4))
       '@zeroman.yang/react-auto-components-devtools':
-        specifier: file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-e2fed2fb631b.tgz
-        version: file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-e2fed2fb631b.tgz(@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(playwright@1.63.0)(vite@8.3.2(@types/node@26.6.4))
+        specifier: file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-013237e6f778.tgz
+        version: file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-013237e6f778.tgz(@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(playwright@1.63.0)(vite@8.3.2(@types/node@26.6.4))
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -861,8 +861,8 @@ packages:
       oxc-transform-react:
         optional: true
 
-  '@zeroman.yang/react-auto-components-devtools@file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-e2fed2fb631b.tgz':
-    resolution: {integrity: sha512-RiXAyd2ieuuL2HV519Eukw9+l29RoP37RUySvD7fGAnV+Wkk+l5S5O+/AqUGJSpVsyPggdt+2v6vw+kSXmR9gA==, tarball: file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-e2fed2fb631b.tgz}
+  '@zeroman.yang/react-auto-components-devtools@file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-013237e6f778.tgz':
+    resolution: {integrity: sha512-mtBRaVfL/onjCiFUl7QvkS4gP0gkI4Fg7MJ+AWmVK3P3PrGNTkMZxGjpy7Pzxte7L9w+DJMI7ueH1CbPNNYH9g==, tarball: file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-013237e6f778.tgz}
     version: 0.9.0
     engines: {node: '>=22.12.0'}
     hasBin: true
@@ -874,8 +874,8 @@ packages:
       playwright:
         optional: true
 
-  '@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz':
-    resolution: {integrity: sha512-5/bNo8i4HqJ7ppPltw9LR3IMvR9VQP3k0l+u6RQUVcjbwz/Fmlnx1Ny3dhQQqqr0joEIogwuRXl3TZHoccCSHg==, tarball: file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz}
+  '@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz':
+    resolution: {integrity: sha512-9YoK1Gu/8HQy4TCqb3z0FpFXigNFXbMMfWokOueBKiZZVjCSI7m+JGtPAg14HiPIBa+57LdlQkff8UXRFt6knw==, tarball: file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz}
     version: 0.9.0
     engines: {node: '>=22.12.0'}
     peerDependencies:
@@ -2248,14 +2248,14 @@ snapshots:
       '@rolldown/pluginutils': 1.0.1
       vite: 8.3.2(@types/node@26.6.4)
 
-  '@zeroman.yang/react-auto-components-devtools@file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-e2fed2fb631b.tgz(@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(playwright@1.63.0)(vite@8.3.2(@types/node@26.6.4))':
+  '@zeroman.yang/react-auto-components-devtools@file:../artifacts/zeroman.yang-react-auto-components-devtools-0.9.0-013237e6f778.tgz(@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(playwright@1.63.0)(vite@8.3.2(@types/node@26.6.4))':
     dependencies:
-      '@zeroman.yang/react-auto-components': file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@zeroman.yang/react-auto-components': file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       vite: 8.3.2(@types/node@26.6.4)
     optionalDependencies:
       playwright: 1.63.0
 
-  '@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-7b3095523939.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@zeroman.yang/react-auto-components@file:../artifacts/zeroman.yang-react-auto-components-0.9.0-29659b7f2ef8.tgz(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@radix-ui/react-context-menu': 2.3.7(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)

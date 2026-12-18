@@ -56,6 +56,77 @@ Inspection returns visible interactive elements, their accessible labels, suppor
 
 `AutoNavigationProvider` supplies navigation automatically in development. No application global is needed. Pages without the provider still support DOM commands; navigation commands report the missing capability. Multiple navigation providers are reported as ambiguous rather than choosing one. A successful interaction means the action executed; it does not promise all resulting data requests finished. Inspect again or wait for the relevant visible state.
 
+## Read one component
+
+After selecting a page, list visible components, describe the target, then inspect its controls only when values or actions are needed.
+
+```sh
+pnpm exec rac components --page <pageId>
+pnpm exec rac describe <id-or-ref> --page <pageId>
+pnpm exec rac inspect --component <id-or-ref> --page <pageId>
+```
+
+Use the returned `id` (DOM id or test id such as `rac-table-orders`) when unique. Otherwise pass the latest `ref`. Each successful components, describe or inspect call replaces previous refs, including toolbar inspection. Missing or ambiguous targets fail. Pin the server too when needed.
+
+- `components` returns `data.components` with type, name, optional id and ref.
+- `describe` returns `data` with visible field keys, types, required flags, labels, native input bounds when present and immediate child components. Tables include visible column keys, declared string row key when available, loading state, rendered row count and enabled built-in add, edit, delete, bulk delete or refresh controls. Neither command reads field values. Labels are visible UI text and can contain business information.
+- Scoped `inspect` returns the usual top-level elements and current values. The 300-control limit applies after selecting the nearest owning component. Inspect a nested search separately using its child ref from describe. Table controls can include `rowId`.
+
+These are snapshots of rendered UI. Virtualized rows, hidden fields and server-side permissions cannot be inferred. A visible control does not guarantee a successful write. `state` still reports navigation.
+
+## Edit by field key and check search progress
+
+Use a fresh component ref from components, describe or inspect. The example assumes a manual AutoSearch with a name field. Apply only when intended, then verify the results before resetting.
+
+```sh
+pnpm exec rac components --page <pageId>
+pnpm exec rac set-field <searchRef> name Atlas --page <pageId>
+pnpm exec rac search <searchRef> state --page <pageId>
+pnpm exec rac search <searchRef> apply --page <pageId>
+pnpm exec rac search <searchRef> reset --page <pageId>
+```
+
+`set-field` accepts an AutoForm or AutoSearch ref and one visible field key. It uses the same events and DOM values as fill, including true/false switches and native select option values. Use individual control refs for composite widgets. Hidden, ambiguous, disabled or stale targets fail. The command does not submit a form. Instant search can run on change.
+
+`search state` preserves refs and returns mode, a visible draft QueryNode, partial, phase, revision and visible alerts. The draft omits inaccessible fields. A partial draft omits participating fields such as closed popovers, custom renderers or object values. Phase starts idle. Edits can mark draft. Search validation and callback execution use pending, then resolved or failed. Revision is a change counter, not a row version. Manual form validation can block submission before the counter changes. Check alerts. Resolved covers only the search callback. Verify table loading and results separately.
+
+Apply and reset click the regular controls once. An executed response confirms dispatch only. Never replay a timed-out command automatically.
+
+## Operate a rendered table
+
+Use current refs and the exact row ID, including case. Use the new dialog ref and child AutoForm ref returned by describe together.
+
+```sh
+pnpm exec rac components --page <pageId>
+pnpm exec rac table <tableRef> rows --page <pageId>
+pnpm exec rac table <tableRef> get <rowId> --page <pageId>
+pnpm exec rac table <tableRef> edit <rowId> --page <pageId>
+pnpm exec rac components --page <pageId>
+pnpm exec rac describe <dialogRef> --page <pageId>
+pnpm exec rac set-field <childFormRef> name Nebula --page <pageId>
+pnpm exec rac table <newDialogRef> save --page <pageId>
+```
+
+- `rows` reports loadState, zero-based pageIndex, pageSize, total and up to 300 rendered row IDs. `get` returns rendered cell text by column key (up to 1,000 characters per cell). Merged cells can be absent. `found: false` only describes this rendered window. Filter, paginate or scroll first. `refresh` clicks the table refresh control.
+- `add`, `edit <rowId>` and `delete <rowId>` open the normal dialog. Inspect it again. Match its table.tableId, operation and rowId before continuing. Use `table <dialogRef> cancel` to dismiss. For an authorized single deletion only, use `table <dialogRef> confirm-delete <sameRowId>`. Save cannot confirm deletion. These commands do not handle bulk deletion.
+- Save and confirm-delete report `outcome`. Invalid (`invalid`) means validation blocked submission. A thrown error (`rejected`) can follow a partial write. Inspect visible alerts. `resolved` means the submit handler resolved and close was accepted. After five seconds without confirmation the outcome is `unknown`. Never replay a mutation automatically. Re-inspect, wait for the table to be ready and check rows and cells separately. Persistence and ID generation belong to the host.
+
+## Fill several fields and locate results
+
+After describing an add dialog, use its child form ref and updated dialog ref. Discover the table again after saving.
+
+```sh
+pnpm exec rac patch <formRef> '{"name":"Nebula","budget":5000}' --page <pageId>
+pnpm exec rac table <dialogRef> save --page <pageId>
+pnpm exec rac components --page <pageId>
+pnpm exec rac table <tableRef> wait-for name Nebula --timeout 5000 --page <pageId>
+pnpm exec rac table <tableRef> find name Nebula --page <pageId>
+```
+
+- `patch` takes 1–50 string, number or boolean DOM values for AutoForm or AutoSearch. It validates the value shapes first and then calls set-field sequentially in JavaScript key order. Changes can reveal subsequent controls or trigger instant search. A completed patch confirms event dispatch only. A stopped patch returns applied keys, the failing field and a fix. Earlier edits remain. Inspect before continuing. Nothing is submitted automatically.
+- If save returns invalid or rejected, `errors` lists visible alerts with field and message. A dialog-level alert has a null field. Asynchronous or custom UI may require a fresh inspection.
+- `find` matches the exact trimmed display text in a visible column of a ready table. `wait-for` polls the same table until a match or timeout (default 5 seconds, maximum 30). Both return count, up to 300 matching rowIds and truncated. Require a unique match before editing. Neither changes filters, scrolls, paginates or retries a write. A match can already exist before the request. Verify the expected ID and changed values.
+
 ## Watch form and search data change the UI
 
 In this repository, start `pnpm dev:agent`, open the printed local URL, and select **RAC live demo** under AutoForm or AutoSearch. These examples also work with manual input. RAC operates their real controls and triggers the normal React change handlers.

@@ -34,6 +34,8 @@ XLSX 导出缺少 `exportXlsx` 适配器时为 `RAC-TABLE-XLSX`；无法加载�
 
 **让 Agent 通过 React Auto Components DevTools 调试正在运行的应用。** 可选包 `@zeroman.yang/react-auto-components-devtools` 提供 Vite 插件和 `rac` 命令。插件把从已开启功能的本地 Vite 服务加载的页面接入控制桥，CLI 发现页面，并以 JSON 返回可见控件、元素 ref、支持的操作及 RAC 导航能力。Agent 可以检查表单、填写字段、点击控件、读取警告与错误，并在同一个页面中验证结果。
 
+录像中，Agent 修正必填错误，创建预算 5,000 的 Nebula 项目，查找生成的 ID，把预算改为 8,000，再核对 ID 并确认删除。录制脚本验证本地表格恢复为 48 行，并检查另一个标签页。[命令指南](devtools.md#操作已渲染的表格)介绍了引用和操作结果。
+
 ![Agent 使用 React Auto Components DevTools 调试页面](../../assets/devtools.gif)
 
 ### 在本仓库体验

@@ -238,6 +238,7 @@ function ManagedDialog<T extends object>({
   );
   const current = useLatestRef(values);
   const form = useRef<AutoFormHandle<T>>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [full, setFull] = useState(options.fullscreen ?? false),
@@ -295,16 +296,30 @@ function ManagedDialog<T extends object>({
     lock.current = true;
     setBusy(true);
     setError("");
+    // Retain the original portal node so an async completion cannot be
+    // attributed to a successor dialog, even if this one has unmounted.
+    const target =
+      "__racPageId" in window &&
+      dialog.current?.querySelector(":scope > footer > [data-table-action]")
+        ? dialog.current
+        : null;
+    let outcome = "rejected";
     try {
-      if (form.current && !(await form.current.validate())) return;
+      if (form.current && !(await form.current.validate())) {
+        outcome = "invalid";
+        return;
+      }
       await options.onSubmit?.(form.current?.getValues() ?? current.current);
       lock.current = false;
-      await close("submit");
+      outcome = (await close("submit")) ? "resolved" : "unknown";
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       lock.current = false;
       setBusy(false);
+      target?.dispatchEvent(
+        new CustomEvent("rac:table-result", { detail: outcome }),
+      );
     }
   }
   return (
@@ -317,6 +332,7 @@ function ManagedDialog<T extends object>({
       <Dialog.Portal>
         <Dialog.Overlay className="auto-overlay-backdrop" />
         <Dialog.Content
+          ref={dialog}
           className={`auto-root auto-overlay ${full ? "auto-dialog-full" : ""}`}
           data-testid="rac-dialog"
           data-size={size}

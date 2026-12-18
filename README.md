@@ -30,6 +30,8 @@ Install with `pnpm add @zeroman.yang/react-auto-components` (npm and yarn work t
 
 **Let an agent debug your running application through React Auto Components DevTools.** The optional `@zeroman.yang/react-auto-components-devtools` package provides a Vite plugin and the `rac` CLI. The plugin connects pages loaded from the enabled local Vite server to a control bridge; the CLI discovers those pages and returns JSON describing visible controls, element refs, supported actions and RAC navigation. An agent can inspect a form, fill fields, click controls, read warnings/errors, and check the result in the same page.
 
+Watch the agent correct a required field, create Nebula with a budget of 5,000, find its generated ID, raise the budget to 8,000 and confirm deletion of that same record. The recorder verifies the local table returns to 48 rows and checks a second tab. The [command guide](docs/devtools.md#operate-a-rendered-table) explains the refs and outcomes.
+
 ![Agent debugging a page with React Auto Components DevTools](docs/assets/devtools.gif)
 
 ### Try it in this repository

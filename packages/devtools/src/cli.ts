@@ -15,8 +15,20 @@ import {
 } from "./discovery.js";
 
 const commandHelp = {
+  patch:
+    "patch <component-ref> <JSON-object> --page ID: fill up to 50 scalar DOM values in order, stopping at the first failure",
+  table:
+    "table <table-ref> rows|add|refresh OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
+  "set-field":
+    "set-field <component-ref> <key> <value> --page ID: fill one visible AutoForm or AutoSearch field using its DOM value",
+  search:
+    "search <component-ref> <state|apply|reset> --page ID: read visible search criteria or trigger the normal search controls",
+  components:
+    "components --page ID: list visible RAC components without field values",
+  describe:
+    "describe <id-or-ref> --page ID: read rendered field schema and table state without field values",
   inspect:
-    "inspect [--page ID]: discover pages or inspect one page's current refs and capabilities",
+    "inspect [--page ID] [--component id-or-ref]: discover pages or inspect one page's current refs and capabilities",
   pages:
     "pages: list registered pages across servers, or one server's with --server",
   health: "health: report protocol and server capabilities",
@@ -55,6 +67,7 @@ async function main() {
       allowPositionals: true,
       strict: true,
       options: {
+        component: { type: "string" },
         page: { type: "string" },
         server: { type: "string" },
         "discovery-dir": { type: "string" },
@@ -98,6 +111,15 @@ async function main() {
   if (!Object.hasOwn(commandHelp, command))
     invalid(`Unknown command "${command}".`);
   const arity: Record<string, number> = {
+    patch: 2,
+    "set-field": 3,
+    search: 2,
+    table: ["find", "wait-for"].includes(args[1])
+      ? 4
+      : ["get", "edit", "delete", "confirm-delete"].includes(args[1])
+        ? 3
+        : 2,
+    describe: 1,
     goto: 1,
     replace: 1,
     params: 1,
@@ -109,6 +131,32 @@ async function main() {
     validate: 1,
     eval: 1,
   };
+  if (
+    flags.component !== undefined &&
+    (command !== "inspect" || !flags.page || !flags.component)
+  )
+    invalid(
+      "--component requires inspect --page ID and a component id or ref.",
+    );
+  if (
+    command === "table" &&
+    ![
+      "rows",
+      "find",
+      "wait-for",
+      "get",
+      "add",
+      "edit",
+      "delete",
+      "refresh",
+      "save",
+      "cancel",
+      "confirm-delete",
+    ].includes(args[1])
+  )
+    invalid(commandHelp.table);
+  if (command === "search" && !["state", "apply", "reset"].includes(args[1]))
+    invalid("Choose search state, apply or reset after the component ref.");
   if (args.length !== (arity[command] ?? 0))
     invalid(
       `Invalid arguments for ${command}: ${commandHelp[command as keyof typeof commandHelp]}`,
@@ -124,6 +172,16 @@ async function main() {
     invalid(
       "A page ID is required. Run rac inspect, then pass --page <pageId>.",
     );
+  let values: unknown;
+  if (command === "patch") {
+    try {
+      values = JSON.parse(args[1]);
+    } catch {
+      invalid("patch requires a JSON object.");
+    }
+    if (!values || typeof values !== "object" || Array.isArray(values))
+      invalid("patch requires a JSON object.");
+  }
   // Scanning also prunes discovery files whose owning process is gone, so
   // dead files never turn into permanent multi-server noise.
   const summaries = await scanServers(
@@ -199,13 +257,15 @@ async function main() {
     return;
   }
   let response: Response | undefined;
-  if (["health", "pages", "inspect"].includes(command))
+  if (!flags.component && ["health", "pages", "inspect"].includes(command))
     response = await call(`${command}?${query}`);
   else if (command === "open")
     response = await call("open", { headless: flags.headless === true });
   else {
     const payload: Record<string, unknown> = {};
-    if (["goto", "replace"].includes(command)) payload.target = args[0];
+    if (command === "describe" || command === "inspect")
+      payload.component = flags.component ?? args[0];
+    else if (["goto", "replace"].includes(command)) payload.target = args[0];
     else if (command === "params") {
       try {
         payload.params = JSON.parse(args[0]);
@@ -223,6 +283,19 @@ async function main() {
         invalid("params must be an object of string or null values.");
     } else if (command === "eval") payload.code = args[0];
     else if (arity[command]) payload.ref = args[0];
+    if (command === "set-field") {
+      payload.field = args[1];
+      payload.value = args[2];
+    }
+    if (command === "search" || command === "table") payload.action = args[1];
+    if (command === "patch") payload.values = values;
+    if (command === "table" && args.length === 4) {
+      payload.column = args[2];
+      payload.text = args[3];
+      if (args[1] === "wait-for")
+        payload.timeout = Number(flags.timeout ?? 5000);
+    } else if (command === "table" && args[2] !== undefined)
+      payload.rowId = args[2];
     if (command === "fill") payload.value = args[1];
     if (command === "wait") payload.timeout = Number(flags.timeout ?? 5000);
     response = await call("command", {

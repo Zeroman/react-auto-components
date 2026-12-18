@@ -33,6 +33,7 @@ export function attachToolbar(driver: Driver, logs: () => unknown[]) {
         ready: "就绪",
         waiting: "请点击授权截图并选择当前标签页",
         choosing: "请在浏览器中选择当前标签页",
+        preparing: "正在等待截图首帧",
         active: "截图共享中",
         capturing: "正在截图",
         failed: "截图授权或采集失败，请重试",
@@ -55,6 +56,7 @@ export function attachToolbar(driver: Driver, logs: () => unknown[]) {
         ready: "Ready",
         waiting: "Authorize screenshots and select this tab",
         choosing: "Choose this tab in the browser",
+        preparing: "Waiting for first frame",
         active: "Screenshot sharing active",
         capturing: "Capturing screenshot",
         failed: "Screenshot authorization or capture failed",
@@ -91,6 +93,8 @@ export function attachToolbar(driver: Driver, logs: () => unknown[]) {
       border-radius:50%; pointer-events:none; z-index:1; background:rgb(0,160,0); }
     .bar[hidden], .panel[hidden], button[hidden] { display:none; }
     .capture-indicator[hidden] { display:none; }
+    @keyframes rac-warmup { from { background-color:#b88628 } to { background-color:#ffe19c } }
+    .capture-indicator[data-starting] { animation:rac-warmup 1s linear infinite alternate; }
     .panel-header { display:flex; justify-content:space-between; align-items:center; }
     pre { white-space:pre-wrap; overflow-wrap:anywhere; } img { display:block; max-width:100%; height:auto; }
   `;
@@ -429,9 +433,17 @@ export function attachToolbar(driver: Driver, logs: () => unknown[]) {
           "position:absolute;width:2px;height:2px;pointer-events:none";
         shadow.append(candidateVideo);
         candidateVideo.srcObject = candidate;
-        const playing = candidateVideo.play();
-        status.textContent = t.active;
-        await bounded(playing, sharingDeadline());
+        // Static tabs may stop producing frames while play() is pending.
+        // Repaint the indicator until the verified track starts playing.
+        status.textContent = t.preparing;
+        indicator.hidden = false;
+        indicator.dataset.starting = "";
+        try {
+          await bounded(candidateVideo.play(), sharingDeadline());
+        } finally {
+          delete indicator.dataset.starting;
+          indicator.hidden = true;
+        }
         if (disposed || current !== generation || track.readyState !== "live")
           throw screenshotError(
             "Screenshot sharing has stopped.",

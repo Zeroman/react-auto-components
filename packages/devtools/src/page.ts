@@ -5,11 +5,12 @@ const componentSelectors: Record<string, string> = {
   AutoForm: "form.auto-form",
   AutoTable: ".auto-table",
   AutoSearch: ".auto-search",
-  AutoDialog: ".auto-dialog",
+  AutoDialog: '.auto-dialog,[data-testid="rac-dialog"]',
   AutoTabs: ".auto-tabs",
   AutoMenu: ".auto-menu",
   AutoChat: ".auto-chat",
 };
+const componentRoots = Object.values(componentSelectors).join(",");
 const interactive =
   'button,input:not([type="hidden"]),textarea,select,a[href],[role="button"],[role="tab"],[role="combobox"],[contenteditable="true"],form';
 export function createPageDriver(allowEval = false) {
@@ -144,23 +145,284 @@ export function createPageDriver(allowEval = false) {
         : {}),
     };
   }
-  function inspect() {
-    refs = new Map();
+  // AutoSearch owns its inline form, but never owns controls of nested widgets.
+  function ownedControls(root: HTMLElement, selector: string) {
+    return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(
+      (el) => {
+        const owner = el.closest(componentRoots);
+        return (
+          visible(el) &&
+          (owner === root ||
+            (root.matches(".auto-search") &&
+              owner?.matches("form.auto-form") &&
+              owner.parentElement === root))
+        );
+      },
+    );
+  }
+  function singleControl(controls: HTMLElement[]) {
+    if (controls.length !== 1)
+      throw new RacError(
+        "RAC-PAGE-ACTION",
+        "Expected exactly one visible control in the selected component.",
+        "Inspect the component and use an individual control ref for missing or composite fields.",
+      );
+    return controls[0];
+  }
+  function tableDialog(el: HTMLElement) {
+    if (!el.matches('[data-testid="rac-dialog"]')) return;
+    const marker = el.querySelector<HTMLElement>(
+      ":scope > footer > [data-table-action]",
+    );
+    if (!marker) return;
+    return {
+      tableId: marker.dataset.tableId,
+      operation: marker.dataset.tableAction,
+      rowId: marker.dataset.tableRow,
+      available: marker.dataset.available === "true",
+    };
+  }
+
+  // A controlled component can reuse the same portal or table DOM node for
+  // a different record. Bind actions to the identity observed at inspection.
+  const tableIdentities = new WeakMap<HTMLElement, string>();
+  function tableIdentity(el: HTMLElement) {
+    return JSON.stringify([el.dataset.testid, tableDialog(el)]);
+  }
+  function tableError(problem: string): never {
+    throw new RacError(
+      "RAC-PAGE-ACTION",
+      problem,
+      "Inspect the intended table or dialog again, check its operation and row ID, and use an available action.",
+    );
+  }
+
+  function boundedTimeout(raw: unknown) {
+    const n = Number(raw ?? 5000);
+    return Number.isFinite(n) ? Math.min(Math.max(n, 1), 30000) : 5000;
+  }
+  async function tableAction(
+    root: HTMLElement,
+    payload: Record<string, unknown>,
+  ) {
+    const { action, rowId } = payload;
+    actionable(root);
+    if (tableIdentities.get(root) !== tableIdentity(root))
+      tableError("The table or dialog target has changed since inspection.");
+    const dialog = tableDialog(root);
+    if (dialog) {
+      if (action === "cancel") {
+        const cancel = singleControl(
+          ownedControls(
+            root,
+            ':scope > footer > button[data-testid="rac-cancel"]',
+          ),
+        );
+        actionable(cancel);
+        cancel.click();
+        return { executed: true, ...dialog };
+      }
+      if (
+        !dialog.available ||
+        (dialog.operation === "delete"
+          ? action !== "confirm-delete" ||
+            typeof rowId !== "string" ||
+            !rowId ||
+            rowId !== dialog.rowId
+          : action !== "save" ||
+            !["add", "edit"].includes(dialog.operation ?? ""))
+      )
+        tableError("The action or row ID does not match this table dialog.");
+      const button = singleControl(
+        ownedControls(root, ':scope > footer > button[data-testid="rac-ok"]'),
+      );
+      actionable(button);
+      // A detached dialog or timeout alone never proves a successful write.
+      const outcome = await new Promise<string>((resolve, reject) => {
+        const finish = (status: string) => {
+          clearTimeout(timer);
+          root.removeEventListener("rac:table-result", receive);
+          resolve(status);
+        };
+        const receive = (event: Event) => {
+          if (event.target === root)
+            finish((event as CustomEvent<string>).detail);
+        };
+        const timer = setTimeout(() => finish("unknown"), 5000);
+        root.addEventListener("rac:table-result", receive);
+        try {
+          button.click();
+        } catch (error) {
+          clearTimeout(timer);
+          root.removeEventListener("rac:table-result", receive);
+          reject(error);
+        }
+      });
+      if (outcome === "invalid" || outcome === "rejected") {
+        // React commits its inline errors after the submit handler settles.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const errors = Array.from(
+          root.querySelectorAll<HTMLElement>('[role="alert"]'),
+        )
+          .filter(
+            (node) =>
+              visible(node) &&
+              node.closest('[data-testid="rac-dialog"]') === root,
+          )
+          .map((node) => ({
+            field:
+              node.closest<HTMLElement>("[data-field]")?.dataset.field ?? null,
+            message: node.textContent?.trim().slice(0, 500),
+          }));
+        return { executed: true, ...dialog, outcome, errors };
+      }
+      return { executed: true, ...dialog, outcome };
+    }
+    if (!root.matches(".auto-table"))
+      tableError("Expected an AutoTable or single-record table dialog.");
+    if (action === "find" || action === "wait-for") {
+      const { column, text } = payload;
+      if (typeof column !== "string" || !column || typeof text !== "string")
+        tableError("Expected a visible column key and exact display text.");
+      const deadline = Date.now() + boundedTimeout(payload.timeout);
+      for (;;) {
+        if (
+          lookup(payload.ref) !== root ||
+          tableIdentities.get(root) !== tableIdentity(root)
+        )
+          tableError("The table changed while waiting.");
+        actionable(root);
+        if (root.dataset.loadState === "ready") {
+          if (
+            !ownedControls(root, "th[data-column-key]").some(
+              (th) => th.dataset.columnKey === column,
+            )
+          )
+            tableError("No visible column matches that key.");
+          const ids = ownedControls(root, "tr[data-row-id]")
+            .filter((row) =>
+              Array.from(
+                row.querySelectorAll<HTMLElement>(
+                  ":scope > td[data-column-key]",
+                ),
+              ).some(
+                (cell) =>
+                  cell.dataset.columnKey === column &&
+                  visible(cell) &&
+                  !cell.querySelector(".auto-skeleton") &&
+                  (cell.innerText ?? cell.textContent ?? "").trim() === text,
+              ),
+            )
+            .map((row) => row.dataset.rowId);
+          if (action === "find" || ids.length)
+            return {
+              count: ids.length,
+              rowIds: ids.slice(0, 300),
+              truncated: ids.length > 300,
+            };
+        } else if (action === "find" || root.dataset.loadState !== "loading")
+          tableError("The table is not ready.");
+        if (Date.now() >= deadline)
+          throw new RacError(
+            "RAC-DEVTOOLS-TIMEOUT",
+            "No matching rendered cell appeared before the timeout.",
+            "Check the current page, filters and display formatting before repeating the read.",
+          );
+        await new Promise((resolve) => setTimeout(resolve, 75));
+      }
+    }
+    const rows = ownedControls(root, "tr[data-row-id]");
+    const { loadState, pageIndex, pageSize, total } = root.dataset;
+    const state = {
+      loadState,
+      pageIndex: Number(pageIndex),
+      pageSize: Number(pageSize),
+      total: Number(total),
+    };
+    if (action === "rows")
+      return {
+        ...state,
+        rendered: rows.length,
+        rowIds: rows.slice(0, 300).map((row) => row.dataset.rowId),
+        truncated: rows.length > 300,
+      };
+    if (loadState !== "ready" && action !== "refresh")
+      tableError("The table is not ready.");
+    let button: HTMLElement;
+    if (action === "add" || action === "refresh") {
+      button = singleControl(
+        ownedControls(root, `button[data-testid="rac-${action}"]`),
+      );
+    } else {
+      if (
+        typeof rowId !== "string" ||
+        !rowId ||
+        !["get", "edit", "delete"].includes(String(action))
+      )
+        tableError("Expected a row action and an exact nonempty row ID.");
+      const matches = rows.filter((row) => row.dataset.rowId === rowId);
+      if (action === "get" && !matches.length)
+        return { ...state, rowId, found: false };
+      if (matches.length !== 1)
+        tableError("Expected exactly one rendered row matching that ID.");
+      const row = matches[0];
+      if (action === "get") {
+        const cells = Array.from(
+          row.querySelectorAll<HTMLElement>(":scope > td[data-column-key]"),
+        )
+          .filter(visible)
+          .map((cell) => ({
+            key: cell.dataset.columnKey,
+            text: (cell.innerText ?? cell.textContent ?? "")
+              .trim()
+              .slice(0, 1000),
+          }));
+        return { ...state, rowId, found: true, cells };
+      }
+      if (action !== "edit" && action !== "delete")
+        tableError("Unsupported table action.");
+      button = singleControl(
+        ownedControls(root, ".auto-row-actions > button").filter(
+          (b) =>
+            b.closest("tr") === row &&
+            b.dataset.testid === "rac-" + action + "-" + rowId,
+        ),
+      );
+    }
+    actionable(button);
+    button.click();
+    return { executed: true, action, rowId };
+  }
+
+  function inspect(mode: string, target?: unknown) {
+    const nextRefs = new Map<string, HTMLElement>();
     const matched = Object.entries(componentSelectors).flatMap(
       ([type, selector]) =>
         Array.from(document.querySelectorAll<HTMLElement>(selector))
           .filter(visible)
           .map((el) => {
             const ref = `${documentId}_e${++serial}`;
-            refs.set(ref, el);
+            nextRefs.set(ref, el);
+            if (type === "AutoTable" || type === "AutoDialog")
+              tableIdentities.set(el, tableIdentity(el));
+            const id = el.id || el.getAttribute("data-testid") || undefined;
             return {
               ref,
+              id,
               type,
               name:
                 el.getAttribute("aria-label") ??
                 el.getAttribute("data-testid") ??
                 type,
-              actions: ["dom"],
+              actions:
+                type === "AutoTable" ||
+                (type === "AutoDialog" && tableDialog(el))
+                  ? ["dom", "table"]
+                  : type === "AutoSearch"
+                    ? ["dom", "set-field", "patch", "search"]
+                    : type === "AutoForm"
+                      ? ["dom", "set-field", "patch"]
+                      : ["dom"],
               el,
             };
           }),
@@ -181,10 +443,114 @@ export function createPageDriver(allowEval = false) {
       }
       return best;
     };
+    const summary = ({
+      id,
+      ref,
+      type,
+      name,
+      el,
+    }: (typeof components)[number]) => ({
+      id,
+      ref,
+      type,
+      name,
+      ...(type === "AutoDialog" ? { table: tableDialog(el) } : {}),
+    });
+    if (mode === "components") {
+      refs = nextRefs;
+      return { components: components.map(summary) };
+    }
+    let scope: (typeof components)[number] | undefined;
+    if (mode === "describe" || target !== undefined) {
+      const matches = components.filter(
+        (c) =>
+          typeof target === "string" &&
+          target &&
+          (c.id === target || refs.get(target) === c.el),
+      );
+      if (matches.length !== 1)
+        throw new RacError(
+          "RAC-DEVTOOLS-INPUT",
+          "Expected one visible component matching the supplied id or ref.",
+          "Run rac components --page <pageId> and use a current unique component ref.",
+        );
+      scope = matches[0];
+    }
+    refs = nextRefs;
+    const root = scope?.el ?? document;
+    if (mode === "describe" && scope) {
+      const owned = (selector: string) =>
+        Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(
+          (el) => visible(el) && owner(el) === scope,
+        );
+      const fields = owned("[data-field]").map((el) => {
+        const input = el.querySelector<HTMLInputElement>(
+          "input:not([type=hidden])",
+        );
+        return {
+          key: el.dataset.field,
+          type: el.dataset.fieldType,
+          required:
+            el.dataset.fieldRequired === undefined
+              ? undefined
+              : el.dataset.fieldRequired === "true",
+          label: el
+            .querySelector(":scope > label")
+            ?.textContent?.trim()
+            .slice(0, 160),
+          min: input?.min || undefined,
+          max: input?.max || undefined,
+        };
+      });
+      const rows = owned("tr[data-row-id]");
+      return {
+        ...summary(scope),
+        actions: scope.actions,
+        fields,
+        children: components
+          .filter(
+            (c) => c.el.parentElement && owner(c.el.parentElement) === scope,
+          )
+          .map(summary),
+        ...(scope.type === "AutoTable"
+          ? {
+              rowKey: scope.el.dataset.rowKey,
+              loading:
+                owned(".auto-table-scroll")[0]?.getAttribute("aria-busy") ===
+                "true",
+              columns: owned("th[data-column-key]").map(
+                (el) => el.dataset.columnKey,
+              ),
+              renderedRows: rows.length,
+              controls: [
+                ...new Set(
+                  owned("button[data-testid]")
+                    .filter(
+                      (el) =>
+                        !el.matches(":disabled,[aria-disabled=true]") &&
+                        !el.closest("[inert]"),
+                    )
+                    .map((el) =>
+                      el.dataset.testid
+                        ?.match(
+                          /^rac-(delete-selected$|add$|refresh$|edit-|delete-)/,
+                        )?.[1]
+                        ?.replace(/-$/, ""),
+                    )
+                    .filter(Boolean),
+                ),
+              ],
+            }
+          : {}),
+      };
+    }
     const interactiveAll = Array.from(
-      document.querySelectorAll<HTMLElement>(interactive),
+      root.querySelectorAll<HTMLElement>(interactive),
     );
-    const visibleInteractive = interactiveAll.filter(visible);
+    if (scope?.el.matches(interactive)) interactiveAll.unshift(scope.el);
+    const visibleInteractive = interactiveAll.filter(
+      (el) => visible(el) && (!scope || owner(el) === scope),
+    );
     const elements = visibleInteractive.slice(0, 300).map((el) => {
       const ref = `${documentId}_e${++serial}`;
       refs.set(ref, el);
@@ -213,7 +579,11 @@ export function createPageDriver(allowEval = false) {
         role: role(el),
         name: label(el),
         tag: el.tagName.toLowerCase(),
-        field: el.getAttribute("name") ?? undefined,
+        field:
+          el.getAttribute("name") ??
+          el.closest<HTMLElement>("[data-field]")?.dataset.field ??
+          undefined,
+        rowId: el.closest<HTMLElement>("tr[data-row-id]")?.dataset.rowId,
         testid: el.getAttribute("data-testid") ?? undefined,
         disabled: el.matches(':disabled,[aria-disabled="true"]'),
         required: el.hasAttribute("required"),
@@ -234,18 +604,21 @@ export function createPageDriver(allowEval = false) {
     return {
       title: document.title,
       url: location.href,
-      alerts: Array.from(
-        document.querySelectorAll<HTMLElement>('[role="alert"]'),
-      )
+      alerts: Array.from(root.querySelectorAll<HTMLElement>('[role="alert"]'))
         .filter(visible)
         .map((el) => el.textContent?.trim().slice(0, 500)),
       elements,
-      components: components.map(({ el, ...component }) => ({
-        ...component,
-        fields: [...ownerRef]
-          .filter(([, ref]) => ref === component.ref)
-          .map(([elementRef]) => elementRef),
-      })),
+      components: (scope ? [scope] : components).map(
+        ({ el, ...component }) => ({
+          ...component,
+          ...(component.type === "AutoDialog"
+            ? { table: tableDialog(el) }
+            : {}),
+          fields: [...ownerRef]
+            .filter(([, ref]) => ref === component.ref)
+            .map(([elementRef]) => elementRef),
+        }),
+      ),
       navigation:
         nav.length === 1
           ? { available: true, state: nav[0].getState() }
@@ -259,7 +632,8 @@ export function createPageDriver(allowEval = false) {
     cmd: string,
     payload: Record<string, unknown> = {},
   ): Promise<unknown> {
-    if (cmd === "inspect") return inspect();
+    if (["inspect", "components", "describe"].includes(cmd))
+      return inspect(cmd, payload.component);
     if (cmd === "state") return navigation().getState();
     if (cmd === "goto" || cmd === "replace") {
       if (typeof payload.target !== "string")
@@ -295,7 +669,138 @@ export function createPageDriver(allowEval = false) {
       const value = await fn();
       return value === undefined ? null : value;
     }
-    const el = lookup(payload.ref);
+    let el = lookup(payload.ref);
+    if (cmd === "table") return tableAction(el, payload);
+    if (cmd === "patch") {
+      const values = payload.values;
+      const entries =
+        values && typeof values === "object" && !Array.isArray(values)
+          ? Object.entries(values)
+          : [];
+      if (
+        !entries.length ||
+        entries.length > 50 ||
+        entries.some(
+          ([key, v]) =>
+            !key ||
+            !(
+              typeof v === "string" ||
+              typeof v === "boolean" ||
+              (typeof v === "number" && Number.isFinite(v))
+            ),
+        )
+      )
+        throw new RacError(
+          "RAC-DEVTOOLS-INPUT",
+          "Expected 1 to 50 scalar field values.",
+          "Supply a JSON object of field keys and string, boolean or finite number DOM values.",
+        );
+      const applied: string[] = [];
+      for (const [field, value] of entries) {
+        try {
+          await execute("set-field", {
+            ref: payload.ref,
+            field,
+            value: String(value),
+          });
+          applied.push(field);
+          // Let React mount dependent controls before resolving the next key.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        } catch (error) {
+          if (!(error instanceof RacError)) throw error;
+          return {
+            executed: false,
+            outcome: "stopped",
+            applied,
+            field,
+            code: error.code,
+            problem: error.problem,
+            fix: error.fix,
+          };
+        }
+      }
+      return { executed: true, outcome: "completed", applied };
+    }
+    if (cmd === "set-field" || cmd === "search") {
+      actionable(el);
+      if (
+        !el.matches(".auto-search") &&
+        !(
+          cmd === "set-field" &&
+          el.matches("form.auto-form:not(.auto-search > .auto-form)")
+        )
+      )
+        throw new RacError(
+          "RAC-PAGE-ACTION",
+          "This command requires a matching component ref.",
+          "Use the latest AutoSearch ref or, for set-field, an AutoForm ref.",
+        );
+      if (cmd === "set-field") {
+        if (
+          typeof payload.field !== "string" ||
+          !payload.field ||
+          typeof payload.value !== "string"
+        )
+          throw new RacError(
+            "RAC-DEVTOOLS-INPUT",
+            "Missing field key or string value.",
+            "Pass a field key and its DOM value.",
+          );
+        const wrapper = singleControl(
+          ownedControls(el, "[data-field]").filter(
+            (c) => c.dataset.field === payload.field,
+          ),
+        );
+        const control = singleControl(
+          ownedControls(
+            el,
+            'input:not([type="hidden"]),textarea,select,[role="switch"],[contenteditable="true"]',
+          ).filter((c) => c.closest("[data-field]") === wrapper),
+        );
+        if (
+          wrapper.querySelector('[role="combobox"]:not(select)') ||
+          control.matches('input[type="password"],input[type="radio"]')
+        )
+          throw new RacError(
+            "RAC-PAGE-ACTION",
+            "This control requires an explicit element ref.",
+            "Inspect the component and operate the individual control.",
+          );
+        el = control;
+        cmd = "fill";
+      } else if (payload.action === "state") {
+        const keys = ownedControls(
+          el,
+          'input:not([type="hidden"]):not([type="password"]),select,textarea,[role="switch"],[role="combobox"]',
+        )
+          .map((c) => c.closest<HTMLElement>("[data-field]")?.dataset.field)
+          .filter(Boolean);
+        const detail: { state?: unknown; keys: typeof keys } = { keys };
+        el.dispatchEvent(new CustomEvent("rac:search-state", { detail }));
+        if (!detail.state)
+          throw new RacError(
+            "RAC-PAGE-ACTION",
+            "The search state provider is unavailable.",
+            "Use a matching development build of AutoSearch.",
+          );
+        return {
+          ...detail.state,
+          alerts: ownedControls(el, '[role="alert"]').map((a) =>
+            a.textContent?.trim().slice(0, 500),
+          ),
+        };
+      } else if (payload.action === "apply" || payload.action === "reset") {
+        const id =
+          payload.action === "apply" ? "rac-search" : "rac-search-reset";
+        el = singleControl(ownedControls(el, `button[data-testid="${id}"]`));
+        cmd = "click";
+      } else
+        throw new RacError(
+          "RAC-DEVTOOLS-INPUT",
+          "Invalid search action.",
+          "Choose state, apply or reset.",
+        );
+    }
     if (cmd === "dom")
       return {
         ...fieldState(el),
@@ -304,8 +809,7 @@ export function createPageDriver(allowEval = false) {
         tag: el.tagName.toLowerCase(),
       };
     if (cmd === "wait") {
-      const timeout = Number(payload.timeout ?? 5000);
-      const deadline = Date.now() + Math.min(Math.max(timeout, 1), 30000);
+      const deadline = Date.now() + boundedTimeout(payload.timeout);
       while (Date.now() < deadline) {
         if (el.isConnected && visible(el)) return { visible: true };
         await new Promise((r) => setTimeout(r, 50));

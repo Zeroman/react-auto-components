@@ -42,7 +42,7 @@ Sort tags appear only for multi-column sorting (two or more active sort fields) 
 
 ## JSON-driven table (zero function props)
 
-Use this as the integration template for a JSON-producing service such as `zm_api`: the host registers executable behavior once; the table description contains only JSON. The endpoint below is an example host API, not a built-in library endpoint.
+Use this as the integration template for a service that returns JSON: the host registers executable behavior once; the table description contains only JSON. The endpoint below is an example host API, not a built-in library endpoint.
 
 Save this description as `orders.table.json`:
 

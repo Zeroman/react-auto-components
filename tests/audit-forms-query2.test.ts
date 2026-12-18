@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import {
   buildQuery,
+  isQueryNode,
   matchesQuery,
   serializeRsql,
   type QueryNode,
@@ -105,4 +106,55 @@ test("malformed between shapes still raise RAC-QUERY-BETWEEN", () => {
       }),
     ).toThrowError(/RAC-QUERY-BETWEEN/);
   }
+});
+
+test("comparison and exclusion operators work locally and serialize to RSQL", () => {
+  for (const [match, value, suffix, expected] of [
+    ["ne", 2, "!=2", true],
+    ["gt", 3, "=gt=3", false],
+    ["ge", 3, "=ge=3", true],
+    ["lt", 3, "=lt=3", false],
+    ["le", 3, "=le=3", true],
+    ["notIn", [1, 2], "=out=(1,2)", true],
+    ["isNotNull", undefined, "!=null", true],
+  ] as const) {
+    const query = buildQuery({ amount: value }, [
+      { name: "amount", search: { match } },
+    ]);
+    expect(isQueryNode(query, ["amount"])).toBe(true);
+    expect(matchesQuery({ amount: 3 }, query)).toBe(expected);
+    expect(matchesQuery({ amount: null }, query)).toBe(false);
+    expect(serializeRsql(query)).toBe("amount" + suffix);
+  }
+  expect(
+    isQueryNode({
+      kind: "condition",
+      field: "amount",
+      operator: "notIn",
+      value: 1,
+    }),
+  ).toBe(false);
+});
+
+test("cross-field OR stays grouped under AND with exclusions and bounds", () => {
+  const filter = buildQuery(
+    { text: "abc", status: ["draft", "closed"], budget: 10 },
+    [
+      {
+        name: "text",
+        search: { match: "contains", searchFields: ["name", "owner"] },
+      },
+      { name: "status", search: { match: "notIn" } },
+      { name: "budget", search: { match: "ge" } },
+    ],
+  );
+  expect(serializeRsql(filter)).toBe(
+    '((name=like="abc",owner=like="abc");status=out=("draft","closed");budget=ge=10)',
+  );
+  expect(
+    matchesQuery({ owner: "abc", status: "open", budget: 10 }, filter),
+  ).toBe(true);
+  expect(
+    matchesQuery({ name: "abc", status: "closed", budget: 20 }, filter),
+  ).toBe(false);
 });

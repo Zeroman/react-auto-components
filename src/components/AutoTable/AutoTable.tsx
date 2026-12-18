@@ -639,6 +639,13 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       className="auto-root auto-table"
       data-height={height === "auto" ? "auto" : "fixed"}
       data-virtual={effectiveVirtual}
+      data-page-index={query.pageIndex}
+      data-page-size={query.pageSize}
+      data-total={total}
+      data-load-state={
+        source.loading ? "loading" : source.error ? "error" : "ready"
+      }
+      data-row-key={typeof rowKey === "function" ? undefined : String(rowKey)}
       data-size={size}
       data-density={density}
       aria-label={typeof title === "string" ? title : id}
@@ -759,7 +766,10 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                         ? {
                             ...settings,
                             sort: replaceActive(settings.sort, query.sort),
-                            filter: replaceActive(settings.filter, query.filter),
+                            filter: replaceActive(
+                              settings.filter,
+                              query.filter,
+                            ),
                           }
                         : settings;
                     setDraft(structuredClone(seeded));
@@ -1109,6 +1119,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       )}
       <TableDialogs
         id={id}
+        getId={getId}
         columns={columns}
         formFields={props.formFields}
         tipComponent={tipComponent}

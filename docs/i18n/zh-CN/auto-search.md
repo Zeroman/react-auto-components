@@ -53,8 +53,11 @@ import "@zeroman.yang/react-auto-components/style.css";
 | 省略         | `daterange` / `datetimerange` 为 `"between"`；其他字段为 `"eq"`，数组为 `"in"`。                                                          |
 | `"contains"` | 子串。`ignoreCase: true` 忽略大小写。                                                                                                     |
 | `"between"`  | `[from, to]`。缺少一端（`null`、`undefined` 或 `""`）表示单边范围；两端都为空时省略条件。标量会警告 `RAC-FIELD-BETWEEN`，并且匹配不到行。 |
+| `ne`, `gt`, `ge`, `lt`, `le` | 不等、大于、大于等于、小于、小于等于。排除空值。 |
+| `notIn` | 排除列表中的值和空值。 |
+| `isNotNull` | 匹配非 null 且非 undefined 的值，忽略输入。 |
 | `"isNull"`   | 匹配 null 或 undefined。输入的值被忽略。                                                                                                  |
-| 空值         | `undefined`、`null`、`""` 和空数组会被省略，`"isNull"` 除外。                                                                             |
+| 空值         | `undefined`、`null`、`""` 和空数组会被省略，`"isNull"` 和 `"isNotNull"` 除外。                                                                             |
 
 `includeNull: true` 会再 OR 一个 `isNull`。`searchFields` 把同一次比较 OR 到这些行字段上，而不是只用 `name`。这些选项位于 `field.search = { match, ignoreCase, includeNull, searchFields, more }`；旧的顶层写法已在 0.2.0 移除。
 

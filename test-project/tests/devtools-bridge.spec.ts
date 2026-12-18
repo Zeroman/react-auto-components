@@ -261,6 +261,217 @@ test.describe("RAC live demo", () => {
     expect(click.status, String(JSON.stringify(click.json))).toBe(200);
   }
 
+  test("discover, describe and inspect a live form with fresh refs", async ({
+    page,
+    request,
+  }) => {
+    const pageId = await gotoDemo(page, request, "form:rac");
+    await expect(formJson(page)).toContainText("Atlas");
+    const list = await command(request, pageId, "components");
+    const form = (list.json.data as { components: Json[] }).components.find(
+      (c) => c.type === "AutoForm",
+    );
+    expect(form).toBeDefined();
+    const description = await command(request, pageId, "describe", {
+      component: form!.ref,
+    });
+    const schema = description.json.data as Json;
+    expect(schema.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "budget", type: "integer" }),
+      ]),
+    );
+    expect(JSON.stringify(schema)).not.toContain("Atlas");
+    const result = await command(request, pageId, "inspect", {
+      component: schema.ref,
+    });
+    expect(result.json.elements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "name", value: "Atlas" }),
+      ]),
+    );
+  });
+
+  test("table commands add, read, edit and explicitly confirm a single deletion", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90000);
+    await page.goto("/");
+    const pageId = await bridgePageId(page);
+    const table = page.getByTestId("rac-table-projects-local");
+    const dialog = page.getByTestId("rac-dialog");
+    await expect(table).toBeVisible();
+    const run = async (cmd: string, payload: Json = {}) => {
+      const response = await command(request, pageId, cmd, payload);
+      expect(response.status, JSON.stringify(response.json)).toBe(200);
+      return response.json.data as Json;
+    };
+    const component = async (type: string) => {
+      const list = (await run("components")).components as Json[];
+      const targets = list.filter(
+        (c) =>
+          c.type === type &&
+          (type !== "AutoTable" || c.id === "rac-table-projects-local"),
+      );
+      expect(targets).toHaveLength(1);
+      return targets[0];
+    };
+    const act = (ref: unknown, action: string, rowId?: string) =>
+      run("table", { ref, action, rowId });
+    const open = async (operation: string, rowId?: string) => {
+      const { ref } = await component("AutoTable");
+      expect(await act(ref, operation, rowId)).toMatchObject({
+        executed: true,
+      });
+      await expect(dialog).toBeVisible();
+      const modal = await component("AutoDialog");
+      expect(modal.table).toMatchObject({
+        tableId: "projects-local",
+        operation,
+        ...(rowId ? { rowId } : {}),
+      });
+      return run("describe", { component: modal.ref });
+    };
+    const save = async (modal: Json, name: string) => {
+      const form = (modal.children as Json[]).find(
+        (c) => c.type === "AutoForm",
+      )!;
+      expect(
+        await run("patch", { ref: form.ref, values: { name, budget: 5000 } }),
+      ).toMatchObject({ outcome: "completed", applied: ["name", "budget"] });
+      expect(await act(modal.ref, "save")).toMatchObject({
+        outcome: "resolved",
+      });
+      await expect(dialog).toBeHidden();
+    };
+    const add = await open("add");
+    expect(await act(add.ref, "save")).toMatchObject({
+      outcome: "invalid",
+      errors: expect.arrayContaining([
+        expect.objectContaining({ field: "name", message: expect.any(String) }),
+      ]),
+    });
+    await expect(dialog).toBeVisible();
+    await save(add, "Agent CRUD test");
+    const { ref } = await component("AutoTable");
+    const rows = await act(ref, "rows");
+    expect(rows).toMatchObject({ loadState: "ready", pageIndex: 0, total: 49 });
+    const matches = await run("table", {
+      ref,
+      action: "wait-for",
+      column: "name",
+      text: "Agent CRUD test",
+    });
+    expect(matches.count).toBe(1);
+    const id = (matches.rowIds as string[])[0];
+    expect(rows.rowIds).toContain(id);
+    expect(
+      await run("table", {
+        ref,
+        action: "find",
+        column: "budget",
+        text: "¥ 5,000",
+      }),
+    ).toMatchObject({ rowIds: expect.arrayContaining([id]) });
+    expect((await act(ref, "get", id)).cells).toContainEqual({
+      key: "name",
+      text: "Agent CRUD test",
+    });
+    await save(await open("edit", id), "Edited by key");
+    expect(
+      (await act((await component("AutoTable")).ref, "get", id)).cells,
+    ).toContainEqual({ key: "name", text: "Edited by key" });
+    const deletion = await open("delete", id);
+    for (const action of ["save", "confirm-delete"]) {
+      const refused = await command(request, pageId, "table", {
+        ref: deletion.ref,
+        action,
+        rowId: "different",
+      });
+      expect(refused.json.code).toBe("RAC-PAGE-ACTION");
+      await expect(dialog).toBeVisible();
+    }
+    expect(await act(deletion.ref, "confirm-delete", id)).toMatchObject({
+      outcome: "resolved",
+      rowId: id,
+    });
+    await expect(dialog).toBeHidden();
+    expect(
+      await act((await component("AutoTable")).ref, "get", id),
+    ).toMatchObject({ found: false, total: 48 });
+  });
+
+  test("field keys update the controlled form and reveal dependent fields", async ({
+    page,
+    request,
+  }) => {
+    const pageId = await gotoDemo(page, request, "form:rac");
+    await expect(formJson(page)).toContainText("Atlas");
+    const result = await command(request, pageId, "components");
+    const ref = (result.json.data as { components: Json[] }).components.find(
+      (c) => c.type === "AutoForm",
+    )!.ref;
+    for (const [field, value] of [
+      ["budget", "950"],
+      ["enabled", "true"],
+      ["code", "KEY-1"],
+    ]) {
+      if (field === "code")
+        await expect(page.getByTestId("rac-field-code")).toBeVisible();
+      const changed = await command(request, pageId, "set-field", {
+        ref,
+        field,
+        value,
+      });
+      expect(changed.json.data).toMatchObject({ executed: true });
+    }
+    await expect(formJson(page)).toContainText('"budget": 950');
+    await expect(formJson(page)).toContainText('"code": "KEY-1"');
+  });
+
+  test("semantic manual search exposes a draft, applies it and resets", async ({
+    page,
+    request,
+  }) => {
+    const pageId = await gotoDemo(page, request, "search:rac");
+    await expect(searchCount(page)).toHaveText("6 projects");
+    await page
+      .getByRole("combobox", { name: /search mode/i })
+      .selectOption("manual");
+    const result = await command(request, pageId, "components");
+    const ref = (result.json.data as { components: Json[] }).components.find(
+      (c) => c.type === "AutoSearch",
+    )!.ref;
+    const search = async (action: string) =>
+      (await command(request, pageId, "search", { ref, action })).json.data;
+    const changed = await command(request, pageId, "set-field", {
+      ref,
+      field: "name",
+      value: "Atlas",
+    });
+    expect(changed.json.data).toMatchObject({ executed: true });
+    await expect(searchDraft(page)).toContainText("Atlas");
+    expect(await search("state")).toMatchObject({
+      mode: "manual",
+      phase: "draft",
+      partial: false,
+      draft: {
+        children: [{ field: "name", operator: "contains", value: "Atlas" }],
+      },
+    });
+    await expect(searchCount(page)).toHaveText("6 projects");
+    expect(await search("apply")).toMatchObject({ executed: true });
+    await expect(searchCount(page)).toHaveText("2 projects");
+    expect(await search("state")).toMatchObject({
+      phase: "resolved",
+      alerts: [],
+    });
+    expect(await search("reset")).toMatchObject({ executed: true });
+    await expect(searchCount(page)).toHaveText("6 projects");
+    expect(await search("state")).toMatchObject({ draft: { children: [] } });
+  });
+
   test("goto form:rac lands on the RAC live demo route", async ({
     page,
     request,

@@ -1,3 +1,4 @@
+import { isProductionBuild } from "../../core/env";
 import type { TipComponent } from "../../core/tip";
 import { useAutoText } from "../../core/i18n";
 import { AutoDialog } from "../AutoDialog";
@@ -9,6 +10,7 @@ import type { Field } from "../../core/types";
 
 export interface TableDialogsProps<T extends object> {
   id: string;
+  getId: (row: T) => string;
   columns: readonly AutoColumn<T>[];
   formFields?: readonly Field<T>[];
   tipComponent?: TipComponent;
@@ -37,6 +39,7 @@ export interface TableDialogsProps<T extends object> {
 
 export function TableDialogs<T extends object>({
   id,
+  getId,
   columns,
   formFields,
   tipComponent,
@@ -98,6 +101,18 @@ export function TableDialogs<T extends object>({
       <AutoDialog<T>
         tipComponent={tipComponent}
         open={!!edit}
+        extraActions={
+          !isProductionBuild &&
+          edit && (
+            <span
+              hidden
+              data-table-id={id}
+              data-table-action={edit.kind}
+              data-table-row={edit.row ? getId(edit.row) : undefined}
+              data-available={!!(edit.kind === "add" ? onAdd : onEdit)}
+            />
+          )
+        }
         onOpenChange={(open) => {
           if (!open) setEdit(null);
         }}
@@ -117,6 +132,18 @@ export function TableDialogs<T extends object>({
       />
       <AutoDialog
         open={!!deleting}
+        extraActions={
+          !isProductionBuild &&
+          deleting?.length === 1 && (
+            <span
+              hidden
+              data-table-id={id}
+              data-table-action="delete"
+              data-table-row={getId(deleting[0])}
+              data-available={!!onDelete}
+            />
+          )
+        }
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}

@@ -19,6 +19,12 @@ export interface DevtoolsOptions {
 }
 const commands = new Set([
   "inspect",
+  "components",
+  "describe",
+  "set-field",
+  "patch",
+  "search",
+  "table",
   "state",
   "goto",
   "replace",
@@ -580,7 +586,8 @@ export function reactAutoComponentsDevtools(
               page.pageId,
               cmd,
               payload,
-              cmd === "wait"
+              cmd === "wait" ||
+                (cmd === "table" && payload.action === "wait-for")
                 ? Number(payload.timeout ?? 5000) + 1000
                 : undefined,
             );

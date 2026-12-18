@@ -188,11 +188,24 @@ test("help --json documents commands, flags and workflow", async () => {
   expect(help.protocolVersion).toBe(1);
   expect(help.commands).toMatchObject({
     inspect: expect.any(String),
+    table: expect.any(String),
     fill: expect.any(String),
     shot: expect.any(String),
   });
   expect(help.workflow).toEqual(expect.any(Array));
   expect(String(help.enable)).toContain("RAC_AGENT=1");
+});
+
+test("table confirmation requires an explicit row ID and target page", async () => {
+  for (const args of [
+    ["table", "ref", "confirm-delete", "--page", "page"],
+    ["table", "ref", "confirm-delete", "id"],
+    ["table", "ref", "save", "unexpected", "--page", "page"],
+  ]) {
+    const result = await rac(args);
+    expect(result.status).toBe(1);
+    expect(json(result.stdout).code).toBe("RAC-DEVTOOLS-INPUT");
+  }
 });
 
 test("unknown commands and wrong arity fail with RAC-DEVTOOLS-INPUT before any discovery", async () => {

@@ -99,6 +99,7 @@ export function TableRow<T extends object>({
         return (
           <td
             key={c.key}
+            data-column-key={c.key}
             rowSpan={span}
             style={cellStyle(c)}
             tabIndex={0}
