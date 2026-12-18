@@ -177,7 +177,7 @@
 .auto-actions > label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .auto-actions select {
   padding: 4px 10px;
