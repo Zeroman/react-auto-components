@@ -259,21 +259,26 @@ export function createPageDriver(allowEval = false) {
         }
       });
       if (outcome === "invalid" || outcome === "rejected") {
-        // React commits its inline errors after the submit handler settles.
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        const errors = Array.from(
-          root.querySelectorAll<HTMLElement>('[role="alert"]'),
-        )
-          .filter(
-            (node) =>
-              visible(node) &&
-              node.closest('[data-testid="rac-dialog"]') === root,
-          )
-          .map((node) => ({
-            field:
-              node.closest<HTMLElement>("[data-field]")?.dataset.field ?? null,
-            message: node.textContent?.trim().slice(0, 500),
-          }));
+        // React commits its inline errors after the submit handler settles;
+        // WebKit may flush scheduled renders after the first macrotask.
+        const readErrors = () =>
+          Array.from(root.querySelectorAll<HTMLElement>('[role="alert"]'))
+            .filter(
+              (node) =>
+                visible(node) &&
+                node.closest('[data-testid="rac-dialog"]') === root,
+            )
+            .map((node) => ({
+              field:
+                node.closest<HTMLElement>("[data-field]")?.dataset.field ?? null,
+              message: node.textContent?.trim().slice(0, 500),
+            }));
+        let errors: ReturnType<typeof readErrors> = [];
+        for (let i = 0; i < 6; i++) {
+          await new Promise((resolve) => setTimeout(resolve, i === 0 ? 0 : 16));
+          errors = readErrors();
+          if (errors.length) break;
+        }
         return { executed: true, ...dialog, outcome, errors };
       }
       return { executed: true, ...dialog, outcome };
