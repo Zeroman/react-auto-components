@@ -106,7 +106,14 @@ jobs:
           for name in \
             @zeroman.yang/react-auto-components \
             @zeroman.yang/react-auto-components-devtools; do
-            published="$(npm view "$name@$version" version --registry=https://registry.npmjs.org || true)"
+            published=""
+            for attempt in $(seq 1 18); do
+              published="$(npm view "$name@$version" version --registry=https://registry.npmjs.org || true)"
+              if [ "$published" = "$version" ]; then
+                break
+              fi
+              sleep 10
+            done
             if [ "$published" != "$version" ]; then
               echo "$name@$version is missing from npm (got: ${published:-nothing})"
               exit 1
