@@ -6,6 +6,7 @@ import { TabsOverflowDemo } from "./TabsOverflowDemo";
 import { TabsStateDemo } from "./TabsStateDemo";
 import { TabsFocusDemo } from "./TabsFocusDemo";
 import { TabsEqualDemo } from "./TabsEqualDemo";
+import { TabsFixedDemo } from "./TabsFixedDemo";
 
 export function TabsDemo({ example }: { example: string }) {
   const tr = useDemoText();
@@ -195,6 +196,13 @@ export function TabsDemo({ example }: { example: string }) {
             label: tr("Overflow scrolling"),
             content: (
               <TabsOverflowDemo mode={mode} size={size} density={density} />
+            ),
+          },
+          {
+            id: "fixed",
+            label: tr("Fixed tabs"),
+            content: (
+              <TabsFixedDemo mode={mode} size={size} density={density} />
             ),
           },
           {

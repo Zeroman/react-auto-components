@@ -68,6 +68,7 @@ import "@zeroman.yang/react-auto-components/style.css";
 | `size`, `density` | Override the provider. Tabs read `config.tabs`, then `config.density` / `config.size`. |
 | `disabled` | The tab stays visible and cannot be selected. The default selection skips disabled tabs. |
 | `closable` | With `onClose`, the tab shows a close button. Delete on the focused tab requests the same close. |
+| `fixed` | In horizontal scroll layout, keeps the tab in a stable group on the left while the remaining tabs scroll independently. Fixed does not change `closable`; vertical and equal layouts ignore it. |
 | `onClose(path, item)` | Asks the owner to remove the tab. **Not caught.** Nested groups pass the full path. The owner updates `items`. |
 | `lazy` | Default `false`. `true` mounts a panel on its first visit. |
 | `actions` | Primary or custom actions placed on the right side of the tab bar. |
@@ -79,7 +80,7 @@ A nested `children` list replaces `content` for that tab. `defaultActive` is the
 
 Panel components can call `useAutoTabActive()` to detect whether the enclosing tab is currently active and visible.
 
-When horizontal tabs overflow the container width, smooth scroll buttons appear at both ends. Buttons disable automatically at the boundaries, scrollbars are hidden, and switching the active tab automatically scrolls it into view. Only the list itself scrolls: on mount and whenever the list is resized the active tab is positioned instantly, without animating or scrolling the surrounding page. `tabLayout="equal"` replaces this behavior: every tab takes an equal share of the row, long labels truncate, and the scroll buttons never appear.
+When horizontal tabs overflow the container width, smooth scroll buttons appear at both ends. Buttons disable automatically at the boundaries, scrollbars are hidden, and switching the active tab automatically scrolls it into view. Only the non-fixed list itself scrolls: on mount and whenever the list is resized the active tab is positioned instantly, without animating or scrolling the surrounding page. `tabLayout="equal"` replaces this behavior: every tab takes an equal share of the row, long labels truncate, and the scroll buttons never appear.
 
 When `route` is provided, `AutoNavigation` drives the selected tab. Omit `value` when using `route`; if both are supplied, `route` takes precedence and `RAC-TABS-ROUTE-VALUE` is warned in development.
 
@@ -135,7 +136,7 @@ export function Orders() {
 }
 ```
 
-A pinned tab has no close button. Closing the active tab selects the next enabled neighbor. `beforeClose` returning `false`, or throwing, cancels the close. A throw from the close button is shown with `config.notify`. Tabs, the selection, `params`, and `state` are restored from `sessionStorage` after mount. Wait for `ready` before calling `open`. `storage: false` keeps the workspace in memory. `"local"` or a storage adapter chooses another store. The key is `${namespace}:tabs:${workspaceId}`.
+A pinned tab has no close button and stays fixed on the left while ordinary workspace tabs scroll. Closing the active tab selects the next enabled neighbor. `beforeClose` returning `false`, or throwing, cancels the close. A throw from the close button is shown with `config.notify`. Tabs, the selection, `params`, and `state` are restored from `sessionStorage` after mount. Wait for `ready` before calling `open`. `storage: false` keeps the workspace in memory. `"local"` or a storage adapter chooses another store. The key is `${namespace}:tabs:${workspaceId}`.
 
 `tabsProps` sets `lazy` and `keepMounted`, so a panel mounts on its first visit and then stays mounted. The component does not remove a tab by itself. `onClose` asks the workspace to remove it.
 

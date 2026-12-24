@@ -345,6 +345,19 @@
   flex: 1 1 12rem;
   position: relative;
 }
+.auto-tabs-list-frame {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+.auto-tabs-fixed {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding-right: 4px;
+  border-right: 1px solid var(--auto-border);
+}
 .auto-tab-list {
   display: flex;
   gap: 4px;
@@ -500,6 +513,7 @@
   justify-content: flex-start;
   align-self: flex-start;
 }
+.auto-tabs-vertical > .auto-tabs-heading .auto-tabs-list-frame,
 .auto-tabs-vertical > .auto-tabs-heading .auto-tab-list {
   flex-direction: column;
   width: 100%;

@@ -61,6 +61,39 @@ test("equal layout splits the row evenly, truncates and keeps switching", async 
   await expect(tabsRoot).toHaveAttribute("data-tab-layout", "scroll");
 });
 
+test("fixed tabs remain directly reachable while ordinary tasks scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openComponent(page, "AutoTabs", "Fixed tabs");
+  const demo = page.locator(".fixed-tabs-demo");
+  const fixed = demo.locator(".auto-tabs-fixed");
+  const list = demo.locator(".auto-tab-list");
+  const home = fixed.getByRole("tab", { name: "Home", exact: true });
+  const inbox = fixed.getByRole("tab", { name: "Inbox 3", exact: true });
+
+  await expect(home).toBeVisible();
+  await expect(inbox).toBeVisible();
+  await expect(fixed.locator("[role='tab']")).toHaveCount(2);
+  await expect(list.locator("[role='tab']")).toHaveCount(18);
+  expect(
+    await list.evaluate((element) => element.scrollWidth > element.clientWidth),
+  ).toBe(true);
+
+  const homeBefore = await home.boundingBox();
+  const inboxBefore = await inbox.boundingBox();
+  await list.getByRole("tab", { name: "Task 18", exact: true }).click();
+  await expect
+    .poll(() => list.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
+  expect((await home.boundingBox())!.x).toBe(homeBefore!.x);
+  expect((await inbox.boundingBox())!.x).toBe(inboxBefore!.x);
+
+  await home.click();
+  await expect(home).toHaveAttribute("aria-selected", "true");
+  await expect(demo.getByText("Home stays directly reachable.")).toBeVisible();
+});
+
 test("overflowing tabs scroll the initial active tab completely into view", async ({
   page,
 }) => {

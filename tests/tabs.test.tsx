@@ -176,6 +176,76 @@ test("tab overflow shows scroll buttons and handles boundary scrolling and keeps
   });
 });
 
+test("fixed tabs stay in order outside the scrolling group without changing close or keyboard behavior", async () => {
+  const u = userEvent.setup();
+  const onClose = vi.fn();
+  const { scrollBy } = stubScrolling();
+  const { container, rerender } = render(
+    <AutoTabs
+      onClose={onClose}
+      items={[
+        { id: "task-0", label: "Task 0", closable: true },
+        { id: "home", label: "Home", fixed: true, closable: true },
+        { id: "task-1", label: "Task 1", closable: true },
+        { id: "settings", label: "Settings", fixed: true },
+      ]}
+    />,
+  );
+
+  const fixed = container.querySelector(".auto-tabs-fixed") as HTMLElement;
+  const list = container.querySelector(".auto-tab-list") as HTMLElement;
+  expect(
+    [...fixed.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
+  ).toEqual(["Home", "Settings"]);
+  expect(
+    [...list.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
+  ).toEqual(["Task 0", "Task 1"]);
+  expect(fixed.querySelector('[role="tab"]')).toHaveTextContent("Home");
+  expect(
+    screen.getByRole("button", { name: "Close Home" }),
+  ).toBeInTheDocument();
+
+  scrollBy.mockClear();
+  await u.click(screen.getByRole("tab", { name: "Home" }));
+  expect(scrollBy).not.toHaveBeenCalled();
+  screen.getByRole("tab", { name: "Home" }).focus();
+  await u.keyboard("{ArrowRight}");
+  await waitFor(() =>
+    expect(screen.getByRole("tab", { name: "Settings" })).toHaveFocus(),
+  );
+  await u.keyboard("{ArrowRight}");
+  await waitFor(() =>
+    expect(screen.getByRole("tab", { name: "Task 0" })).toHaveFocus(),
+  );
+
+  rerender(
+    <AutoTabs
+      onClose={onClose}
+      items={[
+        { id: "task-0", label: "Task 0", closable: true },
+        { id: "home", label: "Home", fixed: true, closable: true },
+        ...Array.from({ length: 10 }, (_, i) => ({
+          id: `task-${i + 1}`,
+          label: `Task ${i + 1}`,
+          closable: true,
+        })),
+        { id: "settings", label: "Settings", fixed: true },
+      ]}
+    />,
+  );
+  expect(
+    [...fixed.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
+  ).toEqual(["Home", "Settings"]);
+  expect(fixed.querySelectorAll('[role="tab"]')).toHaveLength(2);
+  expect(list.querySelectorAll('[role="tab"]')).toHaveLength(11);
+
+  await u.click(screen.getByRole("button", { name: "Close Home" }));
+  expect(onClose).toHaveBeenCalledWith(
+    ["home"],
+    expect.objectContaining({ id: "home", fixed: true }),
+  );
+});
+
 test("vertical mode does not show overflow scroll buttons", async () => {
   const items = Array.from({ length: 10 }, (_, i) => ({
     id: `tab-${i}`,

@@ -54,6 +54,8 @@ export interface AutoTab extends Access, TipConfig {
   defaultActive?: string;
   /** Shows a close button when the group also supplies `onClose`. */
   closable?: boolean;
+  /** Keeps this tab left of the independently scrolling tabs in horizontal scroll layout. */
+  fixed?: boolean;
 }
 /** Right-click action shown in a tab's context menu. Mirrors table `RowAction` items. */
 export interface TabAction {
@@ -262,6 +264,8 @@ export function AutoTabs({
   // Equal layout never overflows: tabs shrink to split the row, so the
   // scroll affordances and overflow detection stay off entirely.
   const scrollable = mode === "horizontal" && tabLayout !== "equal";
+  const fixedVisible = scrollable ? visible.filter((i) => i.fixed) : [];
+  const scrollVisible = scrollable ? visible.filter((i) => !i.fixed) : visible;
 
   const checkScroll = useCallback(() => {
     const nav = navRef.current;
@@ -272,7 +276,7 @@ export function AutoTabs({
       setCanScrollRight(false);
       return;
     }
-    const hasOverflow = list.scrollWidth > nav.clientWidth + 1;
+    const hasOverflow = list.scrollWidth > list.clientWidth + 1;
     setOverflowed(hasOverflow);
     if (hasOverflow) {
       setCanScrollLeft(list.scrollLeft > 1);
@@ -360,6 +364,56 @@ export function AutoTabs({
     });
   }
 
+  function renderTab(i: AutoTab) {
+    return (
+      <ActionContextMenu
+        key={i.id}
+        actions={tabActions}
+        item={i}
+        onSelect={(action, tab) => action.onClick?.(tab)}
+      >
+        <div className="auto-tab-entry" data-fixed={i.fixed || undefined}>
+          <AutoTip content={i.tip} tipComponent={i.tipComponent ?? tipComponent}>
+            <Tabs.Trigger
+              value={i.id}
+              disabled={i.disabled}
+              title={tabLayout === "equal" ? i.label : undefined}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Delete" &&
+                  i.closable &&
+                  onClose &&
+                  !i.disabled
+                ) {
+                  event.preventDefault();
+                  onClose([i.id], i);
+                }
+              }}
+            >
+              {i.icon}
+              {i.label}
+              {i.badge != null && (
+                <span className="auto-tab-badge">{i.badge}</span>
+              )}
+              {i.loading ? " …" : ""}
+            </Tabs.Trigger>
+          </AutoTip>
+          {i.closable && onClose && (
+            <button
+              type="button"
+              className="auto-tab-close"
+              aria-label={tr("Close {0}", [i.label])}
+              disabled={i.disabled}
+              onClick={() => onClose([i.id], i)}
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </ActionContextMenu>
+    );
+  }
+
   if (tabs.loading)
     return (
       <p className="auto-notice" role="status">
@@ -418,62 +472,17 @@ export function AutoTabs({
               </span>
             </button>
           )}
-          <Tabs.List
-            ref={listRef}
-            aria-label={tr("Tabs")}
-            className="auto-tab-list"
-            onScroll={checkScroll}
-          >
-            {visible.map((i) => (
-              <ActionContextMenu
-                key={i.id}
-                actions={tabActions}
-                item={i}
-                onSelect={(action, tab) => action.onClick?.(tab)}
-              >
-                <div className="auto-tab-entry">
-                  <AutoTip
-                    content={i.tip}
-                    tipComponent={i.tipComponent ?? tipComponent}
-                  >
-                    <Tabs.Trigger
-                      value={i.id}
-                      disabled={i.disabled}
-                      title={tabLayout === "equal" ? i.label : undefined}
-                      onKeyDown={(event) => {
-                        if (
-                          event.key === "Delete" &&
-                          i.closable &&
-                          onClose &&
-                          !i.disabled
-                        ) {
-                          event.preventDefault();
-                          onClose([i.id], i);
-                        }
-                      }}
-                    >
-                      {i.icon}
-                      {i.label}
-                      {i.badge != null && (
-                        <span className="auto-tab-badge">{i.badge}</span>
-                      )}
-                      {i.loading ? " …" : ""}
-                    </Tabs.Trigger>
-                  </AutoTip>
-                  {i.closable && onClose && (
-                    <button
-                      type="button"
-                      className="auto-tab-close"
-                      aria-label={tr("Close {0}", [i.label])}
-                      disabled={i.disabled}
-                      onClick={() => onClose([i.id], i)}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              </ActionContextMenu>
-            ))}
+          <Tabs.List aria-label={tr("Tabs")} className="auto-tabs-list-frame">
+            {fixedVisible.length > 0 && (
+              <div className="auto-tabs-fixed">{fixedVisible.map(renderTab)}</div>
+            )}
+            <div
+              ref={listRef}
+              className="auto-tab-list"
+              onScroll={checkScroll}
+            >
+              {scrollVisible.map(renderTab)}
+            </div>
           </Tabs.List>
           {overflowed && (
             <button

@@ -111,6 +111,11 @@ export const demoExamples: Record<string, readonly DemoExample[]> = {
       tip: "When tabs exceed the row width, edge scroll buttons appear and the active tab scrolls into view.",
     },
     {
+      id: "fixed",
+      label: "Fixed tabs",
+      tip: "Primary entries stay visible on the left while ordinary task tabs scroll independently.",
+    },
+    {
       id: "equal",
       label: "Equal width",
     },

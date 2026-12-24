@@ -68,6 +68,7 @@ import "@zeroman.yang/react-auto-components/style.css";
 | `size`、`density` | 覆盖 provider。标签先读 `config.tabs`，再读全局的 size 和 density。 |
 | `disabled` | 标签仍可见，但不能选。默认选中会跳过禁用标签。 |
 | `closable` | 分组提供了 `onClose` 时显示关闭按钮。焦点在该标签上时，Delete 也会请求关闭。 |
+| `fixed` | 水平滚动布局下，标签保持在左侧固定组，其余标签独立滚动。固定不影响 `closable`；垂直和等分布局忽略此属性。 |
 | `onClose(path, item)` | 请调用方移除这个标签。**不捕获。** 嵌套组上报完整路径。调用方自己更新 `items`。 |
 | `lazy` | 默认 `false`。`true` 在第一次打开时才挂载面板。 |
 | `actions` | 标签栏右侧的操作按钮区域。 |
@@ -79,7 +80,7 @@ import "@zeroman.yang/react-auto-components/style.css";
 
 面板组件可通过 `useAutoTabActive()` 感知所属标签页当前是否处于激活和可见状态。
 
-当水平标签栏超出容器宽度时，两端会自动出现平滑滚动按钮。滚动到达两端边界时按钮自动禁用，原生滚动条保持隐藏，切换选中项时会自动平滑滚动确保激活项可见。只有列表自身滚动：挂载时以及列表尺寸变化时，激活项会立即定位到位，不做动画，也不会带动外层页面滚动。`tabLayout="equal"` 会取代这一行为：每个标签平分行宽，超长标签截断显示，滚动按钮不再出现。
+当水平标签栏超出容器宽度时，两端会自动出现平滑滚动按钮。滚动到达两端边界时按钮自动禁用，原生滚动条保持隐藏，切换选中项时会自动平滑滚动确保激活项可见。只有非固定标签的列表自身滚动：挂载时以及列表尺寸变化时，激活项会立即定位到位，不做动画，也不会带动外层页面滚动。`tabLayout="equal"` 会取代这一行为：每个标签平分行宽，超长标签截断显示，滚动按钮不再出现。
 
 当提供 `route` 时，由 `AutoNavigation` 全权接管当前选中的标签。使用 `route` 时应省略 `value`；若两者同时传入，`route` 优先并打印开发警告 `RAC-TABS-ROUTE-VALUE`。
 
@@ -135,7 +136,7 @@ export function Orders() {
 }
 ```
 
-固定标签没有关闭按钮。关掉当前标签时，会选中下一个可用的邻居。`beforeClose` 返回 `false` 或抛错都会取消关闭。关闭按钮上的抛错会通过 `config.notify` 显示。标签、选中项、`params` 和 `state` 在挂载后从 `sessionStorage` 恢复。等到 `ready` 再调用 `open`。`storage: false` 只放在内存里。`"local"` 或存储适配器可以选择别的存储。键是 `${namespace}:tabs:${workspaceId}`。
+固定标签没有关闭按钮，并始终位于左侧，普通工作区标签独立滚动。关掉当前标签时，会选中下一个可用的邻居。`beforeClose` 返回 `false` 或抛错都会取消关闭。关闭按钮上的抛错会通过 `config.notify` 显示。标签、选中项、`params` 和 `state` 在挂载后从 `sessionStorage` 恢复。等到 `ready` 再调用 `open`。`storage: false` 只放在内存里。`"local"` 或存储适配器可以选择别的存储。键是 `${namespace}:tabs:${workspaceId}`。
 
 `tabsProps` 会打开 `lazy` 和 `keepMounted`：面板第一次访问时挂载，之后保持挂载。组件不会自己删标签。`onClose` 请工作区移除它。
 

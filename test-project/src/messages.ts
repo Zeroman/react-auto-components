@@ -5,6 +5,17 @@ const messages: Record<string, Record<string, string>> = {
     Back: "返回",
     More: "更多",
     "Equal width": "等分宽度",
+    "Fixed tabs": "固定标签",
+    "Primary entries stay visible on the left while ordinary task tabs scroll independently.":
+      "主要入口始终固定在左侧，普通任务标签独立滚动。",
+    "Home stays directly reachable.": "首页始终可以直接访问。",
+    "Important entries stay outside the scrolling area.":
+      "重要入口始终位于滚动区域之外。",
+    "Only ordinary task tabs scroll horizontally.": "只有普通任务标签会水平滚动。",
+    "Home and Inbox use fixed: true. Open any task and the primary entries remain directly reachable while ordinary tabs scroll.":
+      "首页和收件箱使用 fixed: true。打开任意任务后，主要入口始终可以直接访问，普通标签独立滚动。",
+    "Fixed tabs apply to horizontal scrolling layouts only.":
+      "固定标签仅适用于水平滚动布局。",
     Orders: "订单",
     "Performance reports and insights": "性能报告与洞察",
     "Switching tabs keeps every panel mounted.": "切换标签页时所有面板保持挂载。",

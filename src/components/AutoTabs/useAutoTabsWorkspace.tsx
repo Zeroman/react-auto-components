@@ -27,7 +27,7 @@ export interface AutoWorkspaceTab {
   title?: string;
   params?: AutoTabsJSON;
   state?: AutoTabsJSON;
-  /** Cannot be closed. Pinned default tabs are also restored if missing from storage. */
+  /** Cannot be closed and stays left of scrolling tabs. Pinned default tabs are also restored if missing from storage. */
   pinned?: boolean;
 }
 
@@ -383,6 +383,7 @@ export function useAutoTabsWorkspace(
       icon: page.icon,
       disabled: page.disabled,
       closable: !tab.pinned,
+      fixed: tab.pinned === true,
       content: (
         <WorkspacePage
           page={page}

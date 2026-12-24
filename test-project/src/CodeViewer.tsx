@@ -79,6 +79,7 @@ const baseExampleFiles: Record<string, readonly string[]> = {
   tabs: [
     "TabsDemo.tsx",
     "TabsOverflowDemo.tsx",
+    "TabsFixedDemo.tsx",
     "TabsEqualDemo.tsx",
     "DynamicTabsDemo.tsx",
     "TabsStateDemo.tsx",
@@ -144,6 +145,7 @@ const defaultFileByExample: Record<string, Record<string, string>> = {
   tabs: {
     basic: "TabsDemo.tsx",
     overflow: "TabsOverflowDemo.tsx",
+    fixed: "TabsFixedDemo.tsx",
     equal: "TabsEqualDemo.tsx",
     dynamic: "DynamicTabsDemo.tsx",
     access: "TabsStateDemo.tsx",

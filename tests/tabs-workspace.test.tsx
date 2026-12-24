@@ -60,6 +60,12 @@ test("opening, switching and remounting restore order, selection, parameters and
     workspace.open({ id: "order:1", page: "order", params: { orderId: 999 } });
   });
   expect(workspace.tabs).toHaveLength(3);
+  expect(workspace.items[0]).toMatchObject({
+    id: "home",
+    fixed: true,
+    closable: false,
+  });
+  expect(workspace.items[1]).toMatchObject({ fixed: false, closable: true });
   first.unmount();
   render(<App />);
   expect(workspace.tabs.map((tab) => tab.id)).toEqual([
