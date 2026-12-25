@@ -23,6 +23,7 @@ const examples = {
   AutoTabs: [
     "Basic",
     "Overflow scrolling",
+    "Fixed tabs",
     "Equal width",
     "Dynamic tabs",
     "Tab features",
