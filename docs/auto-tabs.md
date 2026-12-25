@@ -71,6 +71,11 @@ import "@zeroman.yang/react-auto-components/style.css";
 | `fixed` | In horizontal scroll layout, keeps the tab in a stable group on the left while the remaining tabs scroll independently. Fixed does not change `closable`; vertical and equal layouts ignore it. |
 | `onClose(path, item)` | Asks the owner to remove the tab. **Not caught.** Nested groups pass the full path. The owner updates `items`. |
 | `lazy` | Default `false`. `true` mounts a panel on its first visit. |
+| `renderPanels` | Default `true`. Set `false` to render only the tab bar and place content in `AutoTabPanel` elsewhere in the layout. |
+| `panelId` | With `renderPanels={false}`, `(tabId) => string` sets each trigger's `aria-controls`; pass the same value as `id` to the matching `AutoTabPanel`. Without it triggers carry no `aria-controls`, instead of Radix's reference to a panel that never renders. |
+| `aria-label` | Accessible name for the tab list; defaults to the translated `Tabs`. |
+| `title`, `closeLabel` | Per-tab native tooltip and close-button accessible name. `title` overrides the equal-layout fallback; `closeLabel` overrides translated `Close {label}`. |
+| `onTabDoubleClick(event, item)` | Double-click handler on a tab trigger, without querying rendered DOM. |
 | `actions` | Primary or custom actions placed on the right side of the tab bar. |
 | `headerExtra` | Custom content placed on the left side of the tab bar, before the tab list (top in vertical mode) — back buttons, titles or logos, the mobile bottom-bar pattern. |
 | `extra` | **Deprecated.** Overlaps with `actions`: both render on the right side, in order. Use `actions`; `extra` will be removed in the next minor release. |
@@ -79,6 +84,30 @@ import "@zeroman.yang/react-auto-components/style.css";
 A nested `children` list replaces `content` for that tab. `defaultActive` is the nested uncontrolled id.
 
 Panel components can call `useAutoTabActive()` to detect whether the enclosing tab is currently active and visible.
+
+For a split layout, set `renderPanels={false}` and drive each `AutoTabPanel` from the same selection state as `AutoTabs`. Panels default to `keepMounted`; `lazy` defers the first mount until activation. Inactive retained panels report `false` from `useAutoTabActive()`, so editors and polling can pause without losing drafts or scroll state. `AutoTabPanel` renders `role="tabpanel"`; give it `id={panelId(tab.id)}` and an `aria-label` so the trigger points at it and assistive tech can name it.
+
+```tsx
+<AutoTabs
+  aria-label="Open editors"
+  items={tabs}
+  value={[activeId]}
+  renderPanels={false}
+  panelId={(id) => `editor-panel-${id}`}
+  onChange={([id]) => setActiveId(id)}
+/>
+{tabs.map((tab) => (
+  <AutoTabPanel
+    key={tab.id}
+    id={`editor-panel-${tab.id}`}
+    aria-label={tab.label}
+    active={tab.id === activeId}
+    lazy
+  >
+    {editors[tab.id]}
+  </AutoTabPanel>
+))}
+```
 
 When horizontal tabs overflow the container width, smooth scroll buttons appear at both ends. Buttons disable automatically at the boundaries, scrollbars are hidden, and switching the active tab automatically scrolls it into view. Only the non-fixed list itself scrolls: on mount and whenever the list is resized the active tab is positioned instantly, without animating or scrolling the surrounding page. `tabLayout="equal"` replaces this behavior: every tab takes an equal share of the row, long labels truncate, and the scroll buttons never appear.
 

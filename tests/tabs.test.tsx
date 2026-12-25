@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   AutoTabs,
+  AutoTabPanel,
   useAutoTabActive,
   type AutoTabsProps,
 } from "../src/components/AutoTabs";
@@ -530,7 +531,11 @@ test.each([
 test("equal tab layout marks the bar, titles labels and skips vertical", () => {
   const items = [
     { id: "a", label: "A short label", content: "Panel A" },
-    { id: "b", label: "A much longer label that would truncate", content: "Panel B" },
+    {
+      id: "b",
+      label: "A much longer label that would truncate",
+      content: "Panel B",
+    },
   ];
   const { container, rerender } = render(<AutoTabs items={items} />);
   const root = () => container.querySelector<HTMLElement>(".auto-tabs")!;
@@ -591,8 +596,14 @@ test("re-scrolls the initial active tab into view once overflow controls mount",
   const tab8 = screen.getByRole("tab", { name: "Tab 8" });
 
   Object.defineProperty(nav, "clientWidth", { configurable: true, value: 300 });
-  Object.defineProperty(list, "clientWidth", { configurable: true, value: 240 });
-  Object.defineProperty(list, "scrollWidth", { configurable: true, value: 900 });
+  Object.defineProperty(list, "clientWidth", {
+    configurable: true,
+    value: 240,
+  });
+  Object.defineProperty(list, "scrollWidth", {
+    configurable: true,
+    value: 900,
+  });
   vi.spyOn(list, "getBoundingClientRect").mockReturnValue({
     left: 28,
     right: 268,
@@ -631,4 +642,127 @@ test("re-scrolls the initial active tab into view once overflow controls mount",
     left: 162, // tab right edge (430) - list right edge (268)
     behavior: "instant",
   });
+});
+
+test("tab metadata and double-click actions do not require DOM adapters", () => {
+  const onDoubleClick = vi.fn();
+  const item = {
+    id: "editor",
+    label: "Editor",
+    title: "Editor — unsaved",
+    closeLabel: "Close editor",
+    closable: true,
+  };
+  render(
+    <AutoTabs
+      aria-label="Open editors"
+      items={[item]}
+      onClose={() => {}}
+      onTabDoubleClick={onDoubleClick}
+      renderPanels={false}
+    />,
+  );
+  expect(
+    screen.getByRole("tablist", { name: "Open editors" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Editor" })).toHaveAttribute(
+    "title",
+    "Editor — unsaved",
+  );
+  expect(
+    screen.getByRole("button", { name: "Close editor" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("tabpanel")).toBeNull();
+  fireEvent.doubleClick(screen.getByRole("tab", { name: "Editor" }));
+  expect(onDoubleClick).toHaveBeenCalledWith(expect.anything(), item);
+});
+
+test("external panels retain drafts, report visibility, and support lazy mounting", () => {
+  function Visibility() {
+    return <span>{useAutoTabActive() ? "active" : "inactive"}</span>;
+  }
+  const { rerender } = render(
+    <>
+      <AutoTabPanel active={false} lazy>
+        <input aria-label="External draft" />
+        <Visibility />
+      </AutoTabPanel>
+      <AutoTabPanel active lazy>
+        <span>Other panel</span>
+      </AutoTabPanel>
+    </>,
+  );
+  expect(screen.queryByLabelText("External draft")).toBeNull();
+  rerender(
+    <>
+      <AutoTabPanel active lazy>
+        <input aria-label="External draft" />
+        <Visibility />
+      </AutoTabPanel>
+      <AutoTabPanel active={false} lazy>
+        <span>Other panel</span>
+      </AutoTabPanel>
+    </>,
+  );
+  fireEvent.change(screen.getByLabelText("External draft"), {
+    target: { value: "kept" },
+  });
+  expect(screen.getByText("active")).toBeInTheDocument();
+  rerender(
+    <>
+      <AutoTabPanel active={false} lazy>
+        <input aria-label="External draft" />
+        <Visibility />
+      </AutoTabPanel>
+      <AutoTabPanel active lazy>
+        <span>Other panel</span>
+      </AutoTabPanel>
+    </>,
+  );
+  expect(screen.getByLabelText("External draft")).toHaveValue("kept");
+  expect(screen.getByLabelText("External draft").parentElement).toHaveAttribute(
+    "hidden",
+  );
+  expect(screen.getByText("inactive")).toBeInTheDocument();
+});
+
+test("external panels are named tabpanels and link to triggers only through panelId", () => {
+  const items = [
+    { id: "a", label: "A", content: "Panel A" },
+    { id: "b", label: "B", content: "Panel B" },
+  ];
+  const { rerender } = render(<AutoTabs items={items} />);
+  // Built-in panels keep Radix's trigger -> panel association.
+  const builtIn = screen.getByRole("tab", { name: "A" });
+  expect(document.getElementById(builtIn.getAttribute("aria-controls")!)).toBe(
+    screen.getByRole("tabpanel"),
+  );
+  rerender(<AutoTabs items={items} renderPanels={false} />);
+  // Without built-in panels there is no dangling reference to a missing element.
+  expect(screen.getByRole("tab", { name: "A" })).not.toHaveAttribute(
+    "aria-controls",
+  );
+  rerender(
+    <>
+      <AutoTabs
+        items={items}
+        renderPanels={false}
+        panelId={(id) => `editor-${id}`}
+      />
+      <AutoTabPanel id="editor-a" aria-label="A" active>
+        <span>External A</span>
+      </AutoTabPanel>
+    </>,
+  );
+  expect(screen.getByRole("tab", { name: "A" })).toHaveAttribute(
+    "aria-controls",
+    "editor-a",
+  );
+  expect(screen.getByRole("tab", { name: "B" })).toHaveAttribute(
+    "aria-controls",
+    "editor-b",
+  );
+  const panel = screen.getByRole("tabpanel", { name: "A" });
+  expect(panel).toHaveAttribute("id", "editor-a");
+  expect(panel).toHaveTextContent("External A");
 });

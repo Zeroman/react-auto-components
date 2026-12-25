@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import type { Access, ComponentDensity, ComponentSize } from "../../core/types";
 import { errorMessage, resolveHidden } from "../../core/config";
@@ -42,6 +43,10 @@ export interface AutoTab extends Access, TipConfig {
   tip?: ReactNode;
   id: string;
   label: string;
+  /** Native tooltip and accessible description for the trigger. Defaults to `label` in equal layout. */
+  title?: string;
+  /** Accessible name for this tab's close button. Defaults to the translated `Close {label}`. */
+  closeLabel?: string;
   icon?: ReactNode;
   badge?: ReactNode;
   hidden?: boolean | (() => boolean);
@@ -78,6 +83,8 @@ export interface TabAction {
  * Disabled tabs are skipped when choosing the default selection. Hidden tabs and failed `canAccess` are removed.
  */
 export interface AutoTabsProps extends TipConfig {
+  /** Accessible name for the tab list. Defaults to the translated `Tabs`. */
+  "aria-label"?: string;
   /** Local tab items. Pass exactly one of `items` and `source`. */
   items?: readonly AutoTab[];
   /**
@@ -110,6 +117,15 @@ export interface AutoTabsProps extends TipConfig {
   keepMounted?: boolean;
   /** Mount a panel on its first visit. Combine with `keepMounted` to retain visited panels. Default `false`. */
   lazy?: boolean;
+  /** Set false when panels are rendered separately with AutoTabPanel. Default `true`. */
+  renderPanels?: boolean;
+  /** With `renderPanels={false}`, sets each trigger's `aria-controls` to this id. Pass the same value as `id` to the matching AutoTabPanel. */
+  panelId?: (tabId: string) => string;
+  /** Fires when a tab trigger is double-clicked. */
+  onTabDoubleClick?: (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    item: AutoTab,
+  ) => void;
   /** Requests removal; the owner must update `items`. Nested groups report the full path. */
   onClose?: (path: readonly string[], item: AutoTab) => void;
   /** Right-click actions for each tab. Omit to disable the context menu. */
@@ -132,6 +148,7 @@ export interface AutoTabsProps extends TipConfig {
   density?: ComponentDensity;
 }
 export function AutoTabs({
+  "aria-label": ariaLabel,
   items,
   source,
   route,
@@ -142,6 +159,9 @@ export function AutoTabs({
   tabLayout = "scroll",
   keepMounted = true,
   lazy = false,
+  renderPanels = true,
+  panelId,
+  onTabDoubleClick,
   onClose,
   actions,
   headerExtra,
@@ -373,11 +393,18 @@ export function AutoTabs({
         onSelect={(action, tab) => action.onClick?.(tab)}
       >
         <div className="auto-tab-entry" data-fixed={i.fixed || undefined}>
-          <AutoTip content={i.tip} tipComponent={i.tipComponent ?? tipComponent}>
+          <AutoTip
+            content={i.tip}
+            tipComponent={i.tipComponent ?? tipComponent}
+          >
             <Tabs.Trigger
               value={i.id}
               disabled={i.disabled}
-              title={tabLayout === "equal" ? i.label : undefined}
+              // Radix always points aria-controls at the content id it would
+              // render; without built-in panels that target never exists.
+              {...(renderPanels ? {} : { "aria-controls": panelId?.(i.id) })}
+              title={i.title ?? (tabLayout === "equal" ? i.label : undefined)}
+              onDoubleClick={(event) => onTabDoubleClick?.(event, i)}
               onKeyDown={(event) => {
                 if (
                   event.key === "Delete" &&
@@ -402,7 +429,7 @@ export function AutoTabs({
             <button
               type="button"
               className="auto-tab-close"
-              aria-label={tr("Close {0}", [i.label])}
+              aria-label={i.closeLabel ?? tr("Close {0}", [i.label])}
               disabled={i.disabled}
               onClick={() => onClose([i.id], i)}
             >
@@ -472,15 +499,16 @@ export function AutoTabs({
               </span>
             </button>
           )}
-          <Tabs.List aria-label={tr("Tabs")} className="auto-tabs-list-frame">
+          <Tabs.List
+            aria-label={ariaLabel ?? tr("Tabs")}
+            className="auto-tabs-list-frame"
+          >
             {fixedVisible.length > 0 && (
-              <div className="auto-tabs-fixed">{fixedVisible.map(renderTab)}</div>
+              <div className="auto-tabs-fixed">
+                {fixedVisible.map(renderTab)}
+              </div>
             )}
-            <div
-              ref={listRef}
-              className="auto-tab-list"
-              onScroll={checkScroll}
-            >
+            <div ref={listRef} className="auto-tab-list" onScroll={checkScroll}>
               {scrollVisible.map(renderTab)}
             </div>
           </Tabs.List>
@@ -516,79 +544,80 @@ export function AutoTabs({
           </div>
         )}
       </div>
-      {visible.map((i) => {
-        const isCurrent = i.id === current;
-        const effectiveActive = parentTabActive && isCurrent;
-        const childRoutePath = route
-          ? [...routeContext.nodePath, i.id]
-          : undefined;
-        const panelContent = (
-          <>
-            {i.onRefresh && (
-              <button type="button" onClick={i.onRefresh}>
-                {tr("Refresh {0}", [i.label])}
-              </button>
-            )}
-            {i.children ? (
-              <AutoTabs
-                items={i.children}
-                route={route ? { defaultChild: i.defaultActive } : undefined}
-                tipComponent={tipComponent}
-                value={
-                  !route && isCurrent && path.length > 1
-                    ? path.slice(1)
-                    : undefined
-                }
-                defaultValue={i.defaultActive ? [i.defaultActive] : undefined}
-                keepMounted={keepMounted}
-                lazy={lazy}
-                onClose={
-                  onClose
-                    ? (next, item) => onClose([i.id, ...next], item)
-                    : undefined
-                }
-                size={size}
-                density={density}
-                onChange={
-                  route
-                    ? (next, item) => onChange?.([i.id, ...next], item)
-                    : (next, item) => change([i.id, ...next], item)
-                }
-              />
-            ) : (
-              i.content
-            )}
-          </>
-        );
+      {renderPanels &&
+        visible.map((i) => {
+          const isCurrent = i.id === current;
+          const effectiveActive = parentTabActive && isCurrent;
+          const childRoutePath = route
+            ? [...routeContext.nodePath, i.id]
+            : undefined;
+          const panelContent = (
+            <>
+              {i.onRefresh && (
+                <button type="button" onClick={i.onRefresh}>
+                  {tr("Refresh {0}", [i.label])}
+                </button>
+              )}
+              {i.children ? (
+                <AutoTabs
+                  items={i.children}
+                  route={route ? { defaultChild: i.defaultActive } : undefined}
+                  tipComponent={tipComponent}
+                  value={
+                    !route && isCurrent && path.length > 1
+                      ? path.slice(1)
+                      : undefined
+                  }
+                  defaultValue={i.defaultActive ? [i.defaultActive] : undefined}
+                  keepMounted={keepMounted}
+                  lazy={lazy}
+                  onClose={
+                    onClose
+                      ? (next, item) => onClose([i.id, ...next], item)
+                      : undefined
+                  }
+                  size={size}
+                  density={density}
+                  onChange={
+                    route
+                      ? (next, item) => onChange?.([i.id, ...next], item)
+                      : (next, item) => change([i.id, ...next], item)
+                  }
+                />
+              ) : (
+                i.content
+              )}
+            </>
+          );
 
-        return (
-          <VisitedPanel
-            key={i.id}
-            active={effectiveActive}
-            lazy={lazy}
-            keepMounted={keepMounted}
-          >
-            <Tabs.Content
-              value={i.id}
-              forceMount={keepMounted ? true : undefined}
-              hidden={!effectiveActive}
-              className="auto-tab-content"
+          return (
+            <VisitedPanel
+              key={i.id}
+              active={effectiveActive}
+              lazy={lazy}
+              keepMounted={keepMounted}
             >
-              <AutoTabActiveContext value={effectiveActive}>
-                <RouteActiveContext value={effectiveActive}>
-                  {childRoutePath ? (
-                    <RoutePathContext value={childRoutePath}>
-                      {panelContent}
-                    </RoutePathContext>
-                  ) : (
-                    panelContent
-                  )}
-                </RouteActiveContext>
-              </AutoTabActiveContext>
-            </Tabs.Content>
-          </VisitedPanel>
-        );
-      })}
+              <Tabs.Content
+                value={i.id}
+                forceMount={keepMounted ? true : undefined}
+                hidden={!effectiveActive}
+                className="auto-tab-content"
+              >
+                <AutoTabActiveContext value={effectiveActive}>
+                  <RouteActiveContext value={effectiveActive}>
+                    {childRoutePath ? (
+                      <RoutePathContext value={childRoutePath}>
+                        {panelContent}
+                      </RoutePathContext>
+                    ) : (
+                      panelContent
+                    )}
+                  </RouteActiveContext>
+                </AutoTabActiveContext>
+              </Tabs.Content>
+            </VisitedPanel>
+          );
+        })}
     </Tabs.Root>
   );
 }
@@ -632,6 +661,47 @@ function useTabsItems(
     error: enabled ? error : "",
     retry: useCallback(() => setVersion((v) => v + 1), []),
   };
+}
+
+export interface AutoTabPanelProps {
+  /** Whether this panel is selected. Drive it from the same state as AutoTabs. */
+  active: boolean;
+  /** Keep inactive visited panels mounted. Default `true`. */
+  keepMounted?: boolean;
+  /** Do not mount children until the first activation. Default `false`. */
+  lazy?: boolean;
+  /** Element id. Pass the value of AutoTabs `panelId(tabId)` so its trigger points here. */
+  id?: string;
+  /** Accessible name of the panel, for example the tab label. */
+  "aria-label"?: string;
+  className?: string;
+  children?: ReactNode;
+}
+
+/** A panel rendered outside AutoTabs, with the same visibility and mounting semantics as built-in panels. */
+export function AutoTabPanel({
+  active,
+  keepMounted = true,
+  lazy = false,
+  id,
+  "aria-label": ariaLabel,
+  className,
+  children,
+}: AutoTabPanelProps) {
+  return (
+    <VisitedPanel active={active} lazy={lazy} keepMounted={keepMounted}>
+      <div
+        id={id}
+        role="tabpanel"
+        aria-label={ariaLabel}
+        className={className ?? "auto-tab-content"}
+        hidden={!active}
+        aria-hidden={!active}
+      >
+        <AutoTabActiveContext value={active}>{children}</AutoTabActiveContext>
+      </div>
+    </VisitedPanel>
+  );
 }
 
 function VisitedPanel({

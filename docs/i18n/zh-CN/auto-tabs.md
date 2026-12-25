@@ -71,6 +71,11 @@ import "@zeroman.yang/react-auto-components/style.css";
 | `fixed` | 水平滚动布局下，标签保持在左侧固定组，其余标签独立滚动。固定不影响 `closable`；垂直和等分布局忽略此属性。 |
 | `onClose(path, item)` | 请调用方移除这个标签。**不捕获。** 嵌套组上报完整路径。调用方自己更新 `items`。 |
 | `lazy` | 默认 `false`。`true` 在第一次打开时才挂载面板。 |
+| `renderPanels` | 默认 `true`。设为 `false` 时只渲染标签栏，可在布局其他位置用 `AutoTabPanel` 放置内容。 |
+| `panelId` | `renderPanels={false}` 时，`(tabId) => string` 设置每个触发器的 `aria-controls`；把同一个值作为 `id` 传给对应的 `AutoTabPanel`。不传则触发器不带 `aria-controls`，而不是指向一个永远不会渲染的面板。 |
+| `aria-label` | 标签列表的无障碍名称，默认使用翻译后的 `Tabs`。 |
+| `title`、`closeLabel` | 单个标签的原生提示和关闭按钮无障碍名称。`title` 覆盖等分布局的默认提示；`closeLabel` 覆盖翻译后的 `Close {label}`。 |
+| `onTabDoubleClick(event, item)` | 标签触发器的双击处理，无需查询渲染后的 DOM。 |
 | `actions` | 标签栏右侧的操作按钮区域。 |
 | `headerExtra` | 标签栏左侧、标签行之前的自定义内容（垂直模式在顶部）——返回按钮、标题或 logo，即移动端底部导航模式。 |
 | `extra` | **已废弃。** 与 `actions` 重叠：两者都渲染在右侧且按序排列。请改用 `actions`；`extra` 将在下个 minor 版本移除。 |
@@ -79,6 +84,30 @@ import "@zeroman.yang/react-auto-components/style.css";
 某一项如果有 `children`，就用嵌套标签代替 `content`。`defaultActive` 是嵌套层的非受控 id。
 
 面板组件可通过 `useAutoTabActive()` 感知所属标签页当前是否处于激活和可见状态。
+
+分栏布局可设置 `renderPanels={false}`，并用驱动 `AutoTabs` 的同一个选中状态驱动每个 `AutoTabPanel`。面板默认 `keepMounted`；`lazy` 会在首次激活时才挂载。保留但处于非激活状态的面板通过 `useAutoTabActive()` 返回 `false`，编辑器和轮询可据此暂停，同时保留草稿与滚动状态。`AutoTabPanel` 渲染 `role="tabpanel"`；给它传 `id={panelId(tab.id)}` 和 `aria-label`，触发器就能指向它，辅助技术也能命名它。
+
+```tsx
+<AutoTabs
+  aria-label="打开的编辑器"
+  items={tabs}
+  value={[activeId]}
+  renderPanels={false}
+  panelId={(id) => `editor-panel-${id}`}
+  onChange={([id]) => setActiveId(id)}
+/>
+{tabs.map((tab) => (
+  <AutoTabPanel
+    key={tab.id}
+    id={`editor-panel-${tab.id}`}
+    aria-label={tab.label}
+    active={tab.id === activeId}
+    lazy
+  >
+    {editors[tab.id]}
+  </AutoTabPanel>
+))}
+```
 
 当水平标签栏超出容器宽度时，两端会自动出现平滑滚动按钮。滚动到达两端边界时按钮自动禁用，原生滚动条保持隐藏，切换选中项时会自动平滑滚动确保激活项可见。只有非固定标签的列表自身滚动：挂载时以及列表尺寸变化时，激活项会立即定位到位，不做动画，也不会带动外层页面滚动。`tabLayout="equal"` 会取代这一行为：每个标签平分行宽，超长标签截断显示，滚动按钮不再出现。
 
