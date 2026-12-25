@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-25
+
+- Add `createHttpDataSource`, `createRestDataSource`, `createJsonDataSource`, and `createZmApiDataSource` adapters along with `ApiProblemError`, `parseApiProblem`, and `apiProblemMeta`. `createHttpDataSource` unifies header merging (static or async factories), `AbortSignal` composition, problem JSON error handling, and response validation (`RAC-HTTP-RESPONSE`).
+- Add `DataSourceCapabilities`, `withDataSourceCapabilities`, and `getDataSourceCapabilities` so `AutoTable` adapts its Settings filter/sort editors, header sort controls, and header `ColumnFilter` dynamically to match what each data source supports.
+- `createRestDataSource` encodes GET pagination, sort formats (`colon`, `space`, `prefix`, `repeat`, `pair`, custom, or `false`), dot-path response mapping, and strict flat filters with creation-time collision checks (`RAC-QUERY-UNSUPPORTED` / `RAC-QUERY-FIELD`). `createJsonDataSource` POSTs a normalized full `QueryNode` AST (stripping `undefined` array items, preserving explicit `null`, normalizing open `between` bounds, and rejecting non-finite numbers or invalid `Date`s with `RAC-QUERY-VALUE`).
+- Isolate the `zm_api` RSQL dialect in `serializeZmApiRsql` (keeping generic `serializeRsql` unchanged): supports `fieldMap`, `fieldTypes`, `allowedFields`, plain-decimal formatting for scientific-notation numbers, quoted negative numbers, local `date`/`datetime` formatting with real Gregorian calendar validation, `\x00` escaping, explicit `null` handling in `in`/`notIn`, own-property lookups, and scoped `date`/`datetime` `in`/`notIn` rejection.
+- Add `compactQuery`, `RAC-QUERY-VALUE`, `RAC-QUERY-UNSUPPORTED`, and `RAC-HTTP-RESPONSE`. `AutoTable` excludes `filterable: false` columns from settings filters and persisted filter reconciliation, preserves `Date` and `undefined` in `useTableData`, handles `invalid_rsql` with `detail` + `request_id` and a **Clear filters** action (resetting embedded `AutoSearch` without premature duplicate requests), and keeps raw text drafts in `FilterEditor` so `in`, `between`, and decimal numbers can be typed smoothly.
+- Keep `errorMessage` compatible with plain problem objects (`detail`/`message`, `request_id`/`requestId`) and skip empty strings.
+- CI/E2E: split long-running guided demo and bridge specs for parallel workers and allow 6 minutes for npm registry propagation before failing the release step.
+
 ## 0.9.2 - 2026-12-25
 
 - `AutoDialog` adds `closeOnBackdrop`, `closeOnEscape`, and `preventDataLoss`. `beforeClose` and `onClose` now receive a `CloseContext` whose `cause` distinguishes `submit`, `cancel`, `close-button`, `escape`, `backdrop`, and `programmatic`, and whose `dirty` reports whether the internal form differs from its opening values.

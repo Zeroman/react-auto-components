@@ -4,6 +4,16 @@
 
 ## 未发布
 
+## 0.10.0 - 2026-12-25
+
+- 新增 `createHttpDataSource`、`createRestDataSource`、`createJsonDataSource` 与 `createZmApiDataSource` 数据源适配器，以及 `ApiProblemError`、`parseApiProblem` 与 `apiProblemMeta`。`createHttpDataSource` 统一处理请求头合并（支持静态或异步工厂）、`AbortSignal` 组合、problem JSON 错误解析与响应校验（`RAC-HTTP-RESPONSE`）。
+- 新增 `DataSourceCapabilities`、`withDataSourceCapabilities` 与 `getDataSourceCapabilities`，使 `AutoTable` 的设置筛选／排序编辑器、列头排序及列头 `ColumnFilter` 能随数据源能力动态适配。
+- `createRestDataSource` 支持 GET 分页、多种排序格式（`colon`、`space`、`prefix`、`repeat`、`pair`、自定义或 `false`）、点路径响应映射及严格扁平筛选，并在创建期拦截参数名冲突（`RAC-QUERY-UNSUPPORTED` / `RAC-QUERY-FIELD`）。`createJsonDataSource` POST 归一化后的完整 `QueryNode` AST（剔除数组中的 `undefined`、保留显式 `null`、归一化单边 `between`、拒绝非有限数字和无效 `Date` 并抛 `RAC-QUERY-VALUE`）。
+- 将 `zm_api` 方言隔离到 `serializeZmApiRsql`（通用 `serializeRsql` 保持不变）：支持 `fieldMap`、`fieldTypes`、`allowedFields`、科学计数法纯十进制展开、负数加引号、本地 `date`/`datetime` 格式化与真实公历日期校验、`\x00` 转义、`in`/`notIn` 显式 `null` 拆分、自身属性查表，以及仅作用于 `zm_api` 的 `date`/`datetime` `in`/`notIn` 限制。
+- 新增 `compactQuery`、`RAC-QUERY-VALUE`、`RAC-QUERY-UNSUPPORTED` 与 `RAC-HTTP-RESPONSE`。`AutoTable` 在设置筛选与持久化恢复中排除 `filterable: false` 列，`useTableData` 保留 `Date` 与 `undefined`，遇到 `invalid_rsql` 展示 `detail` 与 `request_id` 并提供**清除筛选**（重置内嵌 `AutoSearch` 且避免异步受控下的提前重复请求），`FilterEditor` 维护原始文本草稿以支持 `in`、`between` 与小数的逐字输入。
+- `errorMessage` 兼容普通 problem 对象（`detail`/`message`、`request_id`/`requestId`）并跳过空字符串。
+- CI/E2E：拆分长耗时引导演示与桥接测试以支持并行 worker，并将发布步骤等待 npm 同步的超时放宽至 6 分钟。
+
 ## 0.9.2 - 2026-12-25
 
 - `AutoDialog` 新增 `closeOnBackdrop`、`closeOnEscape` 与 `preventDataLoss`。`beforeClose` 和 `onClose` 现在接收一个 `CloseContext`，其 `cause` 区分 `submit`、`cancel`、`close-button`、`escape`、`backdrop` 与 `programmatic`，`dirty` 表示内部表单是否与打开时的值不同。
