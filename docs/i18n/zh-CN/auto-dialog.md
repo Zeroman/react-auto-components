@@ -50,8 +50,11 @@ function EditButton() {
 | `fields` | 正文里的 schema 表单。校验规则与 AutoForm 相同。 |
 | `content` | 没有 `fields` 时使用。 |
 | `onSubmit(values)` | 校验通过后调用。**reject 或 throw：弹窗保持打开，显示 `error.message`，值保留。** resolve 后仍会走 `beforeClose`。 |
-| `beforeClose(reason)` | `reason` 为 `"submit"`、`"cancel"` 或 `"close"`。**返回 `false` 则保持打开。throw 也保持打开并显示消息。** |
-| `onClose(reason)` | 只有真正关掉之后才调用。 |
+| `beforeClose(reason, context)` | `reason` 为 `"submit"`、`"cancel"` 或 `"close"`。**返回 `false` 则保持打开。throw 也保持打开并显示消息。** `context.cause` 区分 `submit`、`cancel`、`close-button`、`escape`、`backdrop` 和 `programmatic`；`context.dirty` 比较内部表单与打开时的值。 |
+| `onClose(reason, context)` | 只有真正关掉之后才调用，上下文与 `beforeClose` 相同。 |
+| `closeOnBackdrop` | 默认 `true`。设为 `false` 禁止点击遮罩关闭。 |
+| `closeOnEscape` | 默认 `true`。设为 `false` 禁止 Escape 关闭。 |
+| `preventDataLoss` | 默认 `false`。禁止遮罩关闭，并仅允许未编辑的内部表单通过 Escape 关闭。显式关闭／取消和程序关闭仍执行 `beforeClose`；纯 content 弹窗始终视为未编辑。 |
 | `draftKey` | 草稿存在 `${namespace}:draft:${draftKey}`，成功提交后删除。不传则不存储。弹窗保持打开时，`draftKey` 即记录身份：切换到不同键会以该键已存草稿或 `defaultValue` 重新挂载，相同键则保留当前编辑。 |
 | `showReset` | 显示表单重置。 |
 | `hideFooter` | 隐藏默认的确认/取消。用 `footer` 自己画。 |

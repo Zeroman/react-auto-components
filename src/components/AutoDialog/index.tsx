@@ -13,12 +13,19 @@ import {
 } from "react";
 import { AutoForm, type AutoFormHandle } from "../AutoForm";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
-import { defaults, errorMessage } from "../../core/config";
+import { defaults, equal, errorMessage } from "../../core/config";
 import { RacError } from "../../core/errors";
 import { useLibraryStyles } from "../../core/dev";
 import type { ComponentSize, Field } from "../../core/types";
 /** Why a dialog closed. `"submit"` only happens after `onSubmit` resolves and `beforeClose` allows it. */
 export type CloseReason = "cancel" | "close" | "submit";
+export type CloseCause =
+  "cancel" | "close-button" | "escape" | "backdrop" | "programmatic" | "submit";
+export interface CloseContext {
+  cause: CloseCause;
+  /** Whether schema-form values differ from those captured when the dialog opened. */
+  dirty: boolean;
+}
 /**
  * Dialog content. Provide `fields` for a schema form, or `content` for custom nodes.
  * `onSubmit` rejection keeps the dialog open and shows `error.message`. Values stay.
@@ -32,6 +39,12 @@ export interface DialogOptions<T extends object> extends TipConfig {
   fields?: readonly Field<T>[];
   defaultValue?: Partial<T>;
   draftKey?: string;
+  /** Allow backdrop dismissal. Default `true`. */
+  closeOnBackdrop?: boolean;
+  /** Allow Escape dismissal. Default `true`. */
+  closeOnEscape?: boolean;
+  /** Prevent backdrop dismissal and allow Escape only while the internal form is untouched. Default `false`. */
+  preventDataLoss?: boolean;
   /**
    * Resolve to close (after `beforeClose`). Reject or throw to stay open and show the message.
    * A failed `validate()` does not call this.
@@ -41,8 +54,11 @@ export interface DialogOptions<T extends object> extends TipConfig {
    * Return `false` to keep the dialog open. Throw to keep it open and show `error.message`.
    * Runs for submit, cancel, and dismiss.
    */
-  beforeClose?: (reason: CloseReason) => boolean | Promise<boolean>;
-  onClose?: (reason: CloseReason) => void;
+  beforeClose?: (
+    reason: CloseReason,
+    context: CloseContext,
+  ) => boolean | Promise<boolean>;
+  onClose?: (reason: CloseReason, context: CloseContext) => void;
   size?: ComponentSize;
   footer?: (actions: {
     submit: () => void;
@@ -237,6 +253,7 @@ function ManagedDialog<T extends object>({
     ),
   );
   const current = useLatestRef(values);
+  const initialValues = useRef(values);
   const form = useRef<AutoFormHandle<T>>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false),
@@ -262,14 +279,21 @@ function ManagedDialog<T extends object>({
       ? null
       : (document.activeElement as HTMLElement | null),
   );
-  async function close(reason: CloseReason) {
+  async function close(
+    reason: CloseReason,
+    cause: CloseCause = "programmatic",
+  ) {
     // A stale completion after this record's dialog unmounted must not run
     // any user callback (beforeClose, onClose) or act through `remove`.
     if (!mounted.current || lock.current) return false;
+    const context = {
+      cause,
+      dirty: !equal(current.current, initialValues.current),
+    };
     lock.current = true;
     setBusy(true);
     try {
-      if (options.beforeClose && !(await options.beforeClose(reason)))
+      if (options.beforeClose && !(await options.beforeClose(reason, context)))
         return false;
       if (!mounted.current) return false;
       if (key) {
@@ -277,7 +301,7 @@ function ManagedDialog<T extends object>({
         else services.storage.set(key, current.current);
       }
       remove(reason);
-      options.onClose?.(reason);
+      options.onClose?.(reason, context);
       return true;
     } catch (e) {
       setError(errorMessage(e));
@@ -311,7 +335,7 @@ function ManagedDialog<T extends object>({
       }
       await options.onSubmit?.(form.current?.getValues() ?? current.current);
       lock.current = false;
-      outcome = (await close("submit")) ? "resolved" : "unknown";
+      outcome = (await close("submit", "submit")) ? "resolved" : "unknown";
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -341,6 +365,21 @@ function ManagedDialog<T extends object>({
             transform: full
               ? undefined
               : `translate(calc(-50% + ${position.x}px),calc(-50% + ${position.y}px))`,
+          }}
+          onEscapeKeyDown={(event) => {
+            event.preventDefault();
+            if (
+              options.closeOnEscape === false ||
+              (options.preventDataLoss && !equal(values, initialValues.current))
+            )
+              return;
+            void close("close", "escape");
+          }}
+          onPointerDownOutside={(event) => {
+            event.preventDefault();
+            if (options.closeOnBackdrop === false || options.preventDataLoss)
+              return;
+            void close("close", "backdrop");
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -400,7 +439,7 @@ function ManagedDialog<T extends object>({
                 data-testid="rac-dialog-close"
                 aria-label={tr("Close dialog")}
                 disabled={busy}
-                onClick={() => void close("close")}
+                onClick={() => void close("close", "close-button")}
               >
                 ×
               </button>
@@ -438,7 +477,7 @@ function ManagedDialog<T extends object>({
                 <DialogFooter
                   footer={options.footer}
                   submit={() => void submit()}
-                  cancel={() => void close("cancel")}
+                  cancel={() => void close("cancel", "cancel")}
                   busy={busy}
                 />
               ) : (
@@ -458,7 +497,7 @@ function ManagedDialog<T extends object>({
                     type="button"
                     data-testid="rac-cancel"
                     disabled={busy}
-                    onClick={() => void close("cancel")}
+                    onClick={() => void close("cancel", "cancel")}
                   >
                     {options.cancelLabel ?? tr("Cancel")}
                   </button>

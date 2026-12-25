@@ -50,8 +50,11 @@ function EditButton() {
 | `fields` | Schema form inside the body. Validation uses the AutoForm rules. |
 | `content` | Used when `fields` is omitted. |
 | `onSubmit(values)` | Called after validation passes. **Reject or throw: the dialog stays open and shows `error.message`. Values stay.** Resolve to close, then `beforeClose` still runs. |
-| `beforeClose(reason)` | `reason` is `"submit"`, `"cancel"`, or `"close"`. **Return `false` to stay open. Throw to stay open and show the message.** |
-| `onClose(reason)` | Called only after the dialog actually closes. |
+| `beforeClose(reason, context)` | `reason` is `"submit"`, `"cancel"`, or `"close"`. **Return `false` to stay open. Throw to stay open and show the message.** `context.cause` distinguishes `submit`, `cancel`, `close-button`, `escape`, `backdrop`, and `programmatic`; `context.dirty` compares the internal form with its opening values. |
+| `onClose(reason, context)` | Called only after the dialog actually closes, with the same context as `beforeClose`. |
+| `closeOnBackdrop` | Default `true`. Set `false` to disable backdrop dismissal. |
+| `closeOnEscape` | Default `true`. Set `false` to disable Escape dismissal. |
+| `preventDataLoss` | Default `false`. Blocks backdrop dismissal and allows Escape only while the internal form is untouched. Explicit close/cancel and programmatic close still run `beforeClose`; content-only dialogs are always untouched. |
 | `draftKey` | Persists the draft at `${namespace}:draft:${draftKey}` until a successful submit removes it. Omit it and nothing is stored. While the dialog stays open, `draftKey` is the record identity: switching to a different key remounts with that record's stored draft or `defaultValue`, and the same key preserves current edits. |
 | `showReset` | Shows the form reset control. |
 | `hideFooter` | Hides the default confirm / cancel row. Use `footer` to draw your own. |

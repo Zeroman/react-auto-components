@@ -1,9 +1,10 @@
 import { test, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   AutoDialogProvider,
   useAutoDialog,
+  type DialogHandle,
 } from "../src/components/AutoDialog";
 function Launcher({
   submit,
@@ -91,4 +92,261 @@ test("opens a dialog when crypto.randomUUID is unavailable", async () => {
       });
     }
   }
+});
+
+test("data-loss prevention guards Escape while explicit cancel still closes with context", async () => {
+  const onClose = vi.fn();
+  const beforeClose = vi.fn().mockReturnValue(true);
+  const user = userEvent.setup();
+  function GuardedLauncher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          dialog.open({
+            title: "Guarded editor",
+            fields: [{ name: "name", label: "Name" }],
+            defaultValue: { name: "" },
+            preventDataLoss: true,
+            beforeClose,
+            onClose,
+          })
+        }
+      >
+        Open guarded
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <GuardedLauncher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open guarded"));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onClose).toHaveBeenLastCalledWith("close", {
+    cause: "escape",
+    dirty: false,
+  });
+
+  await user.click(screen.getByText("Open guarded"));
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "draft");
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(beforeClose).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByText("Cancel"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onClose).toHaveBeenLastCalledWith("cancel", {
+    cause: "cancel",
+    dirty: true,
+  });
+});
+
+test("backdrop dismissal can be disabled independently", async () => {
+  const user = userEvent.setup();
+  const beforeClose = vi.fn().mockReturnValue(true);
+  function BackdropLauncher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          dialog.open({
+            title: "Backdrop editor",
+            content: "Content",
+            closeOnBackdrop: false,
+            beforeClose,
+          })
+        }
+      >
+        Open backdrop
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <BackdropLauncher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open backdrop"));
+  await user.click(document.querySelector(".auto-overlay-backdrop")!);
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(beforeClose).not.toHaveBeenCalled();
+});
+
+test("enabled backdrop and Escape dismissals report their causes", async () => {
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  function Launcher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          dialog.open({ title: "Defaults", content: "Content", onClose })
+        }
+      >
+        Open
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <Launcher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open"));
+  // A real pointer sequence; Radix ignores synthetic pointerdown events.
+  await user.click(document.querySelector(".auto-overlay-backdrop")!);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onClose).toHaveBeenLastCalledWith("close", {
+    cause: "backdrop",
+    dirty: false,
+  });
+  await user.click(screen.getByText("Open"));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onClose).toHaveBeenLastCalledWith("close", {
+    cause: "escape",
+    dirty: false,
+  });
+});
+
+test("closeOnEscape keeps the dialog open until the close button is used", async () => {
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  function Launcher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          dialog.open({
+            title: "No escape",
+            content: "Content",
+            closeOnEscape: false,
+            onClose,
+          })
+        }
+      >
+        Open
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <Launcher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open"));
+  await user.keyboard("{Escape}");
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(onClose).not.toHaveBeenCalled();
+  await user.click(screen.getByTestId("rac-dialog-close"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onClose).toHaveBeenLastCalledWith("close", {
+    cause: "close-button",
+    dirty: false,
+  });
+});
+
+test("programmatic close reports its cause", async () => {
+  const beforeClose = vi.fn().mockReturnValue(true);
+  const user = userEvent.setup();
+  let handle: DialogHandle | undefined;
+  function Launcher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          (handle = dialog.open({
+            title: "Handle",
+            content: "Content",
+            beforeClose,
+          }))
+        }
+      >
+        Open
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <Launcher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open"));
+  await act(() => handle!.close());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(beforeClose).toHaveBeenLastCalledWith("close", {
+    cause: "programmatic",
+    dirty: false,
+  });
+});
+
+test("submit reports dirty edits", async () => {
+  const beforeClose = vi.fn().mockReturnValue(true);
+  const user = userEvent.setup();
+  function Launcher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          dialog.open({
+            title: "Edit",
+            fields: [{ name: "name", label: "Name" }],
+            defaultValue: { name: "" },
+            beforeClose,
+          })
+        }
+      >
+        Open
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <Launcher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open"));
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "edit");
+  await user.click(screen.getByTestId("rac-ok"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(beforeClose).toHaveBeenLastCalledWith("submit", {
+    cause: "submit",
+    dirty: true,
+  });
+});
+
+test("content-only dialogs are never dirty under preventDataLoss", async () => {
+  const onClose = vi.fn();
+  const user = userEvent.setup();
+  function Launcher() {
+    const dialog = useAutoDialog();
+    return (
+      <button
+        onClick={() =>
+          dialog.open({
+            title: "Content only",
+            content: "Content",
+            preventDataLoss: true,
+            onClose,
+          })
+        }
+      >
+        Open
+      </button>
+    );
+  }
+  render(
+    <AutoDialogProvider>
+      <Launcher />
+    </AutoDialogProvider>,
+  );
+  await user.click(screen.getByText("Open"));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(onClose).toHaveBeenLastCalledWith("close", {
+    cause: "escape",
+    dirty: false,
+  });
 });
