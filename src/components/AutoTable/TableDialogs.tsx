@@ -1,10 +1,17 @@
+import { useState } from "react";
 import { isProductionBuild } from "../../core/env";
 import type { TipComponent } from "../../core/tip";
 import { useAutoText } from "../../core/i18n";
 import { AutoDialog } from "../AutoDialog";
 import { SettingsPanel } from "./SettingsPanel";
 import { deriveFormFields } from "./deriveFormFields";
-import { active, type TableSettings } from "./settings";
+import {
+  active,
+  isActiveTabDefault,
+  resetActiveTab,
+  type Layout,
+  type TableSettings,
+} from "./settings";
 import type { AutoColumn, TableQuery } from "./types";
 import type { Field } from "../../core/types";
 
@@ -18,6 +25,7 @@ export interface TableDialogsProps<T extends object> {
   // Settings dialog
   draft: TableSettings | null;
   setDraft: (settings: TableSettings | null) => void;
+  defaultLayout?: Partial<Layout>;
   saveSettings: (settings: TableSettings) => void;
   /** True when `query` is controlled: settings apply proposes through `onQueryChange`; the parent owns the effective query. */
   controlled: boolean;
@@ -46,6 +54,7 @@ export function TableDialogs<T extends object>({
   sourceRefresh,
   draft,
   setDraft,
+  defaultLayout,
   saveSettings,
   controlled,
   query,
@@ -62,22 +71,63 @@ export function TableDialogs<T extends object>({
 }: TableDialogsProps<T>) {
   const tr = useAutoText();
   const fields = formFields ?? deriveFormFields(columns);
+  const [settingsTab, setSettingsTab] = useState<keyof TableSettings>("layout");
+  const keys = columns.map((c) => c.key);
+  const exportKeys = columns
+    .filter((c) => c.export !== false)
+    .map((c) => c.key);
+  const isCurrentTabDefault = draft
+    ? isActiveTabDefault(draft, settingsTab, keys, defaultLayout, exportKeys)
+    : true;
 
   return (
     <>
       <AutoDialog
         open={!!draft}
         onOpenChange={(open) => {
-          if (!open) setDraft(null);
+          if (!open) {
+            setDraft(null);
+            setSettingsTab("layout");
+          }
         }}
         title={tr("Table settings")}
-        width={760}
+        width={680}
+        draggable
+        extraActions={
+          <div className="auto-settings-footer-left">
+            <button
+              type="button"
+              className="auto-settings-link-btn"
+              data-testid="rac-settings-reset-tab"
+              disabled={isCurrentTabDefault}
+              onClick={() => {
+                if (!draft) return;
+                setDraft(
+                  resetActiveTab(
+                    draft,
+                    settingsTab,
+                    keys,
+                    defaultLayout,
+                    exportKeys,
+                  ),
+                );
+              }}
+            >
+              {tr("Reset tab")}
+            </button>
+            <span className="auto-settings-footer-hint">
+              {tr("Previewing live · Save on OK")}
+            </span>
+          </div>
+        }
         content={
           draft && (
             <SettingsPanel
               value={draft}
               columns={columns}
               onChange={setDraft}
+              tab={settingsTab}
+              onTabChange={setSettingsTab}
             />
           )
         }

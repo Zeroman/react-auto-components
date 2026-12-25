@@ -153,6 +153,9 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 | `batchActions`                  | `(selectedRows: T[]) => ReactNode`。选中行时在动态选择条中展示的批量操作。`onDelete` 也会在此渲染“删除所选”按钮。                                                                                                                                                                                                                                                      |
 | `headerExtra`                   | 顶部左侧标题和记录数旁的扩展内容。                                                                                                                                                                                                                                                                                                                                     |
 | `reorderableColumns`            | 默认 `true`。允许直接拖拽表头调整列顺序。列上可设置 `reorderable: false` 单独禁用拖拽。调整后的顺序自动持久化到布局设置中。                                                                                                                                                                                                                                            |
+| `selection`                     | 默认 `true`。纯展示表格设为 `false`：不渲染选择单元格、不暴露选择状态或批量选择条，固定列偏移会自动调整。 |
+| `resizableColumns`              | 默认 `true`。设为 `false` 时不渲染任何列宽调整手柄。 |
+| `persistence`                   | 默认 `true`。设为 `false` 时布局、排序和筛选交互仍在内存中工作，但不读取或写入 `config.storage` 与 `config.settings`。 |
 | `toolbarActions`                | 刷新、设置、导出和 JSON。默认均在紧凑图标模式下展示（`mode: "icon"`）。可配置 `mode: "text"` 或 `"both"`。`false` 隐藏这四个按钮。对象只关掉设为 `false` 的按钮。`extra` 追加自定义工具。`handle.refresh()` 和 `handle.export()` 仍然可用。                                                                                                                            |
 
 ### 数据源稳定性与原地换源
@@ -174,9 +177,11 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 
 布局、排序、筛选和导出默认进 `config.storage`（即 `localStorage`），也可再走 `config.settings`。`settings.save` / `load` 失败会显示 "Could not save settings" 和重试按钮。内存中的表格继续可用。
 
+设置对话框打开期间，背后的表格实时预览布局改动；**确定**保存草稿，**取消**丢弃。**重置当前页**只把当前页签的活动预设恢复为默认值（包含列定义里的 `hidden` / `pin`），没有差异时禁用。预设按页签划分，其编辑器折叠在**管理预设**之后。密度是分段控件，`默认` 跟随 `density` 属性与 `config.density`。筛选编辑器编辑的是扁平条件列表，嵌套组只能通过 JSON 编辑器修改。对话框可拖拽并保持固定高度，以保证预览可见。
+
 设置里的筛选 JSON 不合法时，显示翻译后的 "Invalid filter"，警告 `RAC-TABLE-FILTER`，并保留上一次筛选。`between` 必须是两项数组。`in` 必须是数组。
 
-`handle.reset()` 清排序、筛选、选择和搜索表单，并把布局收回列的默认值。`handle.refresh()` 重新请求 `dataSource`。`handle.scrollToRow(id)` 在该 id 未加载时什么也不做。
+`handle.reset()` 清排序、筛选、选择和搜索表单，并把布局收回列的默认值（包含列定义的 `hidden` 与 `pin`）。`handle.refresh()` 重新请求 `dataSource`。`handle.scrollToRow(id)` 在该 id 未加载时什么也不做。
 
 ## 前置条件
 

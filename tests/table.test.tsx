@@ -792,8 +792,55 @@ test("searchInline drops the toolbar title and renders the panel in the toolbar"
       searchFields={[...fields]}
     />,
   );
-  expect(classic.querySelector(".auto-toolbar")?.getAttribute(
-    "data-search-inline",
-  )).toBeNull();
+  expect(
+    classic.querySelector(".auto-toolbar")?.getAttribute("data-search-inline"),
+  ).toBeNull();
   expect(classic.querySelector(".auto-root > .auto-search")).not.toBeNull();
+});
+
+test("display-only tables omit selection and resize controls without changing column offsets", () => {
+  render(
+    <AutoTable
+      id="display-only"
+      data={[{ id: "1", name: "A" }]}
+      rowKey="id"
+      selection={false}
+      resizableColumns={false}
+      virtual={false}
+      columns={[{ key: "name", label: "Name", pin: "left", width: 100 }]}
+    />,
+  );
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("separator")).toBeNull();
+  expect(screen.getByRole("cell", { name: "A" }).style.left).toBe("0px");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+});
+
+test("persistence can be disabled while table interactions keep working", async () => {
+  const u = userEvent.setup();
+  const storage = { get: vi.fn(), set: vi.fn(), remove: vi.fn() };
+  const settings = {
+    load: vi.fn().mockResolvedValue(null),
+    save: vi.fn().mockResolvedValue(undefined),
+  };
+  render(
+    <AutoConfigProvider config={{ storage, settings }}>
+      <AutoTable
+        id="memory-only"
+        data={data}
+        rowKey="id"
+        persistence={false}
+        virtual={false}
+        columns={[{ key: "age", label: "Age" }]}
+      />
+    </AutoConfigProvider>,
+  );
+  await u.click(screen.getByRole("button", { name: "Sort Age" }));
+  expect(
+    screen.getByRole("button", { name: "Sort Age" }).closest("th"),
+  ).toHaveAttribute("aria-sort", "ascending");
+  expect(storage.get).not.toHaveBeenCalled();
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(settings.load).not.toHaveBeenCalled();
+  expect(settings.save).not.toHaveBeenCalled();
 });

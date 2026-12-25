@@ -52,13 +52,13 @@ test("local standard table density overrides global compact and survives reload"
   await expect(table).toHaveAttribute("data-density", "compact");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(/^Density/).selectOption("normal");
+  await dialog.getByRole("radio", { name: "Normal" }).click();
   await dialog.getByRole("button", { name: "OK", exact: true }).click();
   await expect(table).toHaveAttribute("data-density", "normal");
   await page.reload();
   await expect(table).toHaveAttribute("data-density", "normal");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await dialog.getByLabel(/^Density/).selectOption("inherit");
+  await dialog.getByRole("radio", { name: "Default" }).click();
   await dialog.getByRole("button", { name: "OK", exact: true }).click();
   await expect(table).toHaveAttribute("data-density", "compact");
 });

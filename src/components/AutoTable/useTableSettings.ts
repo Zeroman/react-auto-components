@@ -7,12 +7,18 @@ export function useTableSettings(
   keys: string[],
   versions: Partial<Record<keyof TableSettings, string | number>> = {},
   base: Partial<Layout> = {},
+  persistence = true,
 ) {
   const services = useAutoConfig();
   const key = `${services.namespace}:table:${id}`;
-  const signature = JSON.stringify([key, keys, versions]);
+  const signature = JSON.stringify([key, keys, versions, persistence]);
   const [settings, set] = useState(() =>
-    reconcileSettings(services.storage.get(key), keys, versions, base),
+    reconcileSettings(
+      persistence ? services.storage.get(key) : null,
+      keys,
+      versions,
+      base,
+    ),
   );
   const [error, setError] = useState("");
   const revision = useRef(0);
@@ -26,9 +32,16 @@ export function useTableSettings(
   }, []);
   useEffect(() => {
     const rev = ++revision.current;
-    set(reconcileSettings(services.storage.get(key), keys, versions, base));
+    set(
+      reconcileSettings(
+        persistence ? services.storage.get(key) : null,
+        keys,
+        versions,
+        base,
+      ),
+    );
     let alive = true;
-    if (services.settings)
+    if (persistence && services.settings)
       services.settings
         .load(key)
         .then((saved) => {
@@ -42,12 +55,13 @@ export function useTableSettings(
     return () => {
       alive = false;
     };
-  }, [signature, services.storage, services.settings]);
+  }, [signature, services.storage, services.settings, persistence]);
   function update(next: TableSettings) {
     revision.current++;
     set(next);
-    services.storage.set(key, next);
     setError("");
+    if (!persistence) return;
+    services.storage.set(key, next);
     if (services.settings) {
       const adapter = services.settings;
       queue.current = queue.current

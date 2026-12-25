@@ -122,6 +122,8 @@ export function TableHeader<T extends object>({
   allSelected,
   indeterminate,
   onSelectAll,
+  selection = true,
+  resizable = true,
   onReorder,
   reorderable = true,
   pin,
@@ -146,6 +148,8 @@ export function TableHeader<T extends object>({
   allSelected: boolean;
   indeterminate?: boolean;
   onSelectAll: (value: boolean) => void;
+  selection?: boolean;
+  resizable?: boolean;
 }) {
   const tr = useAutoText();
   const checkRef = useRef<HTMLInputElement>(null);
@@ -170,20 +174,22 @@ export function TableHeader<T extends object>({
   return (
     <thead>
       <tr>
-        <th
-          className="auto-table-cell-selection"
-          style={{
-            width: 44,
-          }}
-        >
-          <input
-            ref={checkRef}
-            type="checkbox"
-            aria-label={tr("Select current page")}
-            checked={allSelected}
-            onChange={(e) => onSelectAll(e.target.checked)}
-          />
-        </th>
+        {selection && (
+          <th
+            className="auto-table-cell-selection"
+            style={{
+              width: 44,
+            }}
+          >
+            <input
+              ref={checkRef}
+              type="checkbox"
+              aria-label={tr("Select current page")}
+              checked={allSelected}
+              onChange={(e) => onSelectAll(e.target.checked)}
+            />
+          </th>
+        )}
         {columns.map((c) => {
           const activeSort = sort.find((s) => s.id === c.key);
           const isFiltered = filterChildren.some(
@@ -384,51 +390,53 @@ export function TableHeader<T extends object>({
                     </button>
                   </Popover>
                 )}
-                <span
-                  className="auto-resize"
-                  role="separator"
-                  tabIndex={0}
-                  aria-orientation="vertical"
-                  aria-label={tr("Resize column {0}", [c.label ?? c.key])}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                {resizable && (
+                  <span
+                    className="auto-resize"
+                    role="separator"
+                    tabIndex={0}
+                    aria-orientation="vertical"
+                    aria-label={tr("Resize column {0}", [c.label ?? c.key])}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        onResize(
+                          c.key,
+                          Math.max(
+                            c.minWidth ?? 60,
+                            Number(style(c).width) +
+                              (e.key === "ArrowRight" ? 10 : -10),
+                          ),
+                        );
+                      }
+                    }}
+                    onPointerDown={(e) => {
                       e.preventDefault();
-                      onResize(
-                        c.key,
-                        Math.max(
+                      const start = e.clientX,
+                        base = Number(style(c).width),
+                        el = e.currentTarget;
+                      el.setPointerCapture(e.pointerId);
+                      let size = base;
+                      const move = (ev: PointerEvent) => {
+                        size = Math.max(
                           c.minWidth ?? 60,
-                          Number(style(c).width) +
-                            (e.key === "ArrowRight" ? 10 : -10),
-                        ),
-                      );
-                    }
-                  }}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    const start = e.clientX,
-                      base = Number(style(c).width),
-                      el = e.currentTarget;
-                    el.setPointerCapture(e.pointerId);
-                    let size = base;
-                    const move = (ev: PointerEvent) => {
-                      size = Math.max(
-                        c.minWidth ?? 60,
-                        base + ev.clientX - start,
-                      );
-                      el.style.transform = `translateX(${size - base}px)`;
-                    };
-                    const end = () => {
-                      el.style.transform = "";
-                      onResize(c.key, size);
-                      el.removeEventListener("pointermove", move);
-                      el.removeEventListener("pointerup", end);
-                      el.removeEventListener("pointercancel", end);
-                    };
-                    el.addEventListener("pointermove", move);
-                    el.addEventListener("pointerup", end);
-                    el.addEventListener("pointercancel", end);
-                  }}
-                />
+                          base + ev.clientX - start,
+                        );
+                        el.style.transform = `translateX(${size - base}px)`;
+                      };
+                      const end = () => {
+                        el.style.transform = "";
+                        onResize(c.key, size);
+                        el.removeEventListener("pointermove", move);
+                        el.removeEventListener("pointerup", end);
+                        el.removeEventListener("pointercancel", end);
+                      };
+                      el.addEventListener("pointermove", move);
+                      el.addEventListener("pointerup", end);
+                      el.addEventListener("pointercancel", end);
+                    }}
+                  />
+                )}
               </div>
             </th>
           );

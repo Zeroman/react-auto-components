@@ -188,6 +188,8 @@ export interface TableBaseProps<T extends object> extends TipConfig {
   getChildren?: (row: T) => T[] | undefined;
   renderExpanded?: (row: T) => ReactNode;
   expandAll?: boolean;
+  /** Whether row selection checkboxes and batch selection are enabled. Default `true`. */
+  selection?: boolean;
   onSelectionChange?: (rows: T[]) => void;
   /**
    * Primary or custom business actions displayed on the right of the header toolbar
@@ -213,6 +215,10 @@ export interface TableBaseProps<T extends object> extends TipConfig {
   toolbarActions?: boolean | TableToolbarActions;
   /** Multi-column sort tags (2+ fields) share the title row by default; "separate" places them below the toolbar. */
   sortTagsLayout?: "inline" | "separate";
+  /** Whether column widths can be changed from the header. Default `true`. */
+  resizableColumns?: boolean;
+  /** Whether layout, sort, and filter settings use storage adapters. Default `true`; UI state still works when disabled. */
+  persistence?: boolean;
   /**
    * Whether column headers can be dragged to reorder columns. Defaults to true.
    * Reordering updates and saves the table layout settings.

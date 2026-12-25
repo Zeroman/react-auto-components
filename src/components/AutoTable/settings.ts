@@ -61,6 +61,99 @@ export function replaceActive<V>(g: Presets<V>, value: V): Presets<V> {
     presets: g.presets.map((p) => (p.id === g.activeId ? { ...p, value } : p)),
   };
 }
+function sameSet(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(b);
+  return a.every((item) => set.has(item));
+}
+function activePins(
+  pin: Record<string, "left" | "right" | null | undefined>,
+): Record<string, "left" | "right"> {
+  const out: Record<string, "left" | "right"> = {};
+  for (const [k, v] of Object.entries(pin)) {
+    if (v === "left" || v === "right") out[k] = v;
+  }
+  return out;
+}
+/** Resets only the active preset inside one settings tab back to its default value. */
+export function resetActiveTab(
+  settings: TableSettings,
+  tab: keyof TableSettings,
+  keys: string[],
+  base: Partial<Layout> = {},
+  exportKeys: string[] = keys,
+): TableSettings {
+  const fresh = initialSettings(keys, base);
+  if (tab === "layout") {
+    return {
+      ...settings,
+      layout: replaceActive(settings.layout, fresh.layout.presets[0].value),
+    };
+  }
+  if (tab === "sort") {
+    return {
+      ...settings,
+      sort: replaceActive(settings.sort, fresh.sort.presets[0].value),
+    };
+  }
+  if (tab === "filter") {
+    return {
+      ...settings,
+      filter: replaceActive(settings.filter, fresh.filter.presets[0].value),
+    };
+  }
+  return {
+    ...settings,
+    export: replaceActive(settings.export, {
+      ...fresh.export.presets[0].value,
+      columns: [...exportKeys],
+    }),
+  };
+}
+/** True when the active preset inside `tab` matches its initial default value. */
+export function isActiveTabDefault(
+  settings: TableSettings,
+  tab: keyof TableSettings,
+  keys: string[],
+  base: Partial<Layout> = {},
+  exportKeys: string[] = keys,
+): boolean {
+  const fresh = initialSettings(keys, base);
+  if (tab === "layout") {
+    const cur = active(settings.layout);
+    const def = fresh.layout.presets[0].value;
+    const curPins = activePins(cur.pin);
+    const defPins = activePins(def.pin);
+    const pinKeys = Object.keys(curPins);
+    return (
+      cur.density === def.density &&
+      cur.order.length === def.order.length &&
+      cur.order.every((k, i) => k === def.order[i]) &&
+      sameSet(cur.hidden, def.hidden) &&
+      Object.keys(cur.widths).length === 0 &&
+      pinKeys.length === Object.keys(defPins).length &&
+      pinKeys.every((k) => curPins[k] === defPins[k])
+    );
+  }
+  if (tab === "sort") {
+    return active(settings.sort).length === 0;
+  }
+  if (tab === "filter") {
+    const cur = active(settings.filter);
+    return (
+      cur.kind === "group" &&
+      cur.operator === "and" &&
+      cur.children.length === 0
+    );
+  }
+  const cur = active(settings.export);
+  return (
+    cur.fileName === "export" &&
+    cur.format === "csv" &&
+    cur.scope === "filtered" &&
+    sameSet(cur.columns, exportKeys)
+  );
+}
 export function reconcileSettings(
   saved: unknown,
   keys: string[],

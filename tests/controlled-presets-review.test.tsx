@@ -28,6 +28,7 @@ test("controlled settings still save explicitly created named presets", async ()
   );
   await u.click(screen.getByText("Settings"));
   await u.click(screen.getByRole("button", { name: "Sort" }));
+  await u.click(screen.getByRole("button", { name: "Manage presets" }));
   await u.type(
     screen.getByRole("textbox", { name: "Preset name" }),
     "Review preset",

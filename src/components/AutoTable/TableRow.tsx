@@ -19,6 +19,7 @@ export interface TableRowProps<T extends object> {
   current: string;
   setCurrent: (id: string) => void;
   selected: boolean;
+  selection?: boolean;
   effectiveVirtual: boolean;
   renderExpanded?: (row: T) => ReactNode;
   rowClassName?: (row: T) => string | undefined;
@@ -43,6 +44,7 @@ export function TableRow<T extends object>({
   current,
   setCurrent,
   selected,
+  selection = true,
   effectiveVirtual,
   renderExpanded,
   rowClassName,
@@ -70,14 +72,16 @@ export function TableRow<T extends object>({
       }}
       onClick={() => setCurrent(row.id)}
     >
-      <td className="auto-table-cell-selection">
-        <input
-          type="checkbox"
-          aria-label={tr("Select row {0}", [row.id])}
-          checked={selected}
-          onChange={row.getToggleSelectedHandler()}
-        />
-      </td>
+      {selection && (
+        <td className="auto-table-cell-selection">
+          <input
+            type="checkbox"
+            aria-label={tr("Select row {0}", [row.id])}
+            checked={selected}
+            onChange={row.getToggleSelectedHandler()}
+          />
+        </td>
+      )}
       {ordered.map((c, ci) => {
         let span = 1;
         if (c.merge) {

@@ -394,6 +394,7 @@ test("saving a preset works without crypto.randomUUID (non-secure context)", asy
   }
   try {
     render(<Panel />);
+    await u.click(screen.getByRole("button", { name: "Manage presets" }));
     await u.type(screen.getByLabelText("Preset name"), "My preset");
     await u.click(screen.getByRole("button", { name: "Save as new preset" }));
     expect(

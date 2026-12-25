@@ -124,6 +124,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     height = 440,
     rowHeight = 40,
     pagination = true,
+    selection = true,
   } = props;
   const [localQuery, setLocalQuery] = useState<TableQuery>({
     pageIndex: 0,
@@ -209,18 +210,25 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       .map((column) => resolveColumn(column, services.columns));
   }, [props.columns, props.data, services]);
   const keys = columns.map((c) => c.key);
+  const defaultLayout = {
+    hidden: columns.filter((c) => c.hidden).map((c) => c.key),
+    pin: Object.fromEntries(
+      columns.filter((c) => c.pin).map((c) => [c.key, c.pin]),
+    ),
+  };
   const {
     settings,
     update: saveSettings,
     error: settingsError,
     retry,
-  } = useTableSettings(id, keys, props.versions, {
-    hidden: columns.filter((c) => c.hidden).map((c) => c.key),
-    pin: Object.fromEntries(
-      columns.filter((c) => c.pin).map((c) => [c.key, c.pin]),
-    ),
-  });
-  const layout = active(settings.layout);
+  } = useTableSettings(
+    id,
+    keys,
+    props.versions,
+    defaultLayout,
+    props.persistence ?? true,
+  );
+  const layout = active((draft ?? settings).layout);
   const tipComponent =
     props.tipComponent ??
     services.table?.tipComponent ??
@@ -425,7 +433,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       width: 1000,
     },
   });
-  const selectedRows = selectionValues(selected);
+  const selectedRows = selection ? selectionValues(selected) : [];
   const scopeRows = (scope: RowScope) =>
     scope === "selected"
       ? selectedRows
@@ -463,7 +471,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
   useImperativeHandle(props.ref, () => ({
     refresh: source.refresh,
     reset() {
-      saveSettings(initialSettings(keys));
+      saveSettings(initialSettings(keys, defaultLayout));
       changeSelection({});
       setSearchEpoch((epoch) => epoch + 1);
       const next = {
@@ -492,8 +500,8 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
   }));
   const width = (c: AutoColumn<T>) => layout.widths[c.key] ?? c.width ?? 150;
   const columnStyle = useMemo(
-    () => stickyColumnStyles(ordered, layout.pin, layout.widths),
-    [ordered, layout.pin, layout.widths],
+    () => stickyColumnStyles(ordered, layout.pin, layout.widths, selection),
+    [ordered, layout.pin, layout.widths, selection],
   );
   const cellStyle = (column: AutoColumn<T>) => columnStyle.get(column.key)!;
   const renderRows = effectiveVirtual
@@ -573,7 +581,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     query.pageIndex,
   ]);
   const colCount =
-    ordered.length + 1 + (props.onEdit || props.onDelete ? 1 : 0);
+    ordered.length +
+    (selection ? 1 : 0) +
+    (props.onEdit || props.onDelete ? 1 : 0);
   const sortTags = query.sort.length > 1 && (
     <div className="auto-actions auto-sort-tags">
       {query.sort.map((s) => (
@@ -935,7 +945,10 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                   props.rowActions?.length ? openRowMenu : undefined
                 }
                 style={{
-                  minWidth: ordered.reduce((n, c) => n + width(c), 44),
+                  minWidth: ordered.reduce(
+                    (n, c) => n + width(c),
+                    selection ? 44 : 0,
+                  ),
                   width: "100%",
                   tableLayout: "fixed",
                 }}
@@ -949,6 +962,8 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                   filter={query.filter}
                   style={cellStyle}
                   hasActions={!!(props.onEdit || props.onDelete)}
+                  selection={selection}
+                  resizable={props.resizableColumns ?? true}
                   allSelected={
                     rows.length > 0 && rows.every((r) => selected[r.id])
                   }
@@ -1038,6 +1053,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                       current={current}
                       setCurrent={setCurrent}
                       selected={!!selected[row.id]}
+                      selection={selection}
                       effectiveVirtual={effectiveVirtual}
                       renderExpanded={props.renderExpanded}
                       rowClassName={props.rowClassName}
@@ -1088,9 +1104,11 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                 {ordered.some((c) => c.summary) && (
                   <tfoot>
                     <tr>
-                      <td className="auto-table-cell-selection">
-                        {tr("Total")}
-                      </td>
+                      {selection && (
+                        <td className="auto-table-cell-selection">
+                          {tr("Total")}
+                        </td>
+                      )}
                       {ordered.map((c) => (
                         <td key={c.key} style={cellStyle(c)}>
                           {summaryContent(c)}
@@ -1126,6 +1144,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         sourceRefresh={source.refresh}
         draft={draft}
         setDraft={setDraft}
+        defaultLayout={defaultLayout}
         saveSettings={saveSettings}
         controlled={props.query !== undefined}
         query={query}

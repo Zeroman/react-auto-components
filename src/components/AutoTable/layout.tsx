@@ -7,6 +7,7 @@ export function stickyColumnStyles<T extends object>(
   columns: readonly AutoColumn<T>[],
   pin: Record<string, "left" | "right" | null | undefined>,
   widths: Record<string, number>,
+  selection = true,
 ): Map<string, CSSProperties> {
   const widthOf = (column: AutoColumn<T>) =>
     widths[column.key] ?? column.width ?? 150;
@@ -18,7 +19,7 @@ export function stickyColumnStyles<T extends object>(
     else if (side === "right") right.push(column);
   }
   const offset = new Map<string, number>();
-  let leftEdge = 44;
+  let leftEdge = selection ? 44 : 0;
   for (const column of left) {
     offset.set(column.key, leftEdge);
     leftEdge += widthOf(column);

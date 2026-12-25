@@ -153,6 +153,9 @@ For isolated renders during AI/browser verification, see the [deterministic test
 | `batchActions`                  | `(selectedRows: T[]) => ReactNode`. Custom batch action buttons displayed in the dynamic selection bar when rows are selected. `onDelete` renders `Delete selected` here.                                                                                                                                                                                        |
 | `headerExtra`                   | Extra content adjacent to title and record count in the left header toolbar.                                                                                                                                                                                                                                                                                     |
 | `reorderableColumns`            | Default `true`. Enable dragging column headers directly to reorder columns. Column `reorderable: false` disables reordering for a specific column. Reordering persists to saved layout settings.                                                                                                                                                                 |
+| `selection`                     | Default `true`. Set `false` for display-only tables: selection cells, selection state exposure, and the batch selection bar are omitted; pinned-column offsets adjust automatically. |
+| `resizableColumns`              | Default `true`. Set `false` to omit all column resize handles. |
+| `persistence`                   | Default `true`. Set `false` to keep layout, sort, and filter interactions in memory without reading or writing `config.storage` or `config.settings`. |
 | `toolbarActions`                | Refresh, settings, export, and JSON. Default all shown in compact icon mode (`mode: "icon"`). Set `mode: "text"` or `"both"` to customize button appearance. `false` hides the four buttons. An object hides only the buttons set to `false`. `extra` appends custom tools. `handle.refresh()` and `handle.export()` stay available.                             |
 
 ### Data source stability and in-place switching
@@ -174,9 +177,11 @@ When switching data sources (`source` or `dataSource` changes), `AutoTable` swit
 
 Saved layout, sort, filter, and export use `config.storage` (`localStorage` by default) and, when set, `config.settings`. A failed `settings.save` / `load` shows "Could not save settings" and a retry button. The in-memory table keeps working.
 
+While the settings dialog is open, the table behind it previews layout edits live; **OK** saves the draft and **Cancel** discards it. **Reset tab** restores only the active preset of the current tab to its defaults — column `hidden` / `pin` definitions included — and is disabled when nothing differs. Presets are scoped per tab and their editor stays collapsed behind **Manage presets**. Density is a segmented control whose `Default` follows the `density` prop and `config.density`. The filter editor edits a flat condition list; nested groups stay editable through the JSON editor only. The dialog is draggable and keeps a fixed height so the preview stays visible.
+
 Invalid filter JSON in the settings dialog shows the translated "Invalid filter", warns `RAC-TABLE-FILTER`, and keeps the previous filter. `between` must be a two-item array. `in` must be an array.
 
-`handle.reset()` clears sort, filter, selection and the search form, and puts the layout back on the column defaults. `handle.refresh()` re-runs `dataSource`. `handle.scrollToRow(id)` does nothing when that id is not loaded.
+`handle.reset()` clears sort, filter, selection and the search form, and puts the layout back on the column defaults, including column `hidden` and `pin`. `handle.refresh()` re-runs `dataSource`. `handle.scrollToRow(id)` does nothing when that id is not loaded.
 
 The table root is `data-testid="rac-table-{id}"`. Inside it: `rac-add`, `rac-delete-selected`, `rac-refresh`, `rac-settings`, `rac-export`, `rac-edit-{rowId}`, `rac-delete-{rowId}`. The ids do not follow the UI language. See [llms.txt](../llms.txt).
 
