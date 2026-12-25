@@ -118,10 +118,6 @@ export function RacFormLiveDemo() {
           <h3>{value.name || tr("Untitled project")}</h3>
           <dl>
             <div>
-              <dt>{tr("Project name")}</dt>
-              <dd>{value.name || tr("Untitled project")}</dd>
-            </div>
-            <div>
               <dt>{tr("Project budget")}</dt>
               <dd>{value.budget ?? tr("Empty budget")}</dd>
             </div>
@@ -147,13 +143,16 @@ export function RacFormLiveDemo() {
         </article>
       </div>
       <div className="rac-live-columns">
-        <div className="card">
+        <div className="card rac-live-state-card">
           <h3>{tr("Current value")}</h3>
           <pre data-testid="rac-form-json">
             {JSON.stringify(projectJson(value), null, 2)}
           </pre>
         </div>
-        <div className="card" data-testid="rac-form-submitted">
+        <div
+          className="card rac-live-state-card"
+          data-testid="rac-form-submitted"
+        >
           <h3>{tr("Submitted value")}</h3>
           <pre>
             {submitted
@@ -274,13 +273,13 @@ export function RacSearchLiveDemo() {
         </div>
       </div>
       <div className="rac-live-columns">
-        <div className="card">
+        <div className="card rac-live-state-card">
           <h3>{tr("Criteria draft")}</h3>
           <pre data-testid="rac-search-draft">
             {JSON.stringify(draft, null, 2)}
           </pre>
         </div>
-        <div className="card">
+        <div className="card rac-live-state-card">
           <h3>{tr("Applied criteria")}</h3>
           <pre data-testid="rac-search-applied">
             {JSON.stringify(applied, null, 2)}

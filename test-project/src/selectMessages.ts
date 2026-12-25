@@ -1,7 +1,7 @@
 // Select demo catalog: other locales fall back to English.
 const messages: Record<string, Record<string, string>> = {
   en: {
-    "Grouped & virtualized select": "Grouped & virtualized select",
+    "Grouped & virtualized select": "Grouped & virtualized",
     Grouped: "Grouped",
     "Grouped options with single and multiple selection.":
       "Grouped options with single and multiple selection.",
@@ -84,7 +84,7 @@ const messages: Record<string, Record<string, string>> = {
     Large: "Large",
     "Loading switch": "Loading switch",
     Notifications: "Notifications",
-    "Date, range & fast picker": "Date, range & fast picker",
+    "Date, range & fast picker": "Date, time & range",
     "Date, Time & Range": "Date, Time & Range",
     "Single date, datetime, date range with shortcuts, and AutoForm integration.":
       "Single date, datetime, date range with shortcuts, and AutoForm integration.",
@@ -113,7 +113,7 @@ const messages: Record<string, Record<string, string>> = {
     Q4: "Q4",
   },
   "zh-CN": {
-    "Grouped & virtualized select": "分组与虚拟列表选择器",
+    "Grouped & virtualized select": "分组与虚拟选择",
     Grouped: "分组选项",
     "Grouped options with single and multiple selection.":
       "分组选项支持单选和多选。",
@@ -187,7 +187,7 @@ const messages: Record<string, Record<string, string>> = {
     Large: "大",
     "Loading switch": "加载中开关",
     Notifications: "通知开关",
-    "Date, range & fast picker": "日期、区间与高性能选择器",
+    "Date, range & fast picker": "日期、时间与区间",
     "Date, Time & Range": "日期、时间与区间",
     "Single date, datetime, date range with shortcuts, and AutoForm integration.":
       "单日期、日期时间、带快捷项的区间选择以及 AutoForm 集成。",
@@ -200,8 +200,7 @@ const messages: Record<string, Record<string, string>> = {
       "未展开的日期选择器仅渲染轻量输入框，不挂载日历网格与浮动定位监听，同时渲染 500 个依然瞬时响应。",
     "Remount 500 Pickers": "重新挂载 500 个选择器",
     "Mounted: {0} pickers": "已挂载：{0} 个选择器",
-    "AutoDatePicker — Date, Time & Range":
-      "AutoDatePicker — 日期、时间与区间",
+    "AutoDatePicker — Date, Time & Range": "AutoDatePicker — 日期、时间与区间",
     "Lazy calendar popover with month/year switching, range selection, time picker, shortcuts, and AutoForm integration.":
       "支持惰性日历弹窗、年月切换、区间选择、时间选择、快捷项与 AutoForm 集成。",
     "Single Date": "单个日期",

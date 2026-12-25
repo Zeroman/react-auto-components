@@ -109,6 +109,33 @@ const dialogIcon = (
   </NavIcon>
 );
 
+const selectIcon = (
+  <NavIcon>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M7 10h6" />
+    <path d="M7 14h4" />
+    <path d="m14 11 2 2 2-2" />
+  </NavIcon>
+);
+
+const dateIcon = (
+  <NavIcon>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M16 3v4" />
+    <path d="M8 3v4" />
+    <path d="M3 10h18" />
+  </NavIcon>
+);
+
+const menuIcon = (
+  <NavIcon>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+    <path d="M13 9h4" />
+    <path d="M13 13h4" />
+  </NavIcon>
+);
+
 const tabsIcon = (
   <NavIcon>
     <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -235,12 +262,12 @@ function PageExample({
 const pages: ReadonlyArray<readonly [string, ReactNode, string, string]> = [
   ["table", tableIcon, "AutoTable", "Smart table"],
   ["form", formIcon, "AutoForm", "Dynamic form"],
-  ["select", formIcon, "AutoSelect", "Grouped & virtualized select"],
-  ["date", formIcon, "AutoDatePicker", "Date, range & fast picker"],
+  ["select", selectIcon, "AutoSelect", "Grouped & virtualized select"],
+  ["date", dateIcon, "AutoDatePicker", "Date, range & fast picker"],
   ["search", searchIcon, "AutoSearch", "Search panel"],
   ["dialog", dialogIcon, "AutoDialog", "Dialog"],
   ["tabs", tabsIcon, "AutoTabs", "Tab navigation"],
-  ["menu", tabsIcon, "AutoMenu", "mock.menuPage"],
+  ["menu", menuIcon, "AutoMenu", "mock.menuPage"],
   ["chat", chatIcon, "AutoChat", "chat.title"],
   ["tree-demo", treeIcon, "AutoNav", "Component Tree Navigation"],
 ];
@@ -392,6 +419,22 @@ function AppContent() {
                 {pages.find((p) => p[0] === page)?.[2] ?? page}
               </span>
               <div className="auto-actions">
+                <a
+                  className="topbar-link"
+                  href="https://github.com/Zeroman/react-auto-components/blob/main/llms.txt"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  llms.txt
+                </a>
+                <a
+                  className="topbar-link"
+                  href="https://github.com/Zeroman/react-auto-components"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  GitHub
+                </a>
                 <LanguagePicker />
                 <button
                   onClick={() => setSettingsOpen(true)}
@@ -410,7 +453,7 @@ function AppContent() {
                 <div className="auto-actions">
                   <button
                     type="button"
-                    className="code-button"
+                    className="code-button code-button-ghost"
                     data-testid="open-nav-debug"
                     onClick={() => setNavOpen(true)}
                   >

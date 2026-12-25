@@ -224,6 +224,32 @@ textarea[aria-invalid="true"]:focus-visible {
   min-width: 0;
 }
 
+.topbar-link {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #4a5d51;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.topbar-link:hover {
+  background: #edf3ee;
+  color: #24674f;
+}
+
+.topbar-link:focus-visible {
+  outline: 2px solid #23745c;
+  outline-offset: 1px;
+}
+
 .topbar button {
   background: none;
   border: 0;
@@ -256,11 +282,12 @@ textarea[aria-invalid="true"]:focus-visible {
   user-select: none;
 }
 
+.language-picker .language-icon,
 .language-picker span {
   display: inline-flex;
   align-items: center;
-  font-size: 14px;
-  line-height: 1;
+  color: #52665a;
+  flex-shrink: 0;
 }
 
 .language-picker select {
@@ -274,7 +301,7 @@ textarea[aria-invalid="true"]:focus-visible {
   background: #fff;
   color: #43554b;
   cursor: pointer;
-  max-width: 210px;
+  max-width: 240px;
   text-overflow: ellipsis;
   outline: none;
   transition: border-color 0.15s ease;
@@ -756,7 +783,30 @@ main[data-page="table"] .table-server-demo > .mock-demo {
 .form-demo-layout {
   flex: 0 0 auto;
   flex-wrap: wrap;
-  margin: 0;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 2px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid var(--auto-border, #e0e7e1);
+  font-size: 12px;
+  color: var(--auto-secondary);
+}
+
+.form-demo-layout > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.form-demo-layout select {
+  height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--auto-border, #dce5dd);
+  border-radius: 6px;
+  background: var(--auto-bg, #fff);
+  color: var(--auto-text, #23352c);
+  font-size: 12px;
 }
 
 .form-demo-tabs {
@@ -1238,6 +1288,19 @@ h3 {
   color: #dde8df;
 }
 
+.studio-dark .language-picker .language-icon {
+  color: #9eb5a5;
+}
+
+.studio-dark .topbar-link {
+  color: #9eb5a5;
+}
+
+.studio-dark .topbar-link:hover {
+  background: #243c2e;
+  color: #dde8df;
+}
+
 .studio-dark .language-picker select {
   background: #20362b;
   border-color: #3c5143;
@@ -1405,6 +1468,7 @@ h3 {
     gap: 6px;
   }
   .topbar .breadcrumb,
+  .topbar .topbar-link,
   .version-pill {
     display: none;
   }
@@ -1589,6 +1653,32 @@ h3 {
 .code-button:hover {
   border-color: var(--auto-accent);
   color: #1f7a4d;
+}
+
+.code-button-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #4a5d51;
+  font-weight: 500;
+  padding: 0 10px;
+}
+
+.code-button-ghost:hover {
+  background: #edf3ee;
+  border-color: transparent;
+  color: #24674f;
+}
+
+.studio-dark .code-button-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #9eb5a5;
+}
+
+.studio-dark .code-button-ghost:hover {
+  background: #243c2e;
+  border-color: transparent;
+  color: #dde8df;
 }
 
 .code-viewer {

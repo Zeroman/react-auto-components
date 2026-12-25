@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   detectLocale,
   isPreference,
@@ -54,17 +60,14 @@ export function DemoLanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
   const translate = useCallback(
-    (key: string, fallback?: string) =>
-      translateMessage(locale, key, fallback),
+    (key: string, fallback?: string) => translateMessage(locale, key, fallback),
     [locale],
   );
   const value = useMemo(
     () => ({ locale, preference, setPreference, translate }),
     [locale, preference, setPreference, translate],
   );
-  return (
-    <DemoLanguageContext value={value}>{children}</DemoLanguageContext>
-  );
+  return <DemoLanguageContext value={value}>{children}</DemoLanguageContext>;
 }
 
 export function LanguagePicker({
@@ -101,7 +104,24 @@ export function LanguagePicker({
   }
   return (
     <label className="language-picker">
-      <span aria-hidden="true">◎</span>
+      <svg
+        className="language-icon"
+        viewBox="0 0 24 24"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18" />
+        <path d="M12 3a13.5 13.5 0 0 1 0 18" />
+        <path d="M12 3a13.5 13.5 0 0 0 0 18" />
+      </svg>
       <select
         aria-label={tr("Interface language")}
         data-testid="language-picker"

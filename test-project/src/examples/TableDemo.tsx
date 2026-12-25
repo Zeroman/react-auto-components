@@ -2,7 +2,13 @@ import { useMemo, useState } from "react";
 import { AutoTable } from "@zeroman.yang/react-auto-components";
 import { exportXlsx } from "@zeroman.yang/react-auto-components/xlsx";
 import { useDemoText } from "../i18n";
-import { useDemoData, makeProjects, makeMassiveProjects, createSource, type Project } from "../data";
+import {
+  useDemoData,
+  makeProjects,
+  makeMassiveProjects,
+  createSource,
+  type Project,
+} from "../data";
 import { AutoHeightDemo } from "./AutoHeightDemo";
 import { TreeTableDemo } from "./TreeTableDemo";
 import { ExpandedRowsDemo } from "./ExpandedRowsDemo";
@@ -13,7 +19,9 @@ export function TableDemo({ mode }: { mode: string }) {
   const { columns, fields, searchFields, complexSearchFields } = useDemoData();
   const [rows, setRows] = useState(() => makeProjects(48));
   const [sentQuery, setSentQuery] = useState("");
-  const [layoutMode, setLayoutMode] = useState<"compact" | "classic" | "card">("classic");
+  const [layoutMode, setLayoutMode] = useState<"compact" | "classic" | "card">(
+    "compact",
+  );
   const [showStatusPills, setShowStatusPills] = useState(true);
   const [isHighDensitySearch, setIsHighDensitySearch] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -172,19 +180,18 @@ export function TableDemo({ mode }: { mode: string }) {
       className="table-header-meta"
       style={{ display: "inline-flex", alignItems: "center", gap: 10 }}
     >
-      <span className="decoupled-card-badge">
-        {filteredRows.length.toLocaleString()}
-      </span>
       {filterPills}
     </div>
   );
 
   const headerExtraContent =
-    mode === "remote" ? undefined : mode === "local" && layoutMode === "classic"
-      ? classicExtra
-      : showStatusPills
-        ? filterPills
-        : undefined;
+    mode === "remote"
+      ? undefined
+      : mode === "local" && layoutMode === "classic"
+        ? classicExtra
+        : showStatusPills
+          ? filterPills
+          : undefined;
 
   const tableNode = (
     <AutoTable<Project>
@@ -306,9 +313,7 @@ export function TableDemo({ mode }: { mode: string }) {
       batchActions={(selected) => (
         <button
           type="button"
-          onClick={() =>
-            alert(tr("Archived {0} projects", [selected.length]))
-          }
+          onClick={() => alert(tr("Archived {0} projects", [selected.length]))}
         >
           {tr("Archive selected")} ({selected.length})
         </button>
@@ -329,9 +334,6 @@ export function TableDemo({ mode }: { mode: string }) {
         <div className="decoupled-card-header">
           <div className="decoupled-card-left">
             <h3>{tr("Projects Dashboard")}</h3>
-            <span className="decoupled-card-badge">
-              {filteredRows.length}
-            </span>
             {filterPills}
           </div>
           <div className="decoupled-card-right">

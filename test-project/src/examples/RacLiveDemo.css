@@ -27,14 +27,33 @@
   background: var(--auto-bg, #fff);
   color: var(--auto-text, #202e29);
   border-color: var(--auto-border, #dce4df);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.rac-live-project > p:first-child {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--auto-secondary, #64766b);
+}
+.rac-live-project > h3 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
 }
 .rac-live-project[data-enabled="true"] {
   border-color: var(--auto-accent, #1677ff);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--auto-accent, #1677ff) 12%, transparent);
 }
 .rac-live-project dl {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--auto-border, #dce4df);
 }
 .rac-live-project dt {
   color: var(--auto-secondary, #64766b);
@@ -48,12 +67,24 @@
 .rac-live pre {
   margin: 0;
   overflow: auto;
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: var(--auto-radius, 8px);
-  background: var(--auto-muted, #f4f6f5);
+  background: var(--auto-bg, #fff);
+  border: 1px solid var(--auto-border, #dce4df);
   color: var(--auto-text, #202e29);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
+}
+.rac-live-state-card {
+  background: var(--auto-muted, #f6f8f6);
+  border-style: dashed;
+  padding: 12px 14px;
+}
+.rac-live-state-card h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--auto-secondary, #64766b);
+  margin-bottom: 8px;
 }
 .rac-live-results {
   display: grid;

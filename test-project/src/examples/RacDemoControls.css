@@ -2,8 +2,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  margin: 0 0 12px;
+  gap: 10px 12px;
+  margin: 0;
 }
 .rac-demo-start,
 .rac-demo-stop {
@@ -12,7 +12,7 @@
   background: var(--auto-accent, #1677ff);
   color: var(--auto-bg, #fff);
   font: inherit;
-  padding: 8px 14px;
+  padding: 6px 14px;
   cursor: pointer;
 }
 .rac-demo-start:disabled {
@@ -25,10 +25,25 @@
   outline-offset: 2px;
 }
 .rac-demo-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  color: var(--auto-text, #202e29);
-  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid var(--auto-border, #dce4df);
+  border-radius: 999px;
+  background: var(--auto-muted, #f4f6f5);
+  color: var(--auto-secondary, #4a5d51);
+  font-size: 12px;
   line-height: 1.4;
+}
+.rac-demo-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--auto-accent, #24674f);
+  flex-shrink: 0;
 }
 .rac-demo-overlay {
   position: fixed;
