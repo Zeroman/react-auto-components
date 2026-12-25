@@ -51,6 +51,12 @@ Two fields share a `name`. Thrown from `defaults` while the form mounts.
 
 Fix: unique names. `title`, `tip`, `append`, and `button` have no name and are skipped.
 
+## RAC-FORM-DRAFT-KEY
+
+`AutoForm` `draftKey` changed while the form stayed mounted. The draft is read once on mount, and the opening key keeps receiving edits. Development warning.
+
+Fix: key the form per record (`key={recordId}`) so each `draftKey` mounts its own form and restores its own draft.
+
 ## RAC-CSS-MISSING
 
 Development mode did not find `--auto-text` on `:root`. The stylesheet sets that variable. Without it the page looks unstyled and the DOM does not say why.

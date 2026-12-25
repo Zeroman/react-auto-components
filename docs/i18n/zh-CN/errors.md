@@ -51,6 +51,12 @@ AutoFocus 的 `target` 不是有效的 CSS 选择器。在注册或更新选项�
 
 修复：名字唯一。`title`、`tip`、`append`、`button` 没有名字，不参与检查。
 
+## RAC-FORM-DRAFT-KEY
+
+`AutoForm` 的 `draftKey` 在表单保持挂载时被修改。草稿只在挂载时读取一次，后续编辑仍写入打开时的键。开发环境警告。
+
+修复：按记录给表单加 `key`（`key={recordId}`），让每个 `draftKey` 挂载自己的表单并恢复自己的草稿。
+
 ## RAC-CSS-MISSING
 
 开发模式在 `:root` 上读不到 `--auto-text`。样式表会设置这个变量。没引入样式时页面是乱的，DOM 里看不出原因。

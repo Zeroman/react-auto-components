@@ -32,6 +32,12 @@ export interface AutoFormProps<T extends object>
   value?: T;
   /** Used for the uncontrolled initial value and for reset. Field `defaultValue` fills gaps. */
   defaultValue?: Partial<T>;
+  /** Restore edits after remount at `${namespace}:form-draft:${draftKey}`. Successful submit and reset clear the draft. */
+  draftKey?: string;
+  /** Invalidate a saved draft when its schema or record format changes. Default `1`. */
+  draftVersion?: string | number;
+  /** Browser storage used for drafts. Default `"session"`. */
+  draftStorage?: "session" | "local";
   /** Fires after every accepted edit. Omit it to keep state inside the form. */
   onChange?: (value: T) => void;
   /**

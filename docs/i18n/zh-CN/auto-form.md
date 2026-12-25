@@ -49,6 +49,9 @@ const fields: Field<Draft>[] = [
 | `fields`                    | `readonly Field<T>[]`。不写 `type` 就是文本框。`name` 重复会在挂载时抛 `RAC-FIELD-DUPLICATE`。                                                                                         |
 | `value`                     | 受控值。与内部状态不同时，表单会抄过来并清空错误。父组件不理 `onChange`，输入会弹回。                                                                                                  |
 | `defaultValue`              | 非受控初值，也是重置目标。字段自己的 `defaultValue` 补上省略或值为 `undefined` 的键。普通对象、数组、日期、Map、Set 和正则表达式会复制；`File`、`Blob`、函数及其他类实例保留引用身份。 |
+| `draftKey`                  | 卸载后从 `${namespace}:form-draft:${draftKey}` 恢复编辑内容。已存草稿优先于打开时的受控／非受控初值。只有与当前干净值（打开值、重置或提交目标、受控方推送的值）不同的编辑才会保存，因此从未编辑的表单不会写入。成功提交、重置以及改回干净值都会删除草稿。受控表单恢复草稿时会通过 `onChange` 通知一次，使 `value` 跟上。键在实例内固定：按记录给表单加 `key`（`key={recordId}`），不要原地修改 `draftKey`（`RAC-FORM-DRAFT-KEY`）。 |
+| `draftVersion`              | 字符串或数字，默认 `1`。schema 或记录格式变化时修改它，使旧草稿失效。 |
+| `draftStorage`              | 浏览器 `"session"`（默认）或 `"local"` 存储。存储被禁用、配额超限或 JSON 损坏时，表单仍在内存中工作。 |
 | `onChange`                  | 每次接受的修改都会调用，包括字段 `onChange` 返回的补丁。                                                                                                                               |
 | `onSubmit(value)`           | 只在校验通过后调用。resolve 即结束。**reject 或 throw：值保留，操作区下方显示 `error.message`，不会重置。**                                                                            |
 | `onReset`                   | 点重置或调用 `handle.reset()` 之后触发。                                                                                                                                               |

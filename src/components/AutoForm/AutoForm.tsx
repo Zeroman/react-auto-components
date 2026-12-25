@@ -13,11 +13,58 @@ import {
 import { defaults, equal, resolve, errorMessage } from "../../core/config";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { racTestId } from "../../core/testid";
+import { devWarn } from "../../core/errors";
 import { useFieldWarnings, useLibraryStyles } from "../../core/dev";
-import { isDisplayItem, type Values } from "../../core/types";
+import {
+  isDisplayItem,
+  type Values,
+  type StorageAdapter,
+} from "../../core/types";
 import { validateFields } from "../../core/validation";
 import type { AutoFormProps } from "./types";
 import { FormField } from "./FormField";
+
+function draftStore(kind: "session" | "local"): StorageAdapter {
+  const storage = kind === "session" ? "sessionStorage" : "localStorage";
+  return {
+    get(key) {
+      try {
+        const raw = globalThis[storage]?.getItem(key);
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    set(key, value) {
+      try {
+        globalThis[storage]?.setItem(key, JSON.stringify(value));
+      } catch {}
+    },
+    remove(key) {
+      try {
+        globalThis[storage]?.removeItem(key);
+      } catch {}
+    },
+  };
+}
+
+const sessionDrafts = draftStore("session");
+const localDrafts = draftStore("local");
+const draftStorageKey = (namespace: string, key: string) =>
+  `${namespace}:form-draft:${key}`;
+/** A saved draft is usable only when its version matches and its values are a plain object. */
+function readDraft<T extends object>(
+  raw: unknown,
+  version: string | number,
+): Partial<T> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const saved = raw as { version?: unknown; values?: unknown };
+  if (saved.version !== version) return undefined;
+  const { values } = saved;
+  if (!values || typeof values !== "object" || Array.isArray(values))
+    return undefined;
+  return values as Partial<T>;
+}
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 export function AutoForm<T extends object>({
@@ -25,6 +72,9 @@ export function AutoForm<T extends object>({
   tipComponent: ownTipComponent,
   value,
   defaultValue,
+  draftKey,
+  draftVersion = 1,
+  draftStorage = "session",
   onChange,
   onSubmit,
   disabled = false,
@@ -64,9 +114,32 @@ export function AutoForm<T extends object>({
   const size = ownSize ?? services.form.size ?? services.size ?? "medium";
   const tipComponent = ownTipComponent ?? services.form.tipComponent;
   const id = useId();
-  const [initial] = useState(() => defaults<T>(fields, value ?? defaultValue));
+  // The draft key is fixed for the instance: the draft is read once on mount,
+  // so a changed key could only file this record's edits under another record.
+  const [savedDraftKey] = useState(() =>
+    draftKey ? draftStorageKey(services.namespace, draftKey) : undefined,
+  );
+  const savedDraftStore =
+    draftStorage === "local" ? localDrafts : sessionDrafts;
+  const [boot] = useState(() => {
+    const base = defaults<T>(fields, value ?? defaultValue);
+    const saved = savedDraftKey
+      ? readDraft<T>(savedDraftStore.get(savedDraftKey), draftVersion)
+      : undefined;
+    return { base, restored: saved ? defaults<T>(fields, saved) : null };
+  });
+  // Values that are not a draft: the opening value, the last reset or submit
+  // target, or the last value a controlled owner pushed. Edits are saved only
+  // while they differ from it, so a form that was never edited writes nothing
+  // and cannot shadow a later `value` / `defaultValue` with stale values.
+  const clean = useRef(boot.base);
+  // A restored draft outranks the opening controlled `value` until the owner
+  // re-renders with a new one; it is told once through `onChange` below.
+  const pendingDraft = useRef(boot.restored);
+  const openingValue = useRef(value);
+  const draftNotified = useRef(false);
   const form = useForm({
-    defaultValues: initial as Values,
+    defaultValues: (boot.restored ?? boot.base) as Values,
   });
   const values = useStore(form.store, (s) => s.values) as T;
   // Uncontrolled forms keep their values inside TanStack; pass them so the
@@ -156,6 +229,27 @@ export function AutoForm<T extends object>({
     };
   }, []);
   useEffect(() => {
+    const next = draftKey
+      ? draftStorageKey(services.namespace, draftKey)
+      : undefined;
+    if (next !== savedDraftKey)
+      devWarn(
+        "AutoForm",
+        "RAC-FORM-DRAFT-KEY",
+        "draftKey changed while the form stayed mounted.",
+        "Key the form per record (key={recordId}) so each draftKey mounts its own form and restores its own draft.",
+      );
+  }, [draftKey, services.namespace, savedDraftKey]);
+  // Runs before the sync effect: hands a restored draft to a controlled owner
+  // once so its `value` catches up instead of snapping the form back.
+  useEffect(() => {
+    if (!pendingDraft.current || draftNotified.current) return;
+    draftNotified.current = true;
+    if (value !== undefined) onChange?.({ ...pendingDraft.current });
+  }, []);
+  useEffect(() => {
+    if (pendingDraft.current && value === openingValue.current) return;
+    pendingDraft.current = null;
     if (value !== undefined && !equal(value, form.state.values)) {
       revision.current++;
       // No resetEpoch bump: syncing an unrelated controlled field must not
@@ -164,11 +258,19 @@ export function AutoForm<T extends object>({
         keepDefaultValues: true,
       });
       setErrors({});
+      // The owner replaced the values; earlier edits are no longer a draft.
+      clean.current = value;
     }
   }, [value, values, form]);
+  useEffect(() => {
+    if (!savedDraftKey) return;
+    if (equal(values, clean.current)) savedDraftStore.remove(savedDraftKey);
+    else savedDraftStore.set(savedDraftKey, { version: draftVersion, values });
+  }, [savedDraftKey, savedDraftStore, draftVersion, values]);
   function update(name: string, next: unknown) {
     if (disabled || readOnly) return;
     revision.current++;
+    pendingDraft.current = null;
     const field = fields.find((f) => f.name === name);
     let result = {
       ...form.state.values,
@@ -216,9 +318,12 @@ export function AutoForm<T extends object>({
   }
   function reset(next?: T) {
     revision.current++;
+    const target = next ?? defaults<T>(fields, defaultValue);
+    clean.current = target;
+    pendingDraft.current = null;
+    if (savedDraftKey) savedDraftStore.remove(savedDraftKey);
     setResetEpoch((epoch) => epoch + 1);
     validation.current++;
-    const target = next ?? defaults<T>(fields, defaultValue);
     form.reset(target as Values, {
       keepDefaultValues: true,
     });
@@ -256,10 +361,12 @@ export function AutoForm<T extends object>({
     setSubmitting(true);
     setSubmitError("");
     try {
-      if (await validate())
-        await onSubmit?.({
-          ...form.state.values,
-        } as T);
+      if (await validate()) {
+        const submitted = { ...form.state.values } as T;
+        await onSubmit?.(submitted);
+        clean.current = submitted;
+        if (savedDraftKey) savedDraftStore.remove(savedDraftKey);
+      }
     } catch (e) {
       if (mounted.current) setSubmitError(errorMessage(e));
     } finally {

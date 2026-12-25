@@ -1,7 +1,7 @@
 import { test, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, StrictMode, useState } from "react";
 import { AutoForm, type AutoFormHandle } from "../src/components/AutoForm";
 test("required validation, hidden fields, submit and reset", async () => {
   const submit = vi.fn();
@@ -229,4 +229,226 @@ test("virtual-select and virtual choice field render and update form value", asy
   await waitFor(() =>
     expect(submit).toHaveBeenCalledWith({ role: "admin", tag: "backend" }),
   );
+});
+
+test("form drafts survive remounts without being overwritten by controlled initial values", async () => {
+  const user = userEvent.setup();
+  const fields = [{ name: "name", label: "Name" }] as const;
+  function ControlledForm() {
+    const [value, setValue] = useState({ name: "server" });
+    return (
+      <AutoForm<{ name: string }>
+        fields={fields}
+        value={value}
+        onChange={setValue}
+        draftKey="controlled-profile"
+      />
+    );
+  }
+  const first = render(<ControlledForm />);
+  await user.clear(screen.getByRole("textbox", { name: "Name" }));
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "draft");
+  first.unmount();
+  render(<ControlledForm />);
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("draft");
+});
+
+test("form draft versions are isolated and successful submit clears the draft", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const first = render(
+    <AutoForm fields={fields} draftKey="versioned-profile" draftVersion={1} />,
+  );
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "old");
+  first.unmount();
+  const second = render(
+    <AutoForm
+      fields={fields}
+      draftKey="versioned-profile"
+      draftVersion={2}
+      onSubmit={onSubmit}
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "new");
+  await user.click(screen.getByRole("button", { name: "Submit" }));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  second.unmount();
+  render(
+    <AutoForm fields={fields} draftKey="versioned-profile" draftVersion={2} />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+});
+
+test("reset clears a form draft instead of restoring it on remount", async () => {
+  const user = userEvent.setup();
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const first = render(<AutoForm fields={fields} draftKey="reset-profile" />);
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "draft");
+  await user.click(screen.getByRole("button", { name: "Reset" }));
+  first.unmount();
+  render(<AutoForm fields={fields} draftKey="reset-profile" />);
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+});
+
+test("editing after an unchanged reset starts a new draft", async () => {
+  const user = userEvent.setup();
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const first = render(
+    <AutoForm fields={fields} draftKey="reset-then-edit-profile" />,
+  );
+  await user.click(screen.getByRole("button", { name: "Reset" }));
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "next");
+  first.unmount();
+  render(<AutoForm fields={fields} draftKey="reset-then-edit-profile" />);
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("next");
+});
+
+test("controlled drafts survive StrictMode and reach the owner exactly once", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const fields = [{ name: "name", label: "Name" }] as const;
+  function ControlledForm() {
+    const [value, setValue] = useState({ name: "server" });
+    return (
+      <AutoForm<{ name: string }>
+        fields={fields}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          onChange(next);
+        }}
+        draftKey="strict-profile"
+      />
+    );
+  }
+  const first = render(<ControlledForm />);
+  await user.clear(screen.getByRole("textbox", { name: "Name" }));
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "draft");
+  first.unmount();
+  onChange.mockClear();
+  render(
+    <StrictMode>
+      <ControlledForm />
+    </StrictMode>,
+  );
+  const input = screen.getByRole("textbox", { name: "Name" });
+  expect(input).toHaveValue("draft");
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenLastCalledWith({ name: "draft" });
+  // Live edits keep flowing to the owner without snapping back to the opening value.
+  await user.type(input, "!");
+  expect(input).toHaveValue("draft!");
+  expect(onChange).toHaveBeenLastCalledWith({ name: "draft!" });
+});
+
+test("forms that were never edited write no draft", () => {
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const first = render(
+    <AutoForm
+      fields={fields}
+      defaultValue={{ name: "OLD" }}
+      draftKey="untouched-uncontrolled"
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("OLD");
+  first.unmount();
+  expect(
+    sessionStorage.getItem("auto:form-draft:untouched-uncontrolled"),
+  ).toBeNull();
+  const second = render(
+    <AutoForm
+      fields={fields}
+      defaultValue={{ name: "NEW" }}
+      draftKey="untouched-uncontrolled"
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("NEW");
+  second.unmount();
+
+  const controlled = render(
+    <AutoForm
+      fields={fields}
+      value={{ name: "alice" }}
+      onChange={() => {}}
+      draftKey="untouched-controlled"
+    />,
+  );
+  controlled.unmount();
+  render(
+    <AutoForm
+      fields={fields}
+      value={{ name: "bob" }}
+      onChange={() => {}}
+      draftKey="untouched-controlled"
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("bob");
+});
+
+test("reverting to clean values removes the draft", async () => {
+  const user = userEvent.setup();
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const key = "auto:form-draft:revert-profile";
+  const first = render(<AutoForm fields={fields} draftKey="revert-profile" />);
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "x");
+  expect(sessionStorage.getItem(key)).not.toBeNull();
+  await user.clear(screen.getByRole("textbox", { name: "Name" }));
+  expect(sessionStorage.getItem(key)).toBeNull();
+  first.unmount();
+  render(<AutoForm fields={fields} draftKey="revert-profile" />);
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+});
+
+test("a controlled owner pushing a new value after a restore replaces the draft", async () => {
+  const user = userEvent.setup();
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const key = "auto:form-draft:owner-wins";
+  const first = render(<AutoForm fields={fields} draftKey="owner-wins" />);
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "draft");
+  first.unmount();
+  // The owner ignores onChange: the restored draft stays until it re-renders.
+  const second = render(
+    <AutoForm
+      fields={fields}
+      value={{ name: "server" }}
+      onChange={() => {}}
+      draftKey="owner-wins"
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("draft");
+  second.rerender(
+    <AutoForm
+      fields={fields}
+      value={{ name: "server-2" }}
+      onChange={() => {}}
+      draftKey="owner-wins"
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("server-2");
+  expect(sessionStorage.getItem(key)).toBeNull();
+  second.unmount();
+  render(
+    <AutoForm
+      fields={fields}
+      value={{ name: "server-3" }}
+      onChange={() => {}}
+      draftKey="owner-wins"
+    />,
+  );
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("server-3");
+});
+
+test("changing draftKey in place warns RAC-FORM-DRAFT-KEY and keeps the opening key", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const user = userEvent.setup();
+  const fields = [{ name: "name", label: "Name", defaultValue: "" }] as const;
+  const { rerender } = render(<AutoForm fields={fields} draftKey="record-1" />);
+  rerender(<AutoForm fields={fields} draftKey="record-2" />);
+  expect(warn.mock.calls.flat().join("\n")).toContain("RAC-FORM-DRAFT-KEY");
+  warn.mockRestore();
+  await user.type(screen.getByRole("textbox", { name: "Name" }), "edit");
+  expect(sessionStorage.getItem("auto:form-draft:record-1")).not.toBeNull();
+  expect(sessionStorage.getItem("auto:form-draft:record-2")).toBeNull();
 });
