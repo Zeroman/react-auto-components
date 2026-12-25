@@ -107,7 +107,10 @@ jobs:
             @zeroman.yang/react-auto-components \
             @zeroman.yang/react-auto-components-devtools; do
             published=""
-            for attempt in $(seq 1 18); do
+            # npm's CDN edge caches can lag publish by several minutes: v0.9.2
+            # was visible from one edge yet still 404 on the runner's edge 3 minutes
+            # later. Retry for up to 6 minutes before failing the release step.
+            for attempt in $(seq 1 36); do
               published="$(npm view "$name@$version" version --registry=https://registry.npmjs.org || true)"
               if [ "$published" = "$version" ]; then
                 break
