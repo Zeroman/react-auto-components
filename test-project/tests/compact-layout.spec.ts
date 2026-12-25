@@ -50,7 +50,7 @@ test("compact search wraps at mobile width without losing labels or overflowing"
   await page.getByRole("button", { name: "More filters" }).click();
   const search = page.locator(".auto-search");
   await labelBesideControl(search.locator('[data-field="name"]'));
-  await expect(search.getByRole("combobox", { name: "Region" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Region" })).toBeVisible();
   await expect(
     search.getByRole("button", { name: "Search", exact: true }),
   ).toBeVisible();
@@ -284,9 +284,7 @@ test("form controls and actions share heights across size and density options", 
         exact: true,
       });
       await dialog.getByLabel("Global Component Size").selectOption(size);
-      await dialog
-        .getByLabel("Global form density")
-        .selectOption(density);
+      await dialog.getByLabel("Global form density").selectOption(density);
       await dialog.getByRole("button", { name: "Close dialog" }).click();
 
       const expectedHeight =
@@ -332,14 +330,18 @@ test("adaptive label width supports auto mode and manual override in search pane
   await expect(form).toHaveAttribute("data-label-width", "auto");
 
   // In column 2, Status and Delivery date start their controls at the same x.
-  const statusControl = form.locator('[data-field="status"] .auto-select-trigger');
+  const statusControl = form.locator(
+    '[data-field="status"] .auto-select-trigger',
+  );
   const dateControl = form.locator('[data-field="date"] .auto-date-trigger');
   const statusBoxForm = await statusControl.boundingBox();
   const dateBoxForm = await dateControl.boundingBox();
   expect(statusBoxForm).toBeTruthy();
   expect(dateBoxForm).toBeTruthy();
   expect(Math.abs(statusBoxForm!.x - dateBoxForm!.x)).toBeLessThanOrEqual(2);
-  expect(Math.abs(statusBoxForm!.height - dateBoxForm!.height)).toBeLessThanOrEqual(2);
+  expect(
+    Math.abs(statusBoxForm!.height - dateBoxForm!.height),
+  ).toBeLessThanOrEqual(2);
 
   // 3. Test local label width override on FormDemo
   await page.getByLabel("Form label width").selectOption("120");
@@ -365,4 +367,177 @@ test("adaptive label width supports auto mode and manual override in search pane
   await dialog.getByLabel("Global label width auto-fit").check();
   await dialog.getByRole("button", { name: "Close dialog" }).click();
   await expect(form).toHaveAttribute("data-label-width", "auto");
+});
+
+async function expectLabelTextCentered(
+  label: Locator,
+  control: Locator,
+  targetHeight?: number,
+) {
+  const controlBox = await control.boundingBox();
+  const labelTextRect = await label.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rect = range.getBoundingClientRect();
+    return { top: rect.top, height: rect.height };
+  });
+  const controlCenterY =
+    controlBox!.y + (targetHeight ?? controlBox!.height) / 2;
+  const labelCenterY = labelTextRect.top + labelTextRect.height / 2;
+  expect(Math.abs(labelCenterY - controlCenterY)).toBeLessThanOrEqual(1.5);
+}
+
+test("inline search controls follow form size/density and keep labels centered", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto("/");
+
+  const cases = [
+    {
+      size: "small",
+      tableDensity: "compact",
+      formDensity: "comfortable",
+      expectedSearchHeight: 26,
+      expectedToolbarBtnHeight: 26,
+    },
+    {
+      size: "small",
+      tableDensity: "compact",
+      formDensity: "compact",
+      expectedSearchHeight: 26,
+      expectedToolbarBtnHeight: 26,
+    },
+    {
+      size: "medium",
+      tableDensity: "normal",
+      formDensity: "comfortable",
+      expectedSearchHeight: 36,
+      expectedToolbarBtnHeight: 32,
+    },
+    {
+      size: "medium",
+      tableDensity: "compact",
+      formDensity: "compact",
+      expectedSearchHeight: 32,
+      expectedToolbarBtnHeight: 28,
+    },
+    {
+      size: "medium",
+      tableDensity: "comfortable",
+      formDensity: "compact",
+      expectedSearchHeight: 32,
+      expectedToolbarBtnHeight: 36,
+    },
+    {
+      size: "large",
+      tableDensity: "compact",
+      formDensity: "comfortable",
+      expectedSearchHeight: 42,
+      expectedToolbarBtnHeight: 38,
+    },
+    {
+      size: "large",
+      tableDensity: "compact",
+      formDensity: "compact",
+      expectedSearchHeight: 42,
+      expectedToolbarBtnHeight: 38,
+    },
+  ] as const;
+
+  const search = page.locator(".auto-toolbar[data-search-inline] .auto-search");
+  const nameField = search.locator('[data-field="name"]');
+  const statusField = search.locator('[data-field="status"]');
+  const nameInput = nameField.locator("input");
+  const statusTrigger = statusField.locator(".auto-select-trigger");
+  const searchBtn = search.getByRole("button", { name: "Search", exact: true });
+  const resetBtn = search.getByRole("button", { name: "Reset", exact: true });
+  const addBtn = page
+    .locator(".auto-toolbar-right")
+    .getByRole("button", { name: "Add", exact: true });
+
+  for (const c of cases) {
+    await page.getByRole("button", { name: "Open Global Settings" }).click();
+    const dialog = page.getByRole("dialog", {
+      name: "Global settings",
+      exact: true,
+    });
+    await dialog.getByLabel("Global Component Size").selectOption(c.size);
+    await dialog
+      .getByLabel("Global Table Density")
+      .selectOption(c.tableDensity);
+    await dialog.getByLabel("Global form density").selectOption(c.formDensity);
+    await dialog.getByRole("button", { name: "Close dialog" }).click();
+
+    for (const control of [nameInput, statusTrigger, searchBtn, resetBtn]) {
+      expect((await control.boundingBox())!.height).toBe(
+        c.expectedSearchHeight,
+      );
+    }
+    expect((await addBtn.boundingBox())!.height).toBe(
+      c.expectedToolbarBtnHeight,
+    );
+    await expectLabelTextCentered(
+      nameField.locator(":scope > label"),
+      nameInput,
+    );
+    await expectLabelTextCentered(
+      statusField.locator(":scope > label"),
+      statusTrigger,
+    );
+  }
+
+  // Consumer shorthand padding override must not shift label alignment.
+  await page.getByRole("button", { name: "Open Global Settings" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Global settings",
+    exact: true,
+  });
+  await dialog.getByLabel("Global Component Size").selectOption("medium");
+  await dialog.getByLabel("Global Table Density").selectOption("compact");
+  await dialog.getByLabel("Global form density").selectOption("compact");
+  await dialog.getByRole("button", { name: "Close dialog" }).click();
+
+  await page.addStyleTag({
+    content: ".auto-search .auto-field > label { padding: 0 12px 0 0; }",
+  });
+  await expect(nameField.locator(":scope > label")).toHaveCSS(
+    "padding-top",
+    "0px",
+  );
+  await expectLabelTextCentered(nameField.locator(":scope > label"), nameInput);
+  await expectLabelTextCentered(
+    statusField.locator(":scope > label"),
+    statusTrigger,
+  );
+});
+
+test("left labels stay aligned to the first row with errors and textareas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto("/");
+  await openComponent(page, "AutoForm");
+  const form = page.locator(".card form.auto-form").first();
+  await expect(form).toHaveAttribute("data-label-position", "left");
+
+  const nameField = form.locator('[data-field="name"]');
+  const nameInput = nameField.getByRole("textbox");
+  await form.getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(nameField.getByRole("alert")).toBeVisible();
+  await expectLabelTextCentered(nameField.locator(":scope > label"), nameInput);
+
+  const notesField = form.locator('[data-field="notes"]');
+  if ((await notesField.count()) > 0) {
+    const textarea = notesField.locator("textarea");
+    const box = await textarea.boundingBox();
+    expect(box!.height).toBeGreaterThan(48);
+    const controlHeight =
+      (await form.getAttribute("data-density")) === "compact" ? 32 : 36;
+    await expectLabelTextCentered(
+      notesField.locator(":scope > label"),
+      textarea,
+      controlHeight,
+    );
+  }
 });

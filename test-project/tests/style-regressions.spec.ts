@@ -38,6 +38,7 @@ for (const locale of ["en", "zh-CN"]) {
       const tabs = page.locator(".card > .auto-tabs");
       const heading = tabs.locator(":scope > .auto-tabs-heading");
       const list = heading.getByRole("tablist");
+      const scroller = heading.locator(".auto-tab-list");
       await expect
         .poll(() => list.evaluate((el) => el.clientWidth))
         .toBeGreaterThan(60);
@@ -51,7 +52,7 @@ for (const locale of ["en", "zh-CN"]) {
       if (await next.isVisible()) {
         await next.click();
         await expect
-          .poll(() => list.evaluate((el) => el.scrollLeft))
+          .poll(() => scroller.evaluate((el) => el.scrollLeft))
           .toBeGreaterThan(0);
       }
       await list.getByRole("tab").nth(1).click();
@@ -173,3 +174,97 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("data-size global rules do not hijack internal component controls or leave popovers without tokens", async ({
+  page,
+}) => {
+  await page.setViewportSize(viewports[0]);
+  await openDemo(page, "table:local", "en");
+
+  // Explicitly select medium + normal table: tool buttons, row actions, pagination keep authored sizes.
+  const table = page.getByTestId("rac-table-projects-local");
+  const settings = page.getByRole("dialog", {
+    name: "Global settings",
+    exact: true,
+  });
+  await page.getByRole("button", { name: "Open Global Settings" }).click();
+  await settings.getByLabel("Global Component Size").selectOption("medium");
+  await settings.getByLabel("Global Table Density").selectOption("normal");
+  await settings.getByRole("button", { name: "Close dialog" }).click();
+  await expect(table).toHaveAttribute("data-size", "medium");
+  await expect(table).toHaveAttribute("data-density", "normal");
+  const refreshBtn = table.locator(".auto-tool-btn").first();
+  expect((await refreshBtn.boundingBox())!.height).toBe(32);
+  const rowActionBtn = table.locator(".auto-row-actions button").first();
+  expect((await rowActionBtn.boundingBox())!.height).toBe(26);
+  const pageBtn = table.locator(".auto-pagination button").first();
+  const pageSelect = table.locator(".auto-pagination select").first();
+  expect((await pageBtn.boundingBox())!.height).toBe(28);
+  expect((await pageSelect.boundingBox())!.height).toBe(28);
+
+  // small + comfortable and large + compact keep size-specific toolbar & tool heights.
+  await page.getByRole("button", { name: "Open Global Settings" }).click();
+  await settings.getByLabel("Global Component Size").selectOption("small");
+  await settings.getByLabel("Global Table Density").selectOption("comfortable");
+  await settings.getByRole("button", { name: "Close dialog" }).click();
+  expect(
+    (await table
+      .locator(".auto-toolbar-right")
+      .getByRole("button", { name: "Add", exact: true })
+      .boundingBox())!.height,
+  ).toBe(26);
+  expect((await refreshBtn.boundingBox())!.height).toBe(26);
+
+  await page.getByRole("button", { name: "Open Global Settings" }).click();
+  await settings.getByLabel("Global Component Size").selectOption("large");
+  await settings.getByLabel("Global Table Density").selectOption("compact");
+  await settings.getByRole("button", { name: "Close dialog" }).click();
+  expect(
+    (await table
+      .locator(".auto-toolbar-right")
+      .getByRole("button", { name: "Add", exact: true })
+      .boundingBox())!.height,
+  ).toBe(38);
+  expect((await refreshBtn.boundingBox())!.height).toBe(38);
+
+  // AutoSelect menu options and search input keep their authored padding and borderless options.
+  await openDemo(page, "form:component", "en");
+  const selectTrigger = page
+    .locator('.card form.auto-form [data-field="status"] .auto-select-trigger')
+    .first();
+  await selectTrigger.click();
+  const option = page.locator(".auto-select-menu .auto-select-option").first();
+  await expect(option).toBeVisible();
+  await expect(option).toHaveCSS("border-top-width", "0px");
+  await expect(option).toHaveCSS("padding", "6px 10px");
+  await expect(option).toHaveCSS("font-size", "13px");
+  const selectSearch = page.locator(".auto-select-menu .auto-select-search");
+  if ((await selectSearch.count()) > 0) {
+    await expect(selectSearch).toHaveCSS("padding", "6px 8px");
+  }
+  await page.keyboard.press("Escape");
+
+  // Portaled AutoDatePicker popover defines --auto-control-height for its data-size.
+  const dateTrigger = page
+    .locator('.card form.auto-form [data-field="date"] .auto-date-trigger')
+    .first();
+  await dateTrigger.click();
+  const datePopover = page.locator(".auto-popover.auto-date-popover").first();
+  await expect(datePopover).toBeVisible();
+  const tokenHeight = await datePopover.evaluate((el) =>
+    getComputedStyle(el).getPropertyValue("--auto-control-height").trim(),
+  );
+  expect(tokenHeight).toBe("42px");
+  await page.keyboard.press("Escape");
+
+  // Overflow tab scroll buttons keep padding: 0 instead of inheriting button padding.
+  await page.setViewportSize(viewports[2]);
+  await openDemo(page, "tabs:basic", "en");
+  const scrollBtn = page
+    .locator(".card > .auto-tabs .auto-tabs-scroll-next")
+    .first();
+  if (await scrollBtn.isVisible()) {
+    await expect(scrollBtn).toHaveCSS("padding-left", "0px");
+    await expect(scrollBtn).toHaveCSS("padding-right", "0px");
+  }
+});
