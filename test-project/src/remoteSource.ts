@@ -1,4 +1,5 @@
 import {
+  parseApiProblem,
   serializeRsql,
   type DataSource,
 } from "@zeroman.yang/react-auto-components";
@@ -28,9 +29,7 @@ export function remoteSource(
         fallback ??= createSource(makeProjects(24));
         return fallback(query, { signal });
       }
-      throw new Error(
-        `Mock API responded ${response.status} ${response.statusText}.`,
-      );
+      throw await parseApiProblem(response);
     }
     return (await response.json()) as { rows: Project[]; total: number };
   };

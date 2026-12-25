@@ -6,8 +6,14 @@ import { AutoDialog } from "../AutoDialog";
 import { SettingsPanel } from "./SettingsPanel";
 import { deriveFormFields } from "./deriveFormFields";
 import {
+  prepareFilterForSubmit,
+  prepareSortForSubmit,
+  type FilterRuleOptions,
+} from "./filterRules";
+import {
   active,
   isActiveTabDefault,
+  replaceActive,
   resetActiveTab,
   type Layout,
   type TableSettings,
@@ -21,6 +27,7 @@ export interface TableDialogsProps<T extends object> {
   columns: readonly AutoColumn<T>[];
   formFields?: readonly Field<T>[];
   tipComponent?: TipComponent;
+  filterRules?: FilterRuleOptions;
   sourceRefresh: () => void;
   // Settings dialog
   draft: TableSettings | null;
@@ -51,6 +58,7 @@ export function TableDialogs<T extends object>({
   columns,
   formFields,
   tipComponent,
+  filterRules,
   sourceRefresh,
   draft,
   setDraft,
@@ -125,6 +133,7 @@ export function TableDialogs<T extends object>({
             <SettingsPanel
               value={draft}
               columns={columns}
+              filterRules={filterRules}
               onChange={setDraft}
               tab={settingsTab}
               onTabChange={setSettingsTab}
@@ -133,15 +142,32 @@ export function TableDialogs<T extends object>({
         }
         onSubmit={() => {
           if (draft) {
+            // Throws RacError on invalid sort/filter rules so AutoDialog
+            // keeps the settings dialog open and shows the repair message.
+            const sort = prepareSortForSubmit(
+              active(draft.sort),
+              columns,
+              filterRules,
+            );
+            const filter = prepareFilterForSubmit(
+              active(draft.filter),
+              columns,
+              filterRules,
+            );
+            const nextDraft = {
+              ...draft,
+              sort: replaceActive(draft.sort, sort),
+              filter: replaceActive(draft.filter, filter),
+            };
             // Explicit Settings apply saves the full preset catalog in both
             // modes; in controlled mode the effective table query still only
             // changes when the parent accepts the proposed `onQueryChange`.
-            saveSettings(draft);
+            saveSettings(nextDraft);
             const next = {
               ...query,
               pageIndex: 0,
-              sort: active(draft.sort),
-              filter: active(draft.filter),
+              sort,
+              filter,
             };
             if (!controlled) setLocalQuery(next);
             onQueryChange?.(next);

@@ -255,7 +255,7 @@ test("FilterEditor keeps non-numeric text as a string instead of NaN on a numeri
   expect(last.children[0].value).toBe(42);
 });
 
-test("a cleared numeric equals filter does not match zero-valued rows", async () => {
+test("a cleared numeric equals filter is omitted on settings apply and restores all rows", async () => {
   const u = userEvent.setup();
   render(
     <AutoTable
@@ -281,13 +281,12 @@ test("a cleared numeric equals filter does not match zero-valued rows", async ()
   await u.type(value, "20");
   await u.clear(value);
   await u.click(screen.getByText("OK"));
-  // The cleared filter must not degrade to `eq 0`, which wrongly matched the
-  // zero-valued row. With an empty value nothing matches, so no rows show.
+  // The cleared filter is omitted (not turned into `eq 0` or `age==""`),
+  // so both rows are visible again and no empty condition hits a remote server.
   await waitFor(() => {
-    expect(screen.queryByLabelText("Select row 1")).toBeNull();
-    expect(screen.queryByLabelText("Select row 2")).toBeNull();
+    expect(screen.getByLabelText("Select row 1")).toBeVisible();
+    expect(screen.getByLabelText("Select row 2")).toBeVisible();
   });
-  expect(screen.getByText("No data")).toBeVisible();
 });
 
 function dragHeader(

@@ -109,19 +109,37 @@ xlsx 适配器加载不到 `exceljs`。它是 `optionalDependency`，普通安�
 
 设置里的筛选 JSON 不是合法查询。界面仍显示翻译后的 "Invalid filter"，并保留上一次的筛选。
 
-修复：分组是 `{ kind: "group", operator: "and" | "or", children }`。条件是 `{ kind: "condition", field, operator, value }`，`field` 必须是列键。`between` 的值是 `[from, to]`。`in` 的值是数组。
+修复：分组是 `{ kind: "group", operator: "and" | "or", children }`。条件是 `{ kind: "condition", field, operator, value }`，`field` 必须是允许筛选的列键。`between` 的值是 `[from, to]`。`in` 的值是数组。
 
 ## RAC-QUERY-BETWEEN
 
-`serializeRsql` 收到的 `between` 条件值不是两项数组。
+`serializeRsql`、`serializeZmApiRsql`、`createRestDataSource` 或 `createJsonDataSource` 收到的 `between` 条件值不是两项数组。
 
 修复：使用 `[from, to]`，任一端可为 null 表示单边范围；清空值可省略该条件。
 
 ## RAC-QUERY-FIELD
 
-`serializeRsql` 拒绝了不符合 `/^[\w.]+$/` 的字段名。
+`serializeRsql`、`serializeZmApiRsql`、`createZmApiDataSource`、`createRestDataSource`、`createJsonDataSource` 或 `AutoTable` 拒绝了字段名：不安全标识符（通用 `serializeRsql` 要求 `/^[\w.]+$/`；`zm_api` 要求 ASCII 字母开头且仅含字母/数字/下划线、不支持点号）、REST 字段或内置分页／排序参数名为空或含空白／控制字符、不在 `allowedFields` 中，或 `AutoTable` 在不可筛选列上提交了筛选。
 
-修复：只用字母、数字、下划线和点。先重命名或映射列，再序列化。
+修复：使用合法标识符／参数名，用 `fieldMap` 映射行字段键，把服务端字段名加入 `allowedFields`，移除条件，或只对服务端可查询列启用 `filterable`。
+
+## RAC-QUERY-VALUE
+
+`serializeZmApiRsql`、`createRestDataSource`、`createJsonDataSource` 或 `AutoTable` 设置筛选校验拒绝了非法值：非有限数字（`NaN`/`Infinity`）、无效 `Date`、`zm_api` 中不存在的真实日历日期／时间（如平年 `"2026-02-29"`、世纪平年 `"1900-02-29"`）、对象、非数组的 `in`/`notIn` 值、与 `fieldTypes` 不匹配的值（包括非日期／时间类型传入 `Date`）、CSV 数组项含逗号、非字符串类型的 `contains`，或数字列上的非数字文本。`AutoTable` 会保持设置对话框打开并显示该错误。
+
+修复：传入与字段类型匹配的有限数值。SQL NULL 使用 `isNull`/`isNotNull`；空选择直接省略条件，不要发送空字符串或 `in=()`；数字列只输入数字。
+
+## RAC-QUERY-UNSUPPORTED
+
+`createRestDataSource` 或 `AutoTable` 设置校验拒绝了目标数据源无法无歧义表达的查询或配置：创建 REST 时启用的内置分页／排序／pair `orderParam` 参数重名、多项或空 `or` 分组（含嵌套空 `or`，同时保留空 `and`）、重复参数键、与静态 URL/`params` 或保留分页／排序参数冲突、未配置或不允许的操作符、`null` 比较、`ignoreCase: true`、空 `in`/`notIn`、`sort: false` / `sort: "none"` 时仍带排序，或 `format: "pair"` / `sort: "single"` 传入多字段排序。
+
+修复：为启用的分页／排序参数配置互不冲突的名称，配置对应选项（`filter.operatorSuffix`、`filter.arrayFormat`、`filter.serialize`、`sort.format`、`fieldMap` 或 `capabilities`）、简化查询条件，或改用 `createJsonDataSource` POST 完整查询 AST。
+
+## RAC-HTTP-RESPONSE
+
+`createHttpDataSource`（或基于它的 REST/JSON/zm_api 适配器）收到了非 JSON 响应、缺失／非法的 `rowsPath` 或 `totalPath`、不安全的路径段，或 `parseResponse` 返回了非法的 `{ rows, total }` 结果。
+
+修复：返回合法的 JSON 数组、`{ rows, total }` 或 `{ items, total }`，校准 `response.rowsPath` 与 `response.totalPath`，或提供自定义 `parseResponse`。
 
 ## RAC-DIALOG-PROVIDER
 

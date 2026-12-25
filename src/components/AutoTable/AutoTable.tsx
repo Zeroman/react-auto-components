@@ -30,6 +30,10 @@ import { AutoSearch } from "../AutoSearch";
 import { DefaultTip } from "../../internal/AutoTip";
 import { TableHeader } from "./TableHeader";
 import { features } from "./features";
+import {
+  getDataSourceCapabilities,
+  type DataSourceCapabilities,
+} from "../../core/capabilities";
 import { useTableData } from "./useTableData";
 import { useTableSettings } from "./useTableSettings";
 import {
@@ -50,6 +54,7 @@ import { useTableExport } from "./useTableExport";
 import { TableRow } from "./TableRow";
 import { TablePagination } from "./TablePagination";
 import { TableDialogs } from "./TableDialogs";
+import { sortCapability } from "./filterRules";
 import { ExportIcon, JsonIcon, RefreshIcon, SettingsIcon } from "./icons";
 import {
   RowContextMenu,
@@ -106,6 +111,11 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       ),
     [hasLocalData, dataSource, sourceName, registeredSource],
   );
+  const filterRules = useMemo<DataSourceCapabilities>(
+    () => getDataSourceCapabilities(remoteSource) ?? {},
+    [remoteSource],
+  );
+  const sortMode = sortCapability(filterRules);
   useEffect(() => {
     if (hasLocalData || dataSource || !sourceName || registeredSource) return;
     const missing = missingSource(sourceName);
@@ -210,6 +220,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       .map((column) => resolveColumn(column, services.columns));
   }, [props.columns, props.data, services]);
   const keys = columns.map((c) => c.key);
+  const filterKeys = columns
+    .filter((c) => c.filterable !== false)
+    .map((c) => c.key);
   const defaultLayout = {
     hidden: columns.filter((c) => c.hidden).map((c) => c.key),
     pin: Object.fromEntries(
@@ -227,6 +240,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     props.versions,
     defaultLayout,
     props.persistence ?? true,
+    filterKeys,
   );
   const layout = active((draft ?? settings).layout);
   const tipComponent =
@@ -306,7 +320,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         id: c.key,
         accessorFn: (row: T) => row[c.key],
         header: c.label ?? c.key,
-        enableSorting: c.sortable ?? true,
+        enableSorting: sortMode !== "none" && (c.sortable ?? true),
         ...(c.sort
           ? {
               sortFn: (
@@ -320,7 +334,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
             }
           : {}),
       })),
-    [columns],
+    [columns, sortMode],
   );
   const getId = (row: T) =>
     typeof rowKey === "function" ? rowKey(row) : String(row[rowKey]);
@@ -862,13 +876,36 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       {source.error && (
         <div role="alert" className="auto-error">
           {source.error}{" "}
-          <button
-            type="button"
-            data-testid="rac-retry"
-            onClick={source.refresh}
-          >
-            {tr("Retry")}
-          </button>
+          {source.errorCode === "invalid_rsql" ? (
+            <button
+              type="button"
+              data-testid="rac-clear-filters"
+              onClick={() => {
+                const alreadyClear =
+                  query.pageIndex === 0 &&
+                  query.sort.length === 0 &&
+                  query.filter.kind === "group" &&
+                  query.filter.children.length === 0;
+                setSearchEpoch((epoch) => epoch + 1);
+                changeQuery({
+                  filter: emptyQuery,
+                  sort: [],
+                  pageIndex: 0,
+                });
+                if (alreadyClear) source.refresh();
+              }}
+            >
+              {tr("Clear filters")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="rac-retry"
+              onClick={source.refresh}
+            >
+              {tr("Retry")}
+            </button>
+          )}
         </div>
       )}
       {settingsError && (
@@ -960,6 +997,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                   rows={source.rows}
                   sort={query.sort}
                   filter={query.filter}
+                  filterRules={filterRules}
                   style={cellStyle}
                   hasActions={!!(props.onEdit || props.onDelete)}
                   selection={selection}
@@ -1141,6 +1179,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         columns={columns}
         formFields={props.formFields}
         tipComponent={tipComponent}
+        filterRules={filterRules}
         sourceRefresh={source.refresh}
         draft={draft}
         setDraft={setDraft}

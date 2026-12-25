@@ -15,6 +15,7 @@ export type QueryNode =
       ignoreCase?: boolean;
     }
   | { kind: "group"; operator: "and" | "or"; children: readonly QueryNode[] };
+
 export const emptyQuery: QueryNode = {
   kind: "group",
   operator: "and",
@@ -33,6 +34,8 @@ export interface SearchField {
 const isEmptyRange = (v: unknown[]): boolean =>
   v.length > 0 && v.every((x) => x == null || x === "");
 const openBound = (v: unknown) => (v == null || v === "" ? null : v);
+const decimalText = (v: string) =>
+  /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v.trim());
 export function buildQuery(
   values: object,
   fields: readonly SearchField[],
@@ -55,18 +58,35 @@ export function buildQuery(
         : Array.isArray(v)
           ? "in"
           : "eq");
+    const numericField =
+      f.type === "integer" || f.type === "float" || f.type === "percentage";
     if (
       match !== "isNull" &&
       match !== "isNotNull" &&
       (v === undefined ||
         v === null ||
         v === "" ||
+        (numericField && typeof v === "string" && !decimalText(v)) ||
         (Array.isArray(v) &&
           (!v.length || (operator === "between" && isEmptyRange(v)))))
     )
       continue;
+    const openNumericBound = (bound: unknown) =>
+      openBound(bound) !== null &&
+      typeof bound === "string" &&
+      !decimalText(bound)
+        ? null
+        : openBound(bound);
     const value =
-      operator === "between" && Array.isArray(v) ? v.map(openBound) : v;
+      operator === "between" && Array.isArray(v)
+        ? v.map(numericField ? openNumericBound : openBound)
+        : v;
+    if (
+      operator === "between" &&
+      Array.isArray(value) &&
+      isEmptyRange(value)
+    )
+      continue;
     if (operator === "between" && !(Array.isArray(v) && v.length === 2)) {
       devWarn(
         "AutoSearch",
@@ -198,6 +218,35 @@ export function serializeRsql(q: QueryNode): string {
   return `${q.field}${q.operator === "contains" ? (q.ignoreCase ? "=ilike=" : "=like=") : "=="}${quote(q.value)}`;
 }
 
+/**
+ * Remove empty form-draft conditions (`""` and `undefined` mean unset in FilterEditor).
+ * To serialize an explicit empty-string equality (`name==""`), call `serializeRsql` directly.
+ */
+export function compactQuery(q: QueryNode): QueryNode {
+  const visit = (node: QueryNode): QueryNode | null => {
+    if (node.kind === "group") {
+      const children = node.children
+        .map(visit)
+        .filter((child): child is QueryNode => child !== null);
+      return children.length
+        ? { kind: "group", operator: node.operator, children }
+        : null;
+    }
+    if (node.operator === "isNull" || node.operator === "isNotNull")
+      return node;
+    if (node.operator === "in" || node.operator === "notIn")
+      return Array.isArray(node.value) && node.value.length > 0 ? node : null;
+    if (node.operator === "between")
+      return Array.isArray(node.value) &&
+        node.value.length === 2 &&
+        !isEmptyRange(node.value)
+        ? node
+        : null;
+    return node.value === undefined || node.value === "" ? null : node;
+  };
+  return visit(q) ?? { kind: "group", operator: "and", children: [] };
+}
+
 /** Validate persisted/untrusted query shapes before evaluating them. */
 export function isQueryNode(
   value: unknown,
@@ -220,9 +269,20 @@ export function isQueryNode(
   )
     return false;
   if (!matchOperators.includes(n.operator as MatchOperator)) return false;
+  if (n.operator === "isNull" || n.operator === "isNotNull") return true;
+  const validScalar = (v: unknown) =>
+    v == null ||
+    typeof v === "string" ||
+    typeof v === "boolean" ||
+    (typeof v === "number" && Number.isFinite(v)) ||
+    (v instanceof Date && Number.isFinite(v.getTime()));
   if (n.operator === "in" || n.operator === "notIn")
-    return Array.isArray(n.value);
+    return Array.isArray(n.value) && n.value.every(validScalar);
   if (n.operator === "between")
-    return Array.isArray(n.value) && n.value.length === 2;
-  return true;
+    return (
+      Array.isArray(n.value) &&
+      n.value.length === 2 &&
+      n.value.every(validScalar)
+    );
+  return validScalar(n.value);
 }

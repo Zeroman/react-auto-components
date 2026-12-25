@@ -115,19 +115,37 @@ Fix: add that key to `config.sources`, or pass `data` / `dataSource` instead. Pa
 
 The settings filter JSON is not a query. The translated "Invalid filter" stays on screen and the previous filter is kept.
 
-Fix: a group is `{ kind: "group", operator: "and" | "or", children }`. A condition is `{ kind: "condition", field, operator, value }` where `field` is a column key. `between` value is `[from, to]`. `in` value is an array.
+Fix: a group is `{ kind: "group", operator: "and" | "or", children }`. A condition is `{ kind: "condition", field, operator, value }` where `field` is a filterable column key. `between` value is `[from, to]`. `in` value is an array.
 
 ## RAC-QUERY-BETWEEN
 
-`serializeRsql` received a `between` condition whose value is not a two-item array.
+`serializeRsql`, `serializeZmApiRsql`, `createRestDataSource`, or `createJsonDataSource` received a `between` condition whose value is not a two-item array.
 
 Fix: store `[from, to]`; either side may be null for an open range. Clear the value to omit the condition.
 
 ## RAC-QUERY-FIELD
 
-`serializeRsql` refused a field name that is not `/^[\w.]+$/`.
+`serializeRsql`, `serializeZmApiRsql`, `createZmApiDataSource`, `createRestDataSource`, `createJsonDataSource`, or `AutoTable` refused a field name: unsafe identifier (`/^[\w.]+$/` for generic `serializeRsql`; leading ASCII letter plus letters/digits/underscores with no dots for `zm_api`), empty/whitespace/control characters in REST field or built-in pagination/sort parameter names, a field not in `allowedFields`, or an `AutoTable` filter on a non-filterable column.
 
-Fix: letters, digits, underscore, and dots only. Rename the column or map it before serializing.
+Fix: use a valid identifier/parameter name, map the row key with `fieldMap`, add the server field name to `allowedFields`, remove the condition, or set `filterable: true` only for queryable server columns.
+
+## RAC-QUERY-VALUE
+
+`serializeZmApiRsql`, `createRestDataSource`, `createJsonDataSource`, or `AutoTable` settings filter validation rejected an invalid value: non-finite numbers (`NaN`/`Infinity`), invalid `Date`s, non-existent calendar dates/times in `zm_api` (such as non-leap `"2026-02-29"` or `"1900-02-29"`), objects, non-array `in`/`notIn` values, values that do not match `fieldTypes` (including `Date` on non-date/datetime types), commas in CSV array items, `contains` on a non-string typed field, or non-numeric text on a numeric filter column. `AutoTable` keeps the settings dialog open and shows the error.
+
+Fix: pass finite values matching the field type. Use `isNull`/`isNotNull` for SQL NULL, omit empty selections instead of sending empty strings or `in=()`, and enter numbers on numeric columns.
+
+## RAC-QUERY-UNSUPPORTED
+
+`createRestDataSource` or `AutoTable` settings validation refused a query or configuration construct that the target source cannot express unambiguously: duplicate/colliding built-in REST pagination/sort/pair `orderParam` names (checked at creation time), multi-branch or empty `or` groups (including nested empty `or`, while empty `and` stays valid), duplicate parameter keys, collisions with static URL/params or reserved pagination/sort keys, unconfigured or disallowed operators, `null` comparisons, `ignoreCase: true`, empty `in`/`notIn`, sorting when `sort: false` / `sort: "none"`, or multiple sorts with `format: "pair"` / `sort: "single"`.
+
+Fix: give active pagination/sort parameters distinct names, configure the matching option (`filter.operatorSuffix`, `filter.arrayFormat`, `filter.serialize`, `sort.format`, `fieldMap`, or `capabilities`), simplify the query, or switch to `createJsonDataSource` to POST the full query AST.
+
+## RAC-HTTP-RESPONSE
+
+`createHttpDataSource` (or a REST/JSON/zm_api adapter built on it) received non-JSON text, a missing/invalid `rowsPath` or `totalPath`, an unsafe path segment, or an invalid `{ rows, total }` result from `parseResponse`.
+
+Fix: return valid JSON matching `{ rows, total }` / `{ items, total }` / an array, align `response.rowsPath` and `response.totalPath`, or provide a custom `parseResponse`.
 
 ## RAC-DIALOG-PROVIDER
 

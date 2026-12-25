@@ -9,6 +9,12 @@ import { AutoTable, type AutoTableHandle } from "../src/components/AutoTable";
 import { useAutoDialog } from "../src/components/AutoDialog";
 import { defaults, unsafeField } from "../src/core/config";
 import { serializeRsql, buildQuery } from "../src/core/query";
+import {
+  createJsonDataSource,
+  createRestDataSource,
+  serializeZmApiRsql,
+} from "../src";
+import { createHttpDataSource } from "../src/adapters/http";
 import { copyText, fetchExportRows } from "../src/components/AutoTable/export";
 import { RacError } from "../src/core/errors";
 import { resetDevChecks } from "../src/core/dev";
@@ -32,6 +38,106 @@ test("duplicate fields and unsafe RSQL name the code and the fix", () => {
       value: 1,
     }),
   ).toThrow(/a b[\s\S]*RAC-QUERY-FIELD/);
+});
+
+test("invalid zm_api RSQL values name RAC-QUERY-VALUE and the fix", () => {
+  expect(() =>
+    serializeZmApiRsql({
+      kind: "condition",
+      field: "amount",
+      operator: "eq",
+      value: Number.NaN,
+    }),
+  ).toThrow(
+    new RacError(
+      "serializeZmApiRsql",
+      "RAC-QUERY-VALUE",
+      'field "amount" value (non-finite number) cannot be serialized as finite number.',
+      "Pass a finite value matching the field type. Use isNull or isNotNull for SQL NULL, omit empty selections, and pass valid [from, to] bounds for between.",
+    ),
+  );
+});
+
+test("REST unsupported queries name RAC-QUERY-UNSUPPORTED and HTTP responses name RAC-HTTP-RESPONSE", async () => {
+  const rest = createRestDataSource({
+    url: "/items",
+    fetch: async () => new Response(JSON.stringify({ items: [], total: 0 })),
+  });
+  await expect(
+    rest(
+      {
+        pageIndex: 0,
+        pageSize: 10,
+        sort: [],
+        filter: {
+          kind: "group",
+          operator: "or",
+          children: [
+            { kind: "condition", field: "a", operator: "eq", value: 1 },
+            { kind: "condition", field: "b", operator: "eq", value: 2 },
+          ],
+        },
+      },
+      { signal: new AbortController().signal },
+    ),
+  ).rejects.toThrow(/Fix:[\s\S]*RAC-QUERY-UNSUPPORTED/);
+
+  await expect(
+    rest(
+      {
+        pageIndex: 0,
+        pageSize: 10,
+        sort: [],
+        filter: { kind: "group", operator: "or", children: [] },
+      },
+      { signal: new AbortController().signal },
+    ),
+  ).rejects.toThrow(/Fix:[\s\S]*RAC-QUERY-UNSUPPORTED/);
+
+  expect(() =>
+    createRestDataSource({
+      url: "/items",
+      pagination: { pageParam: "sort" },
+    }),
+  ).toThrow(/Fix:[\s\S]*RAC-QUERY-UNSUPPORTED/);
+
+  const json = createJsonDataSource({
+    url: "/items/search",
+    fetch: async () => new Response(JSON.stringify({ rows: [], total: 0 })),
+  });
+  await expect(
+    json(
+      {
+        pageIndex: 0,
+        pageSize: 10,
+        sort: [],
+        filter: { kind: "condition", field: "amount", operator: "eq", value: Number.NaN },
+      },
+      { signal: new AbortController().signal },
+    ),
+  ).rejects.toThrow(/Fix:[\s\S]*RAC-QUERY-VALUE/);
+  await expect(
+    json(
+      {
+        pageIndex: 0,
+        pageSize: 10,
+        sort: [],
+        filter: { kind: "condition", field: "amount", operator: "between", value: 10 },
+      },
+      { signal: new AbortController().signal },
+    ),
+  ).rejects.toThrow(/Fix:[\s\S]*RAC-QUERY-BETWEEN/);
+
+  const http = createHttpDataSource({
+    buildRequest: () => ({ url: "/items" }),
+    fetch: async () => new Response("not-json", { status: 200 }),
+  });
+  await expect(
+    http(
+      { pageIndex: 0, pageSize: 10, sort: [], filter: emptyQuery },
+      { signal: new AbortController().signal },
+    ),
+  ).rejects.toThrow(/Fix:[\s\S]*RAC-HTTP-RESPONSE/);
 });
 
 test("unsafeField still warns when select has no options", () => {

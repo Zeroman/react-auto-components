@@ -133,7 +133,7 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 | `id`                            | 必填。设置键是 `${namespace}:table:${id}`。空 id 警告 `RAC-TABLE-ID`。                                                                                                                                                                                                                                                                                                 |
 | `rowKey`                        | 字段名或 `(row) => string`。已加载的行里必须唯一。缺失或重复警告 `RAC-TABLE-ROWID`。选择、展开和 `scrollToRow` 都用它。                                                                                                                                                                                                                                                |
 | `data`                          | 本地行。筛选和分页在浏览器里完成。                                                                                                                                                                                                                                                                                                                                     |
-| `dataSource(query, { signal })` | 远程分页。**reject：显示消息和重试按钮。abort 被忽略。** 返回 `{ rows, total }`，`total` 是筛选后的总条数，不是本页长度。                                                                                                                                                                                                                                              |
+| `dataSource(query, { signal })` | 远程分页。**reject：显示错误消息。普通错误附带重试按钮；`ApiProblemError` 或带 `error_code: "invalid_rsql"` 的 problem JSON 会显示 `detail` 和 `request_id`，并提供「清除筛选」而不是盲目重试。abort 被忽略。** 返回 `{ rows, total }`，`total` 是筛选后的总条数，不是本页长度。                                                                                                                                                                                                                                              |
 | `columns`                       | 省略时用第一行的键，跳过 `_auto_*`。列的 `type` 只影响格式化，不是表单控件。列属性 `formField?: Partial<Field<T>>                                                                                                                                                                                                                                                      | false` 可自定义或在新增/编辑弹窗中跳过该字段。 |
 | `pageSize`                      | 默认 `10`。`pagination` 默认 `true`。                                                                                                                                                                                                                                                                                                                                  |
 | `height`                        | 默认 `440` 像素。`"auto"` 填满已经有高度的父元素。                                                                                                                                                                                                                                                                                                                     |
@@ -177,9 +177,18 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 
 布局、排序、筛选和导出默认进 `config.storage`（即 `localStorage`），也可再走 `config.settings`。`settings.save` / `load` 失败会显示 "Could not save settings" 和重试按钮。内存中的表格继续可用。
 
-设置对话框打开期间，背后的表格实时预览布局改动；**确定**保存草稿，**取消**丢弃。**重置当前页**只把当前页签的活动预设恢复为默认值（包含列定义里的 `hidden` / `pin`），没有差异时禁用。预设按页签划分，其编辑器折叠在**管理预设**之后。密度是分段控件，`默认` 跟随 `density` 属性与 `config.density`。筛选编辑器编辑的是扁平条件列表，嵌套组只能通过 JSON 编辑器修改。对话框可拖拽并保持固定高度，以保证预览可见。
+设置对话框打开期间，背后的表格实时预览布局改动；**确定**保存草稿，**取消**丢弃。**重置当前页**只把当前页签的活动预设恢复为默认值（包含列定义里的 `hidden` / `pin`），没有差异时禁用。预设按页签划分，其编辑器折叠在**管理预设**之后。密度是分段控件，`默认` 跟随 `density` 属性与 `config.density`。筛选编辑器编辑的是扁平条件列表，嵌套组只能通过 JSON 编辑器修改。`filterable: false` 的列不会出现在字段下拉框和 JSON 字段白名单中，持久化筛选恢复时也会剔除这些列。对话框可拖拽并保持固定高度，以保证预览可见。
 
-设置里的筛选 JSON 不合法时，显示翻译后的 "Invalid filter"，警告 `RAC-TABLE-FILTER`，并保留上一次筛选。`between` 必须是两项数组。`in` 必须是数组。
+设置里的筛选 JSON 不合法时，显示翻译后的 "Invalid filter"，警告 `RAC-TABLE-FILTER`，并保留上一次筛选。`between` 必须是两项数组。`in` 必须是数组。设置弹窗点击确定时，FilterEditor 与高级 JSON 编辑器中留空的输入（`""`、空 `in` 数组、两端全空的 `between`）都会视为未设置并省略。数字列包含非数字内容时点击确定会报 `RAC-QUERY-VALUE` 并保持对话框打开，不可筛选字段报 `RAC-QUERY-FIELD`；数字、日期、时间列不提供 `contains`。
+
+`AutoTable` 会读取当前远程数据源的 `DataSourceCapabilities`（`createRestDataSource` 与 `createZmApiDataSource` 自动推导并附带；自定义数据源可通过 `withDataSourceCapabilities` 或 `createHttpDataSource({ capabilities })` 声明），并在切换 `dataSource` 或 `source` 时实时联动 UI：
+
+- **筛选操作符与逻辑组**：`FilterEditor` 仅提供数据源声明支持的操作符与匹配逻辑（`and`/`or`），无可用操作符时禁止新增条件；提交不兼容的筛选（如换源后残留的 `or` 分组或不支持的操作符）时在点击确定拦截并报 `RAC-QUERY-UNSUPPORTED`。默认 REST（`createRestDataSource`）的文本筛选与列头单选默认使用 `eq`（支持通过清除按钮或再次点击已选单选项清除），隐藏 `or`，并在配置 `filter.operatorSuffix` 或 `filter.arrayFormat` 后自动解锁对应操作符与多选框。
+- **列头筛选**：支持 `in` 时 `ColumnFilter` 渲染多选复选框（`in`）；仅支持 `eq` 时（含默认 REST 与 `zm_api` 日期／时间列）渲染可清除的单选框（`eq`）；两者均不支持时隐藏列头新建筛选入口。
+- **排序联动**：`sort: "none"`（如 REST `sort: false`）禁用表头排序按钮与设置页“添加排序”；`sort: "single"`（如 REST `sort: { format: "pair" }`）阻止 Shift 多列排序并将设置页排序规则限制为至多 1 条。设置页提交超出能力的排序规则会报 `RAC-QUERY-UNSUPPORTED`。
+- 本地 `data` 表格与 `createJsonDataSource` 保留完整的操作符、逻辑组和多列排序能力；`createZmApiDataSource` 仅额外限制日期／时间列的 `in`/`notIn`。如需精确匹配空字符串，请以编程方式构造查询或使用自定义筛选界面。
+
+内置远程适配器包括 `createHttpDataSource`、`createRestDataSource`（GET）、`createJsonDataSource`（POST 完整查询树）与 `createZmApiDataSource`（见 [AutoSearch](auto-search.md#通用-http-rest-与-json-数据源)）。自定义传输层请在非 2xx 响应时抛出 `await parseApiProblem(response)`，表格即可识别 `invalid_rsql` 并显示 `request_id`。
 
 `handle.reset()` 清排序、筛选、选择和搜索表单，并把布局收回列的默认值（包含列定义的 `hidden` 与 `pin`）。`handle.refresh()` 重新请求 `dataSource`。`handle.scrollToRow(id)` 在该 id 未加载时什么也不做。
 

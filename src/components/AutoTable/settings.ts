@@ -159,6 +159,7 @@ export function reconcileSettings(
   keys: string[],
   versions: Partial<Record<keyof TableSettings, string | number>>,
   base: Partial<Layout> = {},
+  filterKeys: readonly string[] = keys,
 ): TableSettings {
   const fresh = initialSettings(keys, base);
   if (!saved || typeof saved !== "object") saved = fresh;
@@ -215,7 +216,7 @@ export function reconcileSettings(
         (s) => keys.includes(s.id) && typeof s.desc === "boolean",
       );
     for (const p of fresh.filter.presets) {
-      if (!isQueryNode(p.value, keys)) p.value = emptyQuery;
+      if (!isQueryNode(p.value, filterKeys)) p.value = emptyQuery;
     }
     for (const p of fresh.export.presets) {
       p.value.columns = p.value.columns.filter((k) => keys.includes(k));

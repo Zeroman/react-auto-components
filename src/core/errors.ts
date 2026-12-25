@@ -39,6 +39,111 @@ export function racMessage(
   return `[${component}] ${problem}\nFix: ${fix}\nCode: ${code}\nDocs: ${DOCS}${code.toLowerCase()}`;
 }
 
+export interface ApiProblemInit {
+  status: number;
+  detail: string;
+  title?: string;
+  errorCode?: string;
+  requestId?: string;
+  retryable?: boolean;
+  body?: unknown;
+}
+
+/**
+ * Error for an HTTP `application/problem+json` response (including zm_api errors).
+ * Branch on `errorCode` (never on `detail` wording); log/report `requestId`.
+ */
+export class ApiProblemError extends Error {
+  readonly status: number;
+  readonly errorCode?: string;
+  readonly requestId?: string;
+  readonly detail: string;
+  readonly title?: string;
+  readonly retryable?: boolean;
+  readonly body?: unknown;
+
+  constructor(init: ApiProblemInit) {
+    super(
+      init.requestId
+        ? `${init.detail} (request_id: ${init.requestId})`
+        : init.detail,
+    );
+    this.name = "ApiProblemError";
+    this.status = init.status;
+    this.errorCode = init.errorCode;
+    this.requestId = init.requestId;
+    this.detail = init.detail;
+    this.title = init.title;
+    this.retryable = init.retryable;
+    this.body = init.body;
+  }
+}
+
+/** Read a non-2xx fetch Response once and convert its problem JSON into an Error. */
+export async function parseApiProblem(
+  response: Response,
+): Promise<ApiProblemError> {
+  const text = await response.text().catch(() => "");
+  let body: unknown;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = undefined;
+    }
+  }
+  const record =
+    body && typeof body === "object"
+      ? (body as Record<string, unknown>)
+      : undefined;
+  const detail =
+    typeof record?.detail === "string" && record.detail
+      ? record.detail
+      : text.trim() ||
+        `HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
+  return new ApiProblemError({
+    status: response.status,
+    detail,
+    title: typeof record?.title === "string" ? record.title : undefined,
+    errorCode:
+      typeof record?.error_code === "string" ? record.error_code : undefined,
+    requestId:
+      typeof record?.request_id === "string" ? record.request_id : undefined,
+    retryable:
+      typeof record?.retryable === "boolean" ? record.retryable : undefined,
+    body: body ?? (text || undefined),
+  });
+}
+
+/** Extract zm_api problem metadata from ApiProblemError or a plain problem object. */
+export function apiProblemMeta(error: unknown): {
+  errorCode?: string;
+  requestId?: string;
+  detail?: string;
+  retryable?: boolean;
+} {
+  if (!error || typeof error !== "object") return {};
+  const e = error as Record<string, unknown>;
+  const errorCode =
+    typeof e.errorCode === "string" && e.errorCode
+      ? e.errorCode
+      : typeof e.error_code === "string" && e.error_code
+        ? e.error_code
+        : undefined;
+  const requestId =
+    typeof e.requestId === "string" && e.requestId
+      ? e.requestId
+      : typeof e.request_id === "string" && e.request_id
+        ? e.request_id
+        : undefined;
+  return {
+    ...(errorCode ? { errorCode } : {}),
+    ...(requestId ? { requestId } : {}),
+    ...(typeof e.detail === "string" ? { detail: e.detail } : {}),
+    ...(typeof e.retryable === "boolean" ? { retryable: e.retryable } : {}),
+  };
+}
+
 const seen = new Set<string>();
 
 /** `console.warn` once per problem. No-op in production. */

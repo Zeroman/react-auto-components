@@ -3,17 +3,25 @@ import type { TipConfig } from "../../core/tip";
 import { useAutoText } from "../../core/i18n";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Popover } from "../../internal/Popover";
+import {
+  filterOperators,
+  sortCapability,
+  type FilterRuleOptions,
+} from "./filterRules";
 import type { AutoColumn, TableSort } from "./types";
 import type { QueryNode } from "../../core/query";
 export function updateColumnFilter(
   query: QueryNode,
   field: string,
   values: unknown[],
+  operator: "in" | "eq" = "in",
 ): QueryNode {
   const children =
     query.kind === "group" && query.operator === "and"
       ? query.children
-      : [query];
+      : query.kind === "group" && query.children.length === 0
+        ? []
+        : [query];
   return {
     kind: "group",
     operator: "and",
@@ -24,8 +32,8 @@ export function updateColumnFilter(
             {
               kind: "condition" as const,
               field,
-              operator: "in" as const,
-              value: values,
+              operator,
+              value: operator === "eq" ? values[0] : values,
             },
           ]
         : []),
@@ -37,14 +45,20 @@ function ColumnFilter<T extends object>({
   rows,
   query,
   onChange,
+  filterRules,
 }: {
   column: AutoColumn<T>;
   rows: readonly T[];
   query: QueryNode;
   onChange: (q: QueryNode) => void;
+  filterRules?: FilterRuleOptions;
 }) {
   const tr = useAutoText();
   const [search, setSearch] = useState("");
+  const ops = filterOperators(column, filterRules);
+  const allowIn = ops.includes("in");
+  const allowEq = ops.includes("eq");
+  const canSelect = allowIn || allowEq;
   const children =
     query.kind === "group" && query.operator === "and"
       ? query.children
@@ -56,7 +70,9 @@ function ColumnFilter<T extends object>({
     condition?.kind === "condition"
       ? condition.operator === "in" && Array.isArray(condition.value)
         ? condition.value
-        : [condition.value]
+        : condition.operator === "eq"
+          ? [condition.value]
+          : []
       : [];
   const options =
     column.options ??
@@ -66,45 +82,60 @@ function ColumnFilter<T extends object>({
     }));
   return (
     <div className="auto-filter-options">
-      <input
-        aria-label={tr("Search filter options")}
-        placeholder={tr("Search options")}
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+      {canSelect && (
+        <input
+          aria-label={tr("Search filter options")}
+          placeholder={tr("Search options")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
       <button
         type="button"
         onClick={() => onChange(updateColumnFilter(query, column.key, []))}
       >
         {tr("Clear this column filter")}
       </button>
-      {options
-        .filter((o) =>
-          o.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
-        )
-        .map((o, i) => (
-          <label className="auto-setting-row" key={i}>
-            <input
-              type="checkbox"
-              checked={selected.some((v) => Object.is(v, o.value))}
-              onChange={(e) =>
-                onChange(
-                  updateColumnFilter(
-                    query,
-                    column.key,
-                    e.target.checked
-                      ? [...selected, o.value]
-                      : selected.filter((v) => !Object.is(v, o.value)),
-                  ),
-                )
-              }
-            />
-            {o.label}
-            <small>
-              {rows.filter((r) => Object.is(r[column.key], o.value)).length}
-            </small>
-          </label>
-        ))}
+      {canSelect &&
+        options
+          .filter((o) =>
+            o.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+          )
+          .map((o, i) => {
+            const isSelected = selected.some((v) => Object.is(v, o.value));
+            return (
+              <label className="auto-setting-row" key={i}>
+                <input
+                  type={allowIn ? "checkbox" : "radio"}
+                  name={allowIn ? undefined : `rac-col-filter-${column.key}`}
+                  checked={isSelected}
+                  onClick={() => {
+                    if (!allowIn && isSelected) {
+                      onChange(updateColumnFilter(query, column.key, []));
+                    }
+                  }}
+                  onChange={(e) =>
+                    onChange(
+                      updateColumnFilter(
+                        query,
+                        column.key,
+                        allowIn
+                          ? e.target.checked
+                            ? [...selected, o.value]
+                            : selected.filter((v) => !Object.is(v, o.value))
+                          : [o.value],
+                        allowIn ? "in" : "eq",
+                      ),
+                    )
+                  }
+                />
+                {o.label}
+                <small>
+                  {rows.filter((r) => Object.is(r[column.key], o.value)).length}
+                </small>
+              </label>
+            );
+          })}
     </div>
   );
 }
@@ -127,6 +158,7 @@ export function TableHeader<T extends object>({
   onReorder,
   reorderable = true,
   pin,
+  filterRules,
 }: TipConfig & {
   columns: readonly AutoColumn<T>[];
   /** Effective pins (settings layout). Falls back to the static column pin. */
@@ -134,6 +166,7 @@ export function TableHeader<T extends object>({
   rows: readonly T[];
   sort: TableSort[];
   filter: QueryNode;
+  filterRules?: FilterRuleOptions;
   onSort: (sort: TableSort[]) => void;
   onFilter: (query: QueryNode) => void;
   onResize: (key: string, width: number) => void;
@@ -171,6 +204,7 @@ export function TableHeader<T extends object>({
     filter.kind === "group" && filter.operator === "and"
       ? filter.children
       : [filter];
+  const sortMode = sortCapability(filterRules);
   return (
     <thead>
       <tr>
@@ -195,6 +229,9 @@ export function TableHeader<T extends object>({
           const isFiltered = filterChildren.some(
             (node) => node.kind === "condition" && node.field === c.key,
           );
+          const colOps = filterOperators(c, filterRules);
+          const canHeaderFilter =
+            colOps.includes("in") || colOps.includes("eq");
           const isDraggable = Boolean(reorderable && c.reorderable !== false);
           const isDragging = draggingKey === c.key;
           const isDropTarget = dragOverKey === c.key && draggingKey !== c.key;
@@ -326,8 +363,9 @@ export function TableHeader<T extends object>({
                     type="button"
                     className={activeSort ? "auto-sort-active" : undefined}
                     aria-label={tr("Sort {0}", [c.label ?? c.key])}
-                    disabled={c.sortable === false}
+                    disabled={c.sortable === false || sortMode === "none"}
                     onClick={(e) => {
+                      if (sortMode === "none") return;
                       const old = sort.find((s) => s.id === c.key);
                       const next = old
                         ? old.desc
@@ -341,7 +379,7 @@ export function TableHeader<T extends object>({
                             desc: false,
                           };
                       onSort([
-                        ...(e.shiftKey
+                        ...(e.shiftKey && sortMode === "multi"
                           ? sort.filter((s) => s.id !== c.key)
                           : []),
                         ...(next ? [next] : []),
@@ -370,13 +408,14 @@ export function TableHeader<T extends object>({
                     </button>
                   </AutoTip>
                 )}
-                {c.filterable && (
+                {c.filterable && (canHeaderFilter || isFiltered) && (
                   <Popover
                     content={
                       <ColumnFilter
                         column={c}
                         rows={rows}
                         query={filter}
+                        filterRules={filterRules}
                         onChange={onFilter}
                       />
                     }

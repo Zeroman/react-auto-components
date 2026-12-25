@@ -74,6 +74,7 @@ export interface AutoColumn<T extends object> extends Access, TipConfig {
   /** Whether this column can be reordered via drag-and-drop. Defaults to true. */
   reorderable?: boolean;
   sortable?: boolean;
+  /** Shows the column header filter popover when true. Setting `filterable: false` also excludes this column from the settings filter editor and its persisted filters. */
   filterable?: boolean;
   options?: readonly Option[];
   format?: (value: T[FieldName<T>], row: T) => string | number;

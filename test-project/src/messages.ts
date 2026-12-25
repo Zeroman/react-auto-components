@@ -146,6 +146,7 @@ const messages: Record<string, Record<string, string>> = {
     Export: "导出",
     JSON: "JSON",
     Retry: "重试",
+    "Clear filters": "清除筛选",
     "Failed to save configuration: ": "配置保存失败：",
     "Retry save": "重试保存",
     "Close message": "关闭消息",
@@ -244,6 +245,8 @@ const messages: Record<string, Record<string, string>> = {
     "Sort rules": "排序规则",
     "No sort rules yet. Add a column to set a default sort order.":
       "暂无排序规则，点击“添加排序”设置默认排序顺序。",
+    "Sorting is disabled for the current data source.":
+      "当前数据源已禁用排序。",
     "Sort field {0}": "排序字段 {0}",
     "Sort direction {0}": "排序方向 {0}",
     Ascending: "升序",
@@ -821,6 +824,7 @@ const messages: Record<string, Record<string, string>> = {
     Export: "Export",
     JSON: "JSON",
     Retry: "Retry",
+    "Clear filters": "Clear filters",
     "Failed to save configuration: ": "Failed to save configuration: ",
     "Retry save": "Retry save",
     "Close message": "Close message",
@@ -919,6 +923,8 @@ const messages: Record<string, Record<string, string>> = {
     "Sort rules": "Sort rules",
     "No sort rules yet. Add a column to set a default sort order.":
       "No sort rules yet. Add a column to set a default sort order.",
+    "Sorting is disabled for the current data source.":
+      "Sorting is disabled for the current data source.",
     "Sort field {0}": "Sort field {0}",
     "Sort direction {0}": "Sort direction {0}",
     Ascending: "Ascending",

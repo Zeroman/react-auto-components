@@ -4,6 +4,18 @@ export * from "./core/testid";
 export * from "./core/errors";
 export * from "./core/config";
 export * from "./core/query";
+export * from "./core/capabilities";
+export {
+  createHttpDataSource,
+  type HttpDataSourceOptions,
+  type HttpHeadersOption,
+  type HttpRequestSpec,
+  type HttpResponseContext,
+  type ResponseMappingOptions,
+} from "./adapters/http";
+export * from "./adapters/rest";
+export * from "./adapters/json";
+export * from "./adapters/zmApi";
 export * from "./core/AutoConfigProvider";
 export * from "./core/access";
 export * from "./core/navigation";

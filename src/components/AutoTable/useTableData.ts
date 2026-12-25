@@ -1,6 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { DataSource, TableQuery } from "./types";
-import { errorMessage } from "../../core/config";
+import { cloneValue, errorMessage } from "../../core/config";
+import { apiProblemMeta } from "../../core/errors";
+
+function serializeQueryKey(query: TableQuery): string {
+  return JSON.stringify(
+    query,
+    function (this: Record<string, unknown>, key, value: unknown) {
+      // Date.toJSON runs before the replacer. Read the original from its holder
+      // and tag strings too, so user text cannot impersonate a typed value.
+      const raw = this[key];
+      if (raw instanceof Date) return `date:${raw.getTime()}`;
+      if (raw === undefined) return "undefined";
+      if (typeof raw === "number" && !Number.isFinite(raw))
+        return `number:${raw}`;
+      return typeof value === "string" ? `string:${value}` : value;
+    },
+  );
+}
+
 export function useTableData<T extends object>(
   data: readonly T[] | undefined,
   source: DataSource<T> | undefined,
@@ -12,20 +30,27 @@ export function useTableData<T extends object>(
   });
   const [settledQuery, setSettledQuery] = useState<string | null>(null);
   const [settledSource, setSettledSource] = useState<unknown>(null);
-  const [loading, setLoading] = useState(false),
-    [error, setError] = useState(""),
-    [version, setVersion] = useState(0);
-  const queryKey = JSON.stringify(query);
+  const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<{
+    message: string;
+    errorCode?: string;
+  } | null>(null);
+  const [version, setVersion] = useState(0);
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  const queryKey = serializeQueryKey(query);
   const enabled = !!source;
   useEffect(() => {
     if (!enabled) return;
     const c = new AbortController();
     setLoading(true);
-    setError("");
+    setFailure(null);
+    // Preserve Date instances and undefined items instead of JSON round-tripping.
+    const snapshot = cloneValue(queryRef.current);
     // The effect re-runs whenever `source` changes, so the closure always
     // holds the source this fetch belongs to (paired with `c` in the cleanup).
     Promise.resolve()
-      .then(() => source!(JSON.parse(queryKey), { signal: c.signal }))
+      .then(() => source!(snapshot, { signal: c.signal }))
       .then((result) => {
         if (!c.signal.aborted) {
           setRemote(result);
@@ -36,7 +61,20 @@ export function useTableData<T extends object>(
         }
       })
       .catch((e) => {
-        if (!c.signal.aborted) setError(errorMessage(e));
+        if (c.signal.aborted) return;
+        const meta = apiProblemMeta(e);
+        if (meta.errorCode === "invalid_rsql") {
+          const base = meta.detail || errorMessage(e);
+          setFailure({
+            message:
+              meta.requestId && !base.includes(meta.requestId)
+                ? `${base} (request_id: ${meta.requestId})`
+                : base,
+            errorCode: meta.errorCode,
+          });
+        } else {
+          setFailure({ message: errorMessage(e) });
+        }
       })
       .finally(() => {
         if (!c.signal.aborted) setLoading(false);
@@ -50,7 +88,8 @@ export function useTableData<T extends object>(
     rows: data ?? remote.rows,
     total: data?.length ?? remote.total,
     loading,
-    error,
+    error: failure?.message ?? "",
+    errorCode: failure?.errorCode,
     refresh: useCallback(() => setVersion((v) => v + 1), []),
   };
 }

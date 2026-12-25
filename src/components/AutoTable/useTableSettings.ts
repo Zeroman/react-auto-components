@@ -8,16 +8,25 @@ export function useTableSettings(
   versions: Partial<Record<keyof TableSettings, string | number>> = {},
   base: Partial<Layout> = {},
   persistence = true,
+  filterKeys: readonly string[] = keys,
 ) {
   const services = useAutoConfig();
   const key = `${services.namespace}:table:${id}`;
-  const signature = JSON.stringify([key, keys, versions, persistence]);
+  const filterKeyList = Array.from(filterKeys);
+  const signature = JSON.stringify([
+    key,
+    keys,
+    versions,
+    persistence,
+    filterKeyList,
+  ]);
   const [settings, set] = useState(() =>
     reconcileSettings(
       persistence ? services.storage.get(key) : null,
       keys,
       versions,
       base,
+      filterKeyList,
     ),
   );
   const [error, setError] = useState("");
@@ -38,6 +47,7 @@ export function useTableSettings(
         keys,
         versions,
         base,
+        filterKeyList,
       ),
     );
     let alive = true;
@@ -46,7 +56,7 @@ export function useTableSettings(
         .load(key)
         .then((saved) => {
           if (alive && revision.current === rev && saved) {
-            set(reconcileSettings(saved, keys, versions, base));
+            set(reconcileSettings(saved, keys, versions, base, filterKeyList));
           }
         })
         .catch((e) => {
@@ -55,7 +65,7 @@ export function useTableSettings(
     return () => {
       alive = false;
     };
-  }, [signature, services.storage, services.settings, persistence]);
+  }, [signature, services.storage, services.settings]);
   function update(next: TableSettings) {
     revision.current++;
     set(next);

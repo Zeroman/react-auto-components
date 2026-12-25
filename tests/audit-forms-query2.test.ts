@@ -24,6 +24,9 @@ test("ordinary in lists keep null and empty-string selections", () => {
   expect(serializeRsql(buildQuery({ tag: [null] }, [{ name: "tag" }]))).toBe(
     "tag=in=(null)",
   );
+  expect(serializeRsql(buildQuery({ tag: [""] }, [{ name: "tag" }]))).toBe(
+    'tag=in=("")',
+  );
 });
 
 test("empty-range omission applies only to between", () => {

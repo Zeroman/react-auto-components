@@ -4,6 +4,11 @@ import { devWarn } from "../../core/errors";
 import { isQueryNode, type QueryNode } from "../../core/query";
 import { AutoSelect } from "../AutoSelect";
 import { FilterEditor } from "./FilterEditor";
+import {
+  filterableColumns,
+  sortCapability,
+  type FilterRuleOptions,
+} from "./filterRules";
 import { localId } from "./localId";
 import {
   active,
@@ -122,12 +127,14 @@ export function SettingsPanel<T extends object>({
   onChange,
   tab: controlledTab,
   onTabChange,
+  filterRules,
 }: {
   value: TableSettings;
   columns: readonly AutoColumn<T>[];
   onChange: (v: TableSettings) => void;
   tab?: keyof TableSettings;
   onTabChange?: (tab: keyof TableSettings) => void;
+  filterRules?: FilterRuleOptions;
 }) {
   const tr = useAutoText();
   const [internalTab, setInternalTab] = useState<keyof TableSettings>("layout");
@@ -178,7 +185,14 @@ export function SettingsPanel<T extends object>({
   const selectedExportCount = exportableColumns.filter((c) =>
     exp.columns.includes(c.key),
   ).length;
-  const allSortUsed = sort.length >= columns.length;
+  const sortMode = sortCapability(filterRules);
+  const sortableColumns = columns.filter((c) => c.sortable !== false);
+  const canAddSort =
+    sortMode === "none"
+      ? false
+      : sortMode === "single"
+        ? sort.length < 1 && sortableColumns.length > 0
+        : sort.length < sortableColumns.length;
 
   const tabs: {
     key: keyof TableSettings;
@@ -564,9 +578,10 @@ export function SettingsPanel<T extends object>({
               </span>
               <button
                 type="button"
-                disabled={allSortUsed}
+                disabled={!canAddSort}
                 onClick={() => {
-                  const c = columns.find(
+                  if (!canAddSort) return;
+                  const c = sortableColumns.find(
                     (col) => !sort.some((s) => s.id === col.key),
                   );
                   if (c)
@@ -584,9 +599,11 @@ export function SettingsPanel<T extends object>({
             </div>
             {sort.length === 0 ? (
               <p className="auto-settings-empty">
-                {tr(
-                  "No sort rules yet. Add a column to set a default sort order.",
-                )}
+                {sortMode === "none"
+                  ? tr("Sorting is disabled for the current data source.")
+                  : tr(
+                      "No sort rules yet. Add a column to set a default sort order.",
+                    )}
               </p>
             ) : (
               <div className="auto-settings-rules">
@@ -614,7 +631,12 @@ export function SettingsPanel<T extends object>({
                         )
                       }
                     >
-                      {columns.map((c) => (
+                      {!sortableColumns.some((c) => c.key === s.id) && (
+                        <option value={s.id}>
+                          {columns.find((c) => c.key === s.id)?.label ?? s.id}
+                        </option>
+                      )}
+                      {sortableColumns.map((c) => (
                         <option key={c.key} value={c.key}>
                           {c.label ?? c.key}
                         </option>
@@ -659,6 +681,7 @@ export function SettingsPanel<T extends object>({
               <FilterEditor
                 columns={columns}
                 value={filter}
+                filterRules={filterRules}
                 onChange={(q) => {
                   setRaw("");
                   onChange({
@@ -698,14 +721,14 @@ export function SettingsPanel<T extends object>({
                         if (
                           !isQueryNode(
                             q,
-                            columns.map((c) => c.key),
+                            filterableColumns(columns).map((c) => c.key),
                           )
                         ) {
                           devWarn(
                             "AutoTable",
                             "RAC-TABLE-FILTER",
                             "The filter JSON is not a query this table can apply.",
-                            'Use { kind: "group", operator: "and" | "or", children } or { kind: "condition", field, operator, value }. field must be a column key. Use a supported MatchOperator. between value is [from, to].',
+                            'Use { kind: "group", operator: "and" | "or", children } or { kind: "condition", field, operator, value }. field must be a filterable column key. Use a supported MatchOperator. between value is [from, to].',
                           );
                           setError(tr("Invalid filter"));
                           return;

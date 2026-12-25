@@ -220,7 +220,7 @@ export interface SearchConfig {
    * `"between"` requires `T[name]` to be a two-item tuple.
    */
   match?: MatchOperator;
-  /** Case-fold string comparisons. Only affects `"contains"` and `"eq"` style matches. */
+  /** Case-fold string comparisons locally; selects `=ilike=` in `serializeRsql` and `~` ILIKE in `serializeZmApiRsql` for `"contains"`. */
   ignoreCase?: boolean;
   /** Also match rows where the field is null or undefined (`OR` with `isNull`). */
   includeNull?: boolean;

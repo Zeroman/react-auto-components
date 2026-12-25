@@ -136,7 +136,24 @@ export function unsafeField<T extends object>(field: AnyField<T>): Field<T> {
 }
 
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object") {
+    const record = error as Record<string, unknown>;
+    const text =
+      typeof record.detail === "string" && record.detail
+        ? record.detail
+        : typeof record.message === "string" && record.message
+          ? record.message
+          : undefined;
+    const requestId =
+      typeof record.request_id === "string" && record.request_id
+        ? record.request_id
+        : typeof record.requestId === "string" && record.requestId
+          ? record.requestId
+          : undefined;
+    if (text) return requestId ? `${text} (request_id: ${requestId})` : text;
+  }
+  return String(error);
 }
 export function equal(a: unknown, b: unknown): boolean {
   const pairs = new WeakMap<object, WeakSet<object>>();
