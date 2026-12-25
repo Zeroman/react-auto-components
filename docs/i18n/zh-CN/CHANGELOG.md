@@ -4,6 +4,17 @@
 
 ## 未发布
 
+## 0.9.2 - 2026-12-25
+
+- `AutoDialog` 新增 `closeOnBackdrop`、`closeOnEscape` 与 `preventDataLoss`。`beforeClose` 和 `onClose` 现在接收一个 `CloseContext`，其 `cause` 区分 `submit`、`cancel`、`close-button`、`escape`、`backdrop` 与 `programmatic`，`dirty` 表示内部表单是否与打开时的值不同。
+- `AutoForm` 新增 `draftKey`、`draftVersion` 与 `draftStorage`，卸载后可恢复未保存的编辑。只有与当前干净值（打开值、重置或提交目标、受控方推送的值）不同的编辑才会存储；受控表单恢复草稿时通过 `onChange` 通知一次，使 `value` 跟上；挂载期间修改 `draftKey` 会警告 `RAC-FORM-DRAFT-KEY`。
+- `AutoTable` 新增 `selection`、`resizableColumns` 与 `persistence`，用于纯展示表格：选择列与批量操作栏、列宽调整手柄、存储访问可以分别关闭，其余交互不受影响。
+- `AutoTable` 设置对话框打开时在背后的表格上实时预览布局改动；**重置当前页**只恢复当前页签的活动预设，预设编辑器折叠在**管理预设**之后，密度改为分段控件，筛选编辑器编辑扁平条件列表（嵌套组仅通过 JSON 编辑器），对话框可拖拽并保持固定高度以保证预览可见。`handle.reset()` 现在保留列的 `hidden` / `pin` 默认值。
+- `[data-size]` 样式不再影响内部控件：工具栏按钮、行操作、分页、下拉选项和标签滚动按钮在任意尺寸与密度组合下保持各自的高度，弹层与浮层暴露 `--auto-control-height`，左侧标签表单在字段报错或含多行文本时标签仍与控件首行对齐。
+- `AutoTabs` 新增 `aria-label`、单个标签的 `title` 与 `closeLabel`、`onTabDoubleClick`，以及 `renderPanels={false}` 配合新的 `AutoTabPanel` 和 `panelId`，用于把面板渲染在标签栏之外的分栏布局。
+- `AutoTabs` 的 `fixed` 让标签在滚动标签栏左侧保持固定，其余标签独立滚动。
+- 表单控件按尺寸统一高度，工具栏标签与 `auto-actions` 和分页中的紧凑原生 select 对齐，`auto-actions` 的标签间距改为 `8px`，避免焦点轮廓被裁切。
+
 ## 0.9.1 - 2026-12-18
 
 - 为 `MatchOperator` / `QueryNode` 新增 `ne`、`gt`、`ge`、`lt`、`le`、`notIn` 与 `isNotNull` 操作符，支持 RSQL 序列化与 `AutoTable` `FilterEditor` 配置。

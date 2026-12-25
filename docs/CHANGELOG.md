@@ -4,6 +4,17 @@
 
 ## Unreleased
 
+## 0.9.2 - 2026-12-25
+
+- `AutoDialog` adds `closeOnBackdrop`, `closeOnEscape`, and `preventDataLoss`. `beforeClose` and `onClose` now receive a `CloseContext` whose `cause` distinguishes `submit`, `cancel`, `close-button`, `escape`, `backdrop`, and `programmatic`, and whose `dirty` reports whether the internal form differs from its opening values.
+- `AutoForm` adds `draftKey`, `draftVersion`, and `draftStorage` to restore unsaved edits after a remount. Only edits that differ from the current clean values (opening value, reset or submit target, or a value pushed by a controlled owner) are stored, a controlled form reports a restored draft once through `onChange` so `value` catches up, and changing `draftKey` without a remount warns `RAC-FORM-DRAFT-KEY`.
+- `AutoTable` adds `selection`, `resizableColumns`, and `persistence` for display-only tables: selection cells and the batch bar, resize handles, and storage access can each be turned off while the remaining interactions keep working.
+- The `AutoTable` settings dialog previews layout edits live on the table behind it; **Reset tab** restores only the active preset of the current tab, the preset editor stays collapsed behind **Manage presets**, density is a segmented control, the filter editor edits a flat condition list (nested groups through the JSON editor only), and the dialog is draggable with a fixed height so the preview stays visible. `handle.reset()` now keeps column `hidden` / `pin` defaults.
+- `[data-size]` styles no longer reach internal controls: toolbar tool buttons, row actions, pagination, select options and tab scroll buttons keep their authored sizes across size and density combinations, overlays and popovers expose `--auto-control-height`, and left-positioned form labels align with the first control row when a field shows an error or a textarea.
+- `AutoTabs` adds `aria-label`, per-tab `title` and `closeLabel`, `onTabDoubleClick`, and `renderPanels={false}` with the new `AutoTabPanel` and `panelId` for split layouts that render panels outside the tab bar.
+- `AutoTabs` `fixed` keeps a tab in a stable group on the left of a scrolling tab bar while the remaining tabs scroll independently.
+- Form controls share one height per size, toolbar labels align with compact native selects in `auto-actions` and pagination, and the `auto-actions` label gap is `8px` so focus outlines are not clipped.
+
 ## 0.9.1 - 2026-12-18
 
 - Add `ne`, `gt`, `ge`, `lt`, `le`, `notIn`, and `isNotNull` to `MatchOperator` / `QueryNode` with RSQL serialization and `AutoTable` `FilterEditor` support.
