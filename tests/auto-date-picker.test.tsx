@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { AutoDatePicker, AutoForm } from "../src";
+import { AutoDatePicker, AutoDialog, AutoForm } from "../src";
 
 test("AutoDatePicker opens calendar on click, picks a date, and clears", async () => {
   const user = userEvent.setup();
@@ -142,6 +142,55 @@ test("AutoForm date, datetime, and daterange fields integrate AutoDatePicker", a
       at: "2026-09-01T08:00",
       window: ["2026-10-01", "2026-12-31"],
     }),
+  );
+});
+
+// Radix sets `pointer-events: none` on <body> and traps focus while a modal
+// dialog is open, so a calendar mounted outside the dialog cannot be used.
+test("AutoDatePicker calendar is clickable and keeps focus inside AutoDialog", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  const onOpenChange = vi.fn();
+  render(
+    <AutoDialog<{ at: string }>
+      open
+      onOpenChange={onOpenChange}
+      title="Edit"
+      fields={[{ name: "at", label: "At", type: "datetime" }]}
+      defaultValue={{ at: "2026-09-01T08:00" }}
+      onSubmit={onSubmit}
+    />,
+  );
+
+  await user.click(screen.getByLabelText("At"));
+  const calendar = screen.getByRole("dialog", { name: "Choose date" });
+  expect(screen.getByTestId("rac-dialog")).toContainElement(calendar);
+
+  await user.click(within(calendar).getByRole("gridcell", { name: "15" }));
+  const hour = within(calendar).getByLabelText("Hour");
+  await user.selectOptions(hour, "14");
+  expect(hour).toHaveFocus();
+  await user.click(within(calendar).getByRole("button", { name: "OK" }));
+
+  expect(screen.getByLabelText("At")).toHaveValue("2026-09-15 14:00");
+  expect(onOpenChange).not.toHaveBeenCalled();
+  await user.click(screen.getByTestId("rac-ok"));
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith({ at: "2026-09-15T14:00" }),
+  );
+});
+
+// Native <dialog> content is drawn in the top layer, above anything on <body>.
+test("AutoDatePicker mounts its calendar inside a native dialog", async () => {
+  const user = userEvent.setup();
+  render(
+    <dialog open>
+      <AutoDatePicker aria-label="Day" />
+    </dialog>,
+  );
+  await user.click(screen.getByLabelText("Day"));
+  expect(document.querySelector("dialog")).toContainElement(
+    document.querySelector<HTMLElement>(".auto-date-popover"),
   );
 });
 

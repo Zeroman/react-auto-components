@@ -121,6 +121,7 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
   const currentValue = isControlled ? controlledValue : localValue;
 
   const [open, setOpen] = useState(false);
+  const [portalRoot, setPortalRoot] = useState<HTMLElement>();
   const anchorRef = useRef<HTMLDivElement>(null);
 
   const rawStart = range
@@ -199,7 +200,17 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
   };
 
   const openPicker = () => {
-    if (!disabled && !readOnly) setOpen(true);
+    if (disabled || readOnly) return;
+    // A modal dialog blocks pointer events and focus outside itself, so the
+    // calendar has to mount inside the surrounding dialog. A library popover
+    // also has the dialog role, but floating-ui already nests portals in it.
+    const dialog = anchorRef.current?.closest<HTMLElement>(
+      'dialog, [role="dialog"]',
+    );
+    setPortalRoot(
+      dialog && !dialog.matches(".auto-popover") ? dialog : undefined,
+    );
+    setOpen(true);
   };
 
   const baseLabel = ariaLabel ?? tr("Date");
@@ -284,7 +295,8 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
             tabIndex={-1}
             onClick={(e) => {
               e.stopPropagation();
-              if (!disabled && !readOnly) setOpen((v) => !v);
+              if (open) setOpen(false);
+              else openPicker();
             }}
           >
             <svg
@@ -310,6 +322,7 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
       {open && (
         <CalendarPanel
           anchorRef={anchorRef}
+          portalRoot={portalRoot}
           range={range}
           showTime={showTime}
           dateValue={dateValue}

@@ -33,6 +33,8 @@ export interface AutoDateShortcut {
 
 interface CalendarPanelProps {
   anchorRef: RefObject<HTMLElement | null>;
+  /** Where to mount. Read on first render: a portal cannot move afterwards. */
+  portalRoot: HTMLElement | undefined;
   range: boolean;
   showTime: boolean;
   dateValue: "string" | "timestamp";
@@ -55,6 +57,7 @@ const pad2 = (n: number) => (n < 10 ? `0${n}` : String(n));
 
 export function CalendarPanel({
   anchorRef,
+  portalRoot,
   range,
   showTime,
   dateValue,
@@ -244,7 +247,7 @@ export function CalendarPanel({
   const decadeStart = Math.floor(viewYear / 10) * 10;
 
   return (
-    <FloatingPortal>
+    <FloatingPortal root={portalRoot}>
       <div
         ref={(node) => {
           panelRef.current = node;
