@@ -152,7 +152,7 @@
   opacity: 0.8;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--auto-muted-bg, rgba(0, 0, 0, 0.06));
+  background: var(--auto-muted-bg, var(--auto-muted));
 }
 .filter-pill[data-active="true"] .pill-count {
   background: color-mix(in srgb, var(--auto-accent) 18%, transparent);
@@ -200,7 +200,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 20px;
-  background: var(--auto-muted-bg, rgba(0, 0, 0, 0.03));
+  background: var(--auto-muted-bg, var(--auto-muted));
   border-bottom: 1px solid var(--auto-border);
   font-size: 12px;
   color: var(--auto-secondary);

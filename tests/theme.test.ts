@@ -25,12 +25,13 @@ test("theme tokens cover every base color in both light and dark blocks", () => 
     "--auto-shadow-overlay",
     "--auto-shadow-soft",
   ];
+  const forcedStart = css.indexOf('\n[data-auto-theme="dark"] {');
   const darkBlock = css.slice(
     css.indexOf("@media (prefers-color-scheme: dark)"),
-    css.indexOf('[data-auto-theme="dark"]'),
+    forcedStart,
   );
-  const forcedBlock = css.slice(css.indexOf('[data-auto-theme="dark"]'));
-  for (const token of tokens) {
+  const forcedBlock = css.slice(forcedStart, css.indexOf("}", forcedStart));
+  for (const token of [...tokens, "--auto-color-scheme"]) {
     expect(darkBlock, `${token} in media dark block`).toContain(token);
     expect(forcedBlock, `${token} in forced dark block`).toContain(token);
   }

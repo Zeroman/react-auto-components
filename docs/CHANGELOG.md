@@ -7,6 +7,9 @@
 - Primary button labels use `--auto-on-accent`, so they are dark on the dark theme's accent. `--auto-primary-text` still overrides it. If you set your own `--auto-accent`, set a matching `--auto-on-accent`. Hovered primary buttons now keep an accent fill instead of the muted one. The search filter count and the `AutoSelect` option check mark use the same token.
 - The table loading bar follows `--auto-accent`, the date picker's **OK** button is styled as a primary button, and native checkboxes and radios inside library components follow the accent.
 - `--auto-radius` now reaches buttons, inputs, selects and textareas. Their radius is derived from it (2px less at the default size, 4px less when small, equal when large), so the default look is unchanged. If you already override `--auto-radius`, these controls now change with it.
+- `data-auto-theme="light"` now works on any element inside a dark page, including on a dark OS. Before, only `<html>` could opt out of the OS dark theme.
+- Library surfaces set `color-scheme` under dark and forced light themes, so native checkboxes, select menus and scrollbars match. If you build a dark palette on top of `data-auto-theme="light"`, also set `--auto-color-scheme: dark`.
+- The column drag grip uses `--auto-secondary` instead of a fixed gray, so it follows the dark theme. `--auto-muted-fg` still overrides it.
 
 ## 0.10.0 - 2026-12-25
 

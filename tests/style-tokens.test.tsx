@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
-import { AutoDatePicker } from "../src";
+import { AutoDatePicker, AutoSelect, AutoTable } from "../src";
 
 // jsdom runs the real cascade (specificity, order, custom property
 // inheritance) but has no pointer state and leaves var()/calc() unresolved.
@@ -11,6 +11,11 @@ import { AutoDatePicker } from "../src";
 const css = readFileSync(resolve("src/styles/base.css"), "utf8").replaceAll(
   ":hover",
   "[data-hover]",
+);
+// jsdom has a light OS; this stands in for a dark one.
+const osDarkCss = css.replaceAll(
+  "@media (prefers-color-scheme: dark)",
+  "@media all",
 );
 const style = document.createElement("style");
 
@@ -22,7 +27,9 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  style.textContent = css;
   document.documentElement.removeAttribute("data-auto-theme");
+  document.documentElement.removeAttribute("data-preset");
   document.documentElement.removeAttribute("style");
 });
 
@@ -211,3 +218,158 @@ test.each([
     }
   },
 );
+
+const paletteTokens = [
+  "--auto-accent",
+  "--auto-accent-soft",
+  "--auto-bg",
+  "--auto-muted",
+  "--auto-text",
+  "--auto-secondary",
+  "--auto-border",
+  "--auto-danger",
+  "--auto-on-accent",
+  "--auto-scrim",
+  "--auto-shadow-overlay",
+  "--auto-shadow-soft",
+];
+const palette = (element: Element) =>
+  paletteTokens.map((token) => computed(element, token).trim());
+
+// Unforced light declares no color-scheme ("") so the host's value is inherited.
+test.each([
+  // OS, <html>, subtree, expected palette, expected color-scheme
+  ["dark", null, "light", "light", "light"],
+  ["dark", "dark", "light", "light", "light"],
+  ["light", "dark", "light", "light", "light"],
+  ["dark", null, null, "dark", "dark"],
+  ["dark", "light", null, "light", "light"],
+  ["dark", "light", "dark", "dark", "dark"],
+  ["light", null, "dark", "dark", "dark"],
+  ["light", "dark", null, "dark", "dark"],
+  ["light", null, null, "light", ""],
+] as const)(
+  "%s OS, <html> theme %s, subtree %s renders %s",
+  (os, rootTheme, subtree, expected, colorScheme) => {
+    const root = document.documentElement;
+    root.dataset.autoTheme = expected;
+    const reference = palette(root);
+    root.removeAttribute("data-auto-theme");
+    expect(reference).not.toContain("");
+
+    style.textContent = os === "dark" ? osDarkCss : css;
+    if (rootTheme) root.dataset.autoTheme = rootTheme;
+    for (const surface of [
+      "auto-root",
+      "auto-root auto-overlay",
+      "auto-popover",
+    ]) {
+      const element = mount(
+        `<div${subtree ? ` data-auto-theme="${subtree}"` : ""}><div class="${surface}" data-target></div></div>`,
+      );
+      expect(palette(element), surface).toEqual(reference);
+      expect(computed(element, "color-scheme"), surface).toBe(colorScheme);
+    }
+  },
+);
+
+test("forced light keeps host overrides on popups and on the subtree itself", () => {
+  style.textContent = osDarkCss;
+  const host = document.createElement("style");
+  host.textContent =
+    "[data-preset] { --auto-accent: #123456 } .brand { --auto-accent: #654321; color-scheme: normal }";
+  document.head.append(host);
+  try {
+    // A portal copies data-auto-theme but not the host's own preset attribute.
+    document.documentElement.dataset.autoTheme = "light";
+    document.documentElement.dataset.preset = "brand";
+    const popup = mount(
+      `<div class="auto-popover" data-auto-theme="light" data-target></div>`,
+    );
+    expect(computed(popup, "--auto-accent").trim()).toBe("#123456");
+
+    document.documentElement.removeAttribute("data-auto-theme");
+    document.documentElement.removeAttribute("data-preset");
+    const branded = mount(
+      `<div class="auto-root brand" data-auto-theme="light" data-target></div>`,
+    );
+    expect(computed(branded, "--auto-accent").trim()).toBe("#654321");
+    expect(computed(branded, "color-scheme")).toBe("normal");
+  } finally {
+    host.remove();
+  }
+});
+
+test("date picker and select popups from a light subtree stay light on a dark OS", async () => {
+  style.textContent = osDarkCss;
+  const user = userEvent.setup();
+  render(
+    <div data-auto-theme="light">
+      <AutoDatePicker
+        showTime
+        aria-label="Meeting"
+        defaultValue="2026-09-10 09:30"
+      />
+      <AutoSelect
+        aria-label="Fruit"
+        virtual={false}
+        options={[{ label: "Apple", value: "apple" }]}
+      />
+    </div>,
+  );
+  const isLightPortal = (popup: Element) => {
+    expect(popup.parentElement!.closest("[data-auto-theme]")).toBeNull();
+    expect(computed(popup, "--auto-accent").trim()).toBe("#176b54");
+    expect(computed(popup, "color-scheme")).toBe("light");
+  };
+
+  await user.click(screen.getByLabelText("Meeting"));
+  const ok = screen.getByRole("button", { name: "OK" });
+  isLightPortal(ok.closest(".auto-date-popover")!);
+  expect(computed(ok, "background")).toBe("#176b54");
+  await user.keyboard("{Escape}");
+
+  await user.click(screen.getByRole("combobox", { name: "Fruit" }));
+  isLightPortal(screen.getByRole("listbox").closest(".auto-select-menu")!);
+});
+
+test("a dark table gets dark native checkboxes and a themed drag grip", () => {
+  document.documentElement.dataset.autoTheme = "dark";
+  const { container } = render(
+    <AutoTable
+      id="style-tokens"
+      rowKey="id"
+      data={[{ id: "1", name: "Alice" }]}
+      virtual={false}
+      columns={[{ key: "name", label: "Name" }]}
+    />,
+  );
+  const checkbox = container.querySelector('thead input[type="checkbox"]')!;
+
+  expect(computed(checkbox, "accent-color")).toBe("#3cbf8f");
+  expect(computed(checkbox.closest(".auto-root")!, "color-scheme")).toBe(
+    "dark",
+  );
+  expect(computed(container.querySelector(".auto-drag-grip")!, "color")).toBe(
+    "#9aaba1",
+  );
+});
+
+// These two rules are outranked in the rendered cascade today, so read them.
+test.each([
+  [".auto-search-popover-close[data-hover]", "#202a25"],
+  ["th.auto-th-dragging", "#202a25"],
+])("the fallback in %s follows the dark theme", (selector, expected) => {
+  document.documentElement.dataset.autoTheme = "dark";
+  const rule = [...style.sheet!.cssRules].find(
+    (candidate): candidate is CSSStyleRule =>
+      "selectorText" in candidate && candidate.selectorText === selector,
+  )!;
+
+  expect(
+    substitute(
+      rule.style.getPropertyValue("background"),
+      document.documentElement,
+    ),
+  ).toBe(expected);
+});

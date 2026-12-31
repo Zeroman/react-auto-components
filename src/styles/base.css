@@ -1,4 +1,14 @@
 :root {
+  --auto-radius: 8px;
+  --auto-font: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+/* Light palette. A light subtree restates it only where it would otherwise
+   inherit the dark one, so popups that copy data-auto-theme="light" from a
+   light page keep the host's :root overrides. :where() lets host rules on the
+   same element win. The block after the dark theme repeats these values for an
+   OS-dark page; keep the two identical. */
+:root,
+:where([data-auto-theme="dark"] [data-auto-theme="light"]) {
   --auto-accent: #176b54;
   --auto-accent-soft: #e8f4ee;
   --auto-bg: #fff;
@@ -7,9 +17,7 @@
   --auto-secondary: #65746d;
   --auto-border: #dce4df;
   --auto-danger: #bd3545;
-  --auto-radius: 8px;
-  --auto-font: Inter, ui-sans-serif, system-ui, sans-serif;
-  /* Derived tokens: keep both theme blocks below in sync with these values. */
+  /* Derived tokens: the dark theme blocks below must define them too. */
   --auto-on-accent: #fff;
   --auto-scrim: #13271e66;
   --auto-shadow-overlay: #0b261e40;
@@ -32,6 +40,7 @@
     --auto-scrim: #060d0a99;
     --auto-shadow-overlay: #000000cc;
     --auto-shadow-soft: #00000080;
+    --auto-color-scheme: dark;
   }
 }
 [data-auto-theme="dark"] {
@@ -47,6 +56,32 @@
   --auto-scrim: #060d0a99;
   --auto-shadow-overlay: #000000cc;
   --auto-shadow-soft: #00000080;
+  --auto-color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-auto-theme="light"]) [data-auto-theme="light"]) {
+    --auto-accent: #176b54;
+    --auto-accent-soft: #e8f4ee;
+    --auto-bg: #fff;
+    --auto-muted: #f4f6f5;
+    --auto-text: #202e29;
+    --auto-secondary: #65746d;
+    --auto-border: #dce4df;
+    --auto-danger: #bd3545;
+    --auto-on-accent: #fff;
+    --auto-scrim: #13271e66;
+    --auto-shadow-overlay: #0b261e40;
+    --auto-shadow-soft: #0000001f;
+  }
+}
+:where([data-auto-theme="light"]) {
+  --auto-color-scheme: light;
+}
+/* Native checkboxes, select menus and scrollbars follow the palette. A page
+   with no forced or OS-dark theme leaves the variable undefined, so surfaces
+   inherit the host's own color-scheme. */
+:where(.auto-root, .auto-overlay, .auto-popover) {
+  color-scheme: var(--auto-color-scheme);
 }
 .auto-root,
 .auto-overlay,
@@ -769,7 +804,7 @@
   border-radius: 4px;
 }
 .auto-search-popover-close:hover {
-  background: var(--auto-muted-bg, rgba(0, 0, 0, 0.05));
+  background: var(--auto-muted-bg, var(--auto-muted));
   color: var(--auto-text);
 }
 .auto-search-popover-form {
@@ -1029,7 +1064,7 @@ th.auto-th-draggable {
   align-items: center;
   justify-content: center;
   cursor: grab;
-  color: var(--auto-muted-fg, #6b7280);
+  color: var(--auto-muted-fg, var(--auto-secondary));
   opacity: 0.3;
   font-size: 11px;
   line-height: 1;
@@ -1046,7 +1081,7 @@ th.auto-th-draggable:active .auto-drag-grip {
 }
 th.auto-th-dragging {
   opacity: 0.4;
-  background: var(--auto-surface-hover, rgba(0, 0, 0, 0.04));
+  background: var(--auto-surface-hover, var(--auto-muted));
 }
 th.auto-drop-before {
   box-shadow: inset 3px 0 0 0 var(--auto-accent, #2563eb) !important;
