@@ -68,6 +68,8 @@ function EditButton() {
 
 Imperative dialogs stack. Each `open()` returns `{ id, close }`. `close(id)` closes that one.
 
+Dialogs are portaled to `document.body` and copy `data-auto-theme` from where they are declared. `<AutoDialog>` uses its own position. Dialogs opened through `useAutoDialog()` use the position of `AutoDialogProvider`, not of the component that calls `open()`. To theme them with a subtree, put the provider inside that subtree.
+
 ## Preconditions
 
 Import `style.css` once. `AutoConfigProvider` is optional. Its `namespace` is part of `draftKey` storage, and its `t` translates the built-in buttons. It is not a substitute for `AutoDialogProvider`.

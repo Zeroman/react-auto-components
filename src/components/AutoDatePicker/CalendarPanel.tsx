@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { useAutoText } from "../../core/i18n";
+import { copyPortalTheme } from "../../internal/portalTheme";
 import type { ComponentDensity, ComponentSize } from "../../core/types";
 import {
   buildCalendarGrid,
@@ -71,14 +72,6 @@ export function CalendarPanel({
   onClose,
 }: CalendarPanelProps) {
   const tr = useAutoText();
-  const [theme, setTheme] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    setTheme(
-      anchorRef.current
-        ?.closest<HTMLElement>("[data-auto-theme]")
-        ?.getAttribute("data-auto-theme") ?? undefined,
-    );
-  }, [anchorRef]);
   const today = useMemo(() => todayParts(), []);
   const initialFocus = selectedStart ?? today;
 
@@ -256,11 +249,11 @@ export function CalendarPanel({
         ref={(node) => {
           panelRef.current = node;
           refs.setFloating(node);
+          copyPortalTheme(node, anchorRef.current);
         }}
         role="dialog"
         aria-label={tr("Choose date")}
         className="auto-popover auto-date-popover"
-        data-auto-theme={theme}
         data-size={size}
         data-density={density}
         style={floatingStyles}

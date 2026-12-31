@@ -26,6 +26,7 @@ import {
   type Ref,
 } from "react";
 import { useAutoConfig } from "../core/AutoConfigProvider";
+import { copyPortalTheme } from "./portalTheme";
 import "./popover.css";
 
 interface PopoverProps extends TipConfig {
@@ -94,7 +95,10 @@ export function Popover({
     [refs],
   );
   const setFloating = useCallback(
-    (node: HTMLElement | null) => refs.setFloating(node),
+    (node: HTMLElement | null) => {
+      refs.setFloating(node);
+      copyPortalTheme(node, refs.domReference.current as Element | null);
+    },
     [refs],
   );
   const triggerRef = useMergeRefs([setReference, children.props.ref]);

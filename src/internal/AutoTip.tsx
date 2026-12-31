@@ -17,6 +17,7 @@ import { cloneElement, useCallback, useEffect, useState } from "react";
 import { useAutoConfig } from "../core/AutoConfigProvider";
 import { useLibraryStyles } from "../core/dev";
 import type { AutoTipProps, TipConfig } from "../core/tip";
+import { copyPortalTheme } from "./portalTheme";
 export type { AutoTipProps, TipComponent, TipConfig } from "../core/tip";
 
 const dismissals = new WeakMap<Window, ((event: KeyboardEvent) => void)[]>();
@@ -47,7 +48,10 @@ export function DefaultTip({
     [refs],
   );
   const setFloating = useCallback(
-    (node: HTMLElement | null) => refs.setFloating(node),
+    (node: HTMLElement | null) => {
+      refs.setFloating(node);
+      copyPortalTheme(node, refs.domReference.current as Element | null);
+    },
     [refs],
   );
   const ref = useMergeRefs([setReference, children.props.ref]);

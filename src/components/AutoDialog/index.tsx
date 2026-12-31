@@ -16,6 +16,7 @@ import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { cloneValue, defaults, equal, errorMessage } from "../../core/config";
 import { RacError } from "../../core/errors";
 import { useLibraryStyles } from "../../core/dev";
+import { copyPortalTheme } from "../../internal/portalTheme";
 import type { ComponentSize, Field } from "../../core/types";
 /** Why a dialog closed. `"submit"` only happens after `onSubmit` resolves and `beforeClose` allows it. */
 export type CloseReason = "cancel" | "close" | "submit";
@@ -259,6 +260,10 @@ function ManagedDialog<T extends object>({
   const initialValues = useRef(values);
   const form = useRef<AutoFormHandle<T>>(null);
   const dialog = useRef<HTMLDivElement>(null);
+  // Left where the dialog is declared, so the portaled surfaces can copy that
+  // subtree's theme. The focused opener cannot tell: Safari does not focus
+  // clicked buttons.
+  const declaredAt = useRef<HTMLTemplateElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [full, setFull] = useState(options.fullscreen ?? false),
@@ -361,10 +366,17 @@ function ManagedDialog<T extends object>({
         if (!open) void close("close");
       }}
     >
+      <template ref={declaredAt} />
       <Dialog.Portal>
-        <Dialog.Overlay className="auto-overlay-backdrop" />
+        <Dialog.Overlay
+          ref={(node) => copyPortalTheme(node, declaredAt.current)}
+          className="auto-overlay-backdrop"
+        />
         <Dialog.Content
-          ref={dialog}
+          ref={(node) => {
+            dialog.current = node;
+            copyPortalTheme(node, declaredAt.current);
+          }}
           className={`auto-root auto-overlay ${full ? "auto-dialog-full" : ""}`}
           data-testid="rac-dialog"
           data-size={size}

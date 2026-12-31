@@ -10,6 +10,8 @@
 - `data-auto-theme="light"` now works on any element inside a dark page, including on a dark OS. Before, only `<html>` could opt out of the OS dark theme.
 - Library surfaces set `color-scheme` under dark and forced light themes, so native checkboxes, select menus and scrollbars match. If you build a dark palette on top of `data-auto-theme="light"`, also set `--auto-color-scheme: dark`.
 - The column drag grip uses `--auto-secondary` instead of a fixed gray, so it follows the dark theme. `--auto-muted-fg` still overrides it.
+- Popovers, tips, context menus and dialogs now follow `data-auto-theme` set on a subtree, as select menus and date panels already did. Dialogs opened through `useAutoDialog()` take the theme at the position of `AutoDialogProvider`.
+- Select menus and date panels no longer copy a theme set on `<html>` or `<body>`. They inherit it, so your `:root` token overrides now apply to them.
 
 ## 0.10.0 - 2026-12-25
 

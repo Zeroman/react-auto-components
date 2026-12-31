@@ -68,6 +68,8 @@ function EditButton() {
 
 命令式弹窗可以叠多层。每次 `open()` 返回 `{ id, close }`。`close(id)` 关掉对应的一层。
 
+弹窗通过 portal 渲染到 `document.body`，并从声明它的位置复制 `data-auto-theme`。`<AutoDialog>` 以自身所在位置为准。通过 `useAutoDialog()` 打开的弹窗以 `AutoDialogProvider` 所在位置为准，而不是调用 `open()` 的组件。要让这类弹窗使用某个子树的主题，请把 provider 放在该子树内。
+
 ## 前置条件
 
 入口引入一次 `style.css`。`AutoConfigProvider` 可选。它的 `namespace` 会进入 `draftKey` 的存储键，`t` 翻译内置按钮。它不能代替 `AutoDialogProvider`。

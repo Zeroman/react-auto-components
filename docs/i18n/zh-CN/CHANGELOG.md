@@ -10,6 +10,8 @@
 - 现在深色页面（包括系统深色模式）内的任意元素都可以用 `data-auto-theme="light"` 切换为浅色。此前只有 `<html>` 能退出系统深色主题。
 - 深色主题和强制浅色主题下，组件容器会设置 `color-scheme`，原生复选框、下拉菜单和滚动条随之匹配。如果在 `data-auto-theme="light"` 之上自行实现深色配色，请同时设置 `--auto-color-scheme: dark`。
 - 列拖动手柄改用 `--auto-secondary`，不再使用固定灰色，因此会跟随深色主题。`--auto-muted-fg` 仍可覆盖。
+- 气泡弹层、提示、右键菜单和弹窗现在会跟随设置在子树上的 `data-auto-theme`，与下拉菜单和日期面板原有行为一致。通过 `useAutoDialog()` 打开的弹窗使用 `AutoDialogProvider` 所在位置的主题。
+- 下拉菜单和日期面板不再复制设置在 `<html>` 或 `<body>` 上的主题，而是直接继承，因此你在 `:root` 上的变量覆盖现在对它们生效。
 
 ## 0.10.0 - 2026-12-25
 

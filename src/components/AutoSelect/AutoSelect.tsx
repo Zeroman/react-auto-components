@@ -28,6 +28,7 @@ import {
 } from "react";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { useAutoText } from "../../core/i18n";
+import { copyPortalTheme } from "../../internal/portalTheme";
 import {
   buildFlatSelectItems,
   createOptionFilter,
@@ -612,6 +613,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   const setFloating = useCallback(
     (node: HTMLDivElement | null) => {
       refs.setFloating(node);
+      copyPortalTheme(node, refs.domReference.current as Element | null);
     },
     [refs],
   );
@@ -1406,11 +1408,6 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
               className={cx("auto-root auto-select-menu", classNames?.menu)}
               data-size={resolvedSize}
               data-density={resolvedDensity}
-              data-auto-theme={
-                context.elements.domReference
-                  ?.closest<HTMLElement>("[data-auto-theme]")
-                  ?.getAttribute("data-auto-theme") ?? undefined
-              }
               style={{ ...floatingStyles, ...styles?.menu }}
               {...interactions.getFloatingProps({ onKeyDown: handleKeyDown })}
             >

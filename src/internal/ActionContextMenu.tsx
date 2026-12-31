@@ -1,5 +1,6 @@
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import { Fragment, useRef, type ReactElement, type ReactNode } from "react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
+import { copyPortalTheme } from "./portalTheme";
 
 /**
  * Shared shape for right-click menu entries (table rows, tabs, …).
@@ -32,14 +33,22 @@ export function ActionContextMenu<
   onSelect: (action: A, item: T) => void;
   children: ReactElement;
 }) {
+  // Every way of opening the menu (right click, keyboard, long press) goes
+  // through this element, so it tells which themed subtree the menu belongs to.
+  const trigger = useRef<HTMLSpanElement>(null);
   if (!actions?.length) return children;
   const visible = item ? actions.filter((action) => !action.hidden?.(item)) : [];
   return (
     <ContextMenu.Root onOpenChange={onOpenChange}>
-      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+      <ContextMenu.Trigger asChild ref={trigger}>
+        {children}
+      </ContextMenu.Trigger>
       {visible.length > 0 && (
         <ContextMenu.Portal>
-          <ContextMenu.Content className="auto-popover auto-context-menu">
+          <ContextMenu.Content
+            ref={(node) => copyPortalTheme(node, trigger.current)}
+            className="auto-popover auto-context-menu"
+          >
             {visible.map((action, idx) => (
               <Fragment key={action.id}>
                 {action.separator && idx > 0 && (
