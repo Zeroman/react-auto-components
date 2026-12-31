@@ -73,11 +73,11 @@ function fixture(): string {
   put(
     root,
     "locales.config.json",
-    `${JSON.stringify({ active: ["zh-CN"], paused: ["de"] })}\n`,
+    `${JSON.stringify({ active: ["zh-CN"] })}\n`,
   );
   put(root, "docs/CHANGELOG.md", changelog);
   put(root, "docs/i18n/zh-CN/CHANGELOG.md", changelog);
-  // Paused locales are frozen: present on disk, never listed as active.
+  // A locale that is not listed as active is never written.
   put(root, "docs/i18n/de/CHANGELOG.md", changelog);
   put(root, "README.md", readme);
   put(root, "docs/i18n/zh-CN/README.md", readme);
@@ -156,19 +156,19 @@ test("write mode bumps component, DevTools and peer together and moves notes", (
     expect(text).toContain("- Fixed a bug.");
   }
 
-  // Active READMEs move to the new version; paused locale files keep their
+  // Active READMEs move to the new version; unlisted locale files keep their
   // exact bytes.
   expect(readFileSync(join(root, "README.md"), "utf8")).toContain(NEW);
   expect(readFileSync(join(root, "README.md"), "utf8")).not.toContain(OLD);
   expect(readFileSync(join(root, "docs/i18n/zh-CN/README.md"), "utf8")).toContain(
     NEW,
   );
-  const pausedChangelog = readFileSync(
+  const unlistedChangelog = readFileSync(
     join(root, "docs/i18n/de/CHANGELOG.md"),
     "utf8",
   );
-  expect(pausedChangelog).toContain("## Unreleased");
-  expect(pausedChangelog).not.toContain(NEW);
+  expect(unlistedChangelog).toContain("## Unreleased");
+  expect(unlistedChangelog).not.toContain(NEW);
   expect(readFileSync(join(root, "docs/i18n/de/README.md"), "utf8")).toContain(
     OLD,
   );

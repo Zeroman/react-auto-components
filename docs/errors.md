@@ -1,6 +1,6 @@
 # Error codes
 
-**English** | [简体中文](i18n/zh-CN/errors.md) | [繁體中文](i18n/zh-TW/errors.md) | [日本語](i18n/ja/errors.md) | [한국어](i18n/ko/errors.md) | [Español](i18n/es/errors.md) | [Français](i18n/fr/errors.md) | [Deutsch](i18n/de/errors.md) | [Português (Brasil)](i18n/pt-BR/errors.md) | [Русский](i18n/ru/errors.md)
+**English** | [简体中文](i18n/zh-CN/errors.md)
 
 Developer failures throw `RacError` or call `console.warn` in development. The message is always:
 

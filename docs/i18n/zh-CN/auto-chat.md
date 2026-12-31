@@ -1,6 +1,6 @@
 # AutoChat
 
-[English](../../auto-chat.md) | **简体中文** | [繁體中文](../zh-TW/auto-chat.md) | [日本語](../ja/auto-chat.md) | [한국어](../ko/auto-chat.md) | [Español](../es/auto-chat.md) | [Français](../fr/auto-chat.md) | [Deutsch](../de/auto-chat.md) | [Português (Brasil)](../pt-BR/auto-chat.md) | [Русский](../ru/auto-chat.md)
+[English](../../auto-chat.md) | **简体中文**
 
 提供可选输入框、流式跟随与更早历史加载的对话布局。AutoChat 不新增运行时依赖，也不会发起网络请求、持久化消息、解析 Markdown、执行工具输出或渲染原始 HTML。
 

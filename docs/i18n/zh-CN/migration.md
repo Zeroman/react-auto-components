@@ -1,6 +1,6 @@
 # 组件接入指南
 
-[English](../../migration.md) | **简体中文** | [繁體中文](../zh-TW/migration.md) | [日本語](../ja/migration.md) | [한국어](../ko/migration.md) | [Español](../es/migration.md) | [Français](../fr/migration.md) | [Deutsch](../de/migration.md) | [Português (Brasil)](../pt-BR/migration.md) | [Русский](../ru/migration.md)
+[English](../../migration.md) | **简体中文**
 
 通过 React 泛型、回调和 Provider 来配置组件。下表将常见的应用需求映射到对应的公开 API 与可运行示例。
 

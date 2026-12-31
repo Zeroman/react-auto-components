@@ -1,6 +1,6 @@
 # AutoMenu
 
-[English](../../auto-menu.md) | **简体中文** | [繁體中文](../zh-TW/auto-menu.md) | [日本語](../ja/auto-menu.md) | [한국어](../ko/auto-menu.md) | [Español](../es/auto-menu.md) | [Français](../fr/auto-menu.md) | [Deutsch](../de/auto-menu.md) | [Português (Brasil)](../pt-BR/auto-menu.md) | [Русский](../ru/auto-menu.md)
+[English](../../auto-menu.md) | **简体中文**
 
 侧栏。条目可以嵌套、收成图标轨，并带图标、说明和徽章。它是导航，不是标签面板。面板用 [AutoTabs](auto-tabs.md)。
 

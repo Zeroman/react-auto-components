@@ -1,6 +1,6 @@
 # 变更记录
 
-[English](../../CHANGELOG.md) | **简体中文** | [繁體中文](../zh-TW/CHANGELOG.md) | [日本語](../ja/CHANGELOG.md) | [한국어](../ko/CHANGELOG.md) | [Español](../es/CHANGELOG.md) | [Français](../fr/CHANGELOG.md) | [Deutsch](../de/CHANGELOG.md) | [Português (Brasil)](../pt-BR/CHANGELOG.md) | [Русский](../ru/CHANGELOG.md)
+[English](../../CHANGELOG.md) | **简体中文**
 
 ## 未发布
 
@@ -17,6 +17,7 @@
 - `{ type: "select", loadOptions }` 现在可以不写 `options` 并通过类型检查，`Option` 接受 `description`。有一个类型层面的边界情况变严格了：计算得出的 `type` 如果混合了 `"select"` 和没有 `options` 属性的类型（例如 `cond ? "select" : "switch"`），传入 `options` 时不再通过类型检查。
 - 弃用字段类型 `auto-select`、`select-v2` 与 `virtual-select`，请改用 `select`。它们仍可使用，`analyzeFields` 和开发警告会报告 `RAC-FIELD-DEPRECATED`，下一个次版本移除。
 - 弃用 `AutoTable` 的 `toolbar` 属性，请改用 `actions`。下一个次版本移除。
+- 文档现在只维护英文和简体中文。已移除过时的德语、西班牙语、法语、日语、韩语、巴西葡萄牙语、俄语和繁体中文译文。演示界面的语言保持不变。
 
 ## 0.10.0 - 2026-12-25
 

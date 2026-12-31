@@ -1,6 +1,6 @@
 # Changelog
 
-**English** | [简体中文](i18n/zh-CN/CHANGELOG.md) | [繁體中文](i18n/zh-TW/CHANGELOG.md) | [日本語](i18n/ja/CHANGELOG.md) | [한국어](i18n/ko/CHANGELOG.md) | [Español](i18n/es/CHANGELOG.md) | [Français](i18n/fr/CHANGELOG.md) | [Deutsch](i18n/de/CHANGELOG.md) | [Português (Brasil)](i18n/pt-BR/CHANGELOG.md) | [Русский](i18n/ru/CHANGELOG.md)
+**English** | [简体中文](i18n/zh-CN/CHANGELOG.md)
 
 ## Unreleased
 
@@ -17,6 +17,7 @@
 - `{ type: "select", loadOptions }` now compiles without `options`, and `Option` accepts `description`. One type-level edge case tightens: a computed `type` that mixes `"select"` with a type that has no `options` (for example `cond ? "select" : "switch"`) no longer compiles when `options` is passed.
 - Deprecate the field types `auto-select`, `select-v2` and `virtual-select` in favour of `select`. They keep working, `analyzeFields` and development warnings report `RAC-FIELD-DEPRECATED`, and they are removed in the next minor release.
 - Deprecate the `AutoTable` `toolbar` prop in favour of `actions`. It is removed in the next minor release.
+- Documentation is now maintained in English and Simplified Chinese only. The outdated German, Spanish, French, Japanese, Korean, Brazilian Portuguese, Russian and Traditional Chinese translations are removed. The demo's interface languages are unchanged.
 
 ## 0.10.0 - 2026-12-25
 

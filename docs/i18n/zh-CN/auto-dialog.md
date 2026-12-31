@@ -1,6 +1,6 @@
 # AutoDialog
 
-[English](../../auto-dialog.md) | **简体中文** | [繁體中文](../zh-TW/auto-dialog.md) | [日本語](../ja/auto-dialog.md) | [한국어](../ko/auto-dialog.md) | [Español](../es/auto-dialog.md) | [Français](../fr/auto-dialog.md) | [Deutsch](../de/auto-dialog.md) | [Português (Brasil)](../pt-BR/auto-dialog.md) | [Русский](../ru/auto-dialog.md)
+[English](../../auto-dialog.md) | **简体中文**
 
 模态弹窗。可以声明式（`<AutoDialog open>`），也可以命令式（`useAutoDialog().open()`）。传入 `fields` 会渲染 [AutoForm](auto-form.md)。不传字段时渲染 `content`。
 

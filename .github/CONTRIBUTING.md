@@ -1,6 +1,6 @@
 # Contributing
 
-**English** | [简体中文](../docs/i18n/zh-CN/CONTRIBUTING.md) | [繁體中文](../docs/i18n/zh-TW/CONTRIBUTING.md) | [日本語](../docs/i18n/ja/CONTRIBUTING.md) | [한국어](../docs/i18n/ko/CONTRIBUTING.md) | [Español](../docs/i18n/es/CONTRIBUTING.md) | [Français](../docs/i18n/fr/CONTRIBUTING.md) | [Deutsch](../docs/i18n/de/CONTRIBUTING.md) | [Português (Brasil)](../docs/i18n/pt-BR/CONTRIBUTING.md) | [Русский](../docs/i18n/ru/CONTRIBUTING.md)
+**English** | [简体中文](../docs/i18n/zh-CN/CONTRIBUTING.md)
 
 Use Issues to report reproducible problems or propose features, and Pull Requests to contribute improvements.
 
@@ -47,12 +47,12 @@ Follow the existing strict TypeScript settings and code style. React 19 remains 
 
 ## Documentation translations
 
-English documents use their default filenames. Translations are grouped by locale under `docs/i18n/<locale>/`, for example `docs/i18n/ja/README.md` and `docs/i18n/zh-CN/migration.md`. Keep the same sections, examples, technical meaning, and release status across languages. Preserve public identifiers and command arguments. When updating a document, update its translations and keep language-switch links and links to related documents consistent.
+English documents use their default filenames. Simplified Chinese is the only maintained translation and lives under `docs/i18n/zh-CN/`, for example `docs/i18n/zh-CN/migration.md`. Keep the same sections, examples, technical meaning, and release status in both languages. Preserve public identifiers and command arguments. When updating a document, update its translation and keep language-switch links and links to related documents consistent.
 
 ## Translation checks
 
-Run `pnpm check:docs` (or `node scripts/check-docs-i18n.mjs`) before submitting documentation changes. CI runs the same check without extra dependencies. It compares the English README, changelog, error reference, and seven component guides against their nine translations (90 documents).
+Run `pnpm check:docs` (or `node scripts/check-docs-i18n.mjs`) before submitting documentation changes. CI runs the same check without extra dependencies. It compares the English README, changelog, error reference, migration guide, DevTools guide, and the ten `auto-*.md` guides against their Simplified Chinese translations (15 translated documents).
 
 Missing source/translation files and differing `RAC-*` error-code sets fail the check. Include the translated trigger and repair, not just a code token. Heading-level sequences and body-row counts for each pipe-delimited Markdown table produce non-blocking warnings: translations may legitimately reorganize content. Fenced examples are excluded from structure counts; error codes inside examples still count. This is a drift check, not a guarantee of translation completeness or accuracy.
 
-The expected documents and locales are listed at the top of `scripts/check-docs-i18n.mjs`; update those lists when adding a guide or language. Existing structural differences are reported without a baseline or suppression list.
+The expected documents are listed at the top of `scripts/check-docs-i18n.mjs` and the translated locales in `locales.config.json`; update them when adding a guide or language. Existing structural differences are reported without a baseline or suppression list.

@@ -1,6 +1,6 @@
 # 错误码
 
-[English](../../errors.md) | **简体中文** | [繁體中文](../zh-TW/errors.md) | [日本語](../ja/errors.md) | [한국어](../ko/errors.md) | [Español](../es/errors.md) | [Français](../fr/errors.md) | [Deutsch](../de/errors.md) | [Português (Brasil)](../pt-BR/errors.md) | [Русский](../ru/errors.md)
+[English](../../errors.md) | **简体中文**
 
 开发者错误抛出 `RacError`，或在开发模式 `console.warn`。正文始终是英文：
 
