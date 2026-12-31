@@ -196,6 +196,10 @@ The server generates a per-start token, checks it on control requests and writes
 
 One plugin instance serves one running dev server at a time. Attaching the same `reactAutoComponentsDevtools()` object to a second live server is rejected with `RAC-DEVTOOLS-INPUT`; create a fresh plugin instance per running server. Reusing an instance sequentially after the previous server was disposed stays supported, including Vite's restart flow.
 
+## Reproduce table query tests
+
+From the repository root, run `RAC_SEEDS=1,14,42 pnpm exec vitest run tests/table-query-exploration.test.tsx`. Each seed generates 24 controlled table actions. The test checks rendered rows, callback counts and receipts in jsdom without a development server. When the table diverges from the model, it shrinks the sequence while preserving the failure category and prints a Vitest case for the same file. Keep the seed for investigation and the reduced sequence for long-term regression coverage.
+
 ## Maintainer release
 
 The component library and DevTools live in one repository and initially share a version. Update both package versions and the DevTools component peer dependency together. `pnpm prepare:test-project` packs both artifacts and installs them into the consumer; it does not use workspace links for the consumer.

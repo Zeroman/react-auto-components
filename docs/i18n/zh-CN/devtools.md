@@ -196,6 +196,10 @@ pnpm exec rac shot --page <pageId> --out .rac-shots/page.png
 
 一个插件实例同一时间只服务一个运行中的开发服务器。把同一个 `reactAutoComponentsDevtools()` 对象挂到第二个正在运行的服务上会被拒绝并报 `RAC-DEVTOOLS-INPUT`；请为每个运行中的服务创建新的插件实例。前一个服务释放后按顺序复用同一实例仍然受支持，包括 Vite 的重启流程。
 
+## 复现表格查询测试
+
+在仓库根目录运行 `RAC_SEEDS=1,14,42 pnpm exec vitest run tests/table-query-exploration.test.tsx`。每个种子生成 24 步受控表格操作。测试在 jsdom 中检查实际渲染的行、回调次数和提交标识，不连接开发服务器。如果模型与表格不一致，测试会缩减出能复现同类问题的操作序列，并打印可加入该测试文件的 Vitest 用例。保留种子便于复查，把缩减后的操作序列用于长期回归。
+
 ## 维护者发布流程
 
 组件库与 DevTools 在同一仓库维护，初期版本同步。同时更新两个包的版本及 DevTools 的组件 peer 依赖。`pnpm prepare:test-project` 打包两份产物并安装到测试项目，测试项目不使用工作区链接消费它们。

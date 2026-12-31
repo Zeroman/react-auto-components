@@ -12,6 +12,27 @@ import {
 } from "./filterRules";
 import type { AutoColumn, TableQuery, DataSource } from "./types";
 
+// A controlled parent can rebuild objects in another property order. Keep the
+// order of conditions and sort priorities, but compare only query contract fields.
+function receiptKey({ pageIndex, pageSize, sort, filter }: TableQuery) {
+  function normalize(node: QueryNode): QueryNode {
+    if (node.kind === "group")
+      return {
+        kind: node.kind,
+        operator: node.operator,
+        children: node.children.map(normalize),
+      };
+    const { kind, field, operator, value, ignoreCase } = node;
+    return { kind, field, operator, value, ignoreCase: !!ignoreCase };
+  }
+  return serializeQueryKey({
+    pageIndex,
+    pageSize,
+    sort: sort.map(({ id, desc }) => ({ id, desc })),
+    filter: normalize(filter),
+  });
+}
+
 export function useTableInspection<T extends object>(
   ordered: readonly AutoColumn<T>[],
   query: TableQuery,
@@ -96,8 +117,7 @@ export function useTableInspection<T extends object>(
           detail.result = { outcome: "stale" };
           return;
         }
-        const { pageIndex, pageSize, sort, filter } = query;
-        const key = serializeQueryKey({ pageIndex, pageSize, sort, filter });
+        const key = receiptKey(query);
         detail.result = {
           outcome: key === previous.key ? status : "not-applied",
         };
@@ -130,7 +150,7 @@ export function useTableInspection<T extends object>(
           return;
         }
         const receipt = crypto.getRandomValues(new Uint32Array(4)).join("-");
-        last.current = { receipt, key: serializeQueryKey(plan.next), source };
+        last.current = { receipt, key: receiptKey(plan.next), source };
         try {
           apply(plan.next);
           detail.result = { outcome: "proposed", receipt };

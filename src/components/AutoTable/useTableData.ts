@@ -12,6 +12,8 @@ export function serializeQueryKey(query: TableQuery): string {
       const raw = this[key];
       if (raw instanceof Date) return `date:${raw.getTime()}`;
       if (raw === undefined) return "undefined";
+      // JSON otherwise merges the two zeros that Object.is filters distinguish.
+      if (Object.is(raw, -0)) return "number:-0";
       if (typeof raw === "number" && !Number.isFinite(raw))
         return `number:${raw}`;
       return typeof value === "string" ? `string:${value}` : value;
