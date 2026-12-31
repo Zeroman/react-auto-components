@@ -1,6 +1,6 @@
 # AutoSearch
 
-[English](../../auto-search.md) | **简体中文**
+[English](../../auto-search.md) | **简体中文** | [繁體中文](../zh-TW/auto-search.md) | [日本語](../ja/auto-search.md) | [한국어](../ko/auto-search.md) | [Español](../es/auto-search.md) | [Français](../fr/auto-search.md) | [Deutsch](../de/auto-search.md) | [Português (Brasil)](../pt-BR/auto-search.md) | [Русский](../ru/auto-search.md)
 
 搜索表单。内部渲染 `AutoForm`，同时给出 `QueryNode` 和原始值。即时输入和提交使用 [AutoForm](auto-form.md) 的字段校验规则；重置直接恢复默认筛选，不运行校验。
 

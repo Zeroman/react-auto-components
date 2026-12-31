@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, expect, test } from "vitest";
 
+const locales = ["de", "es", "fr", "ja", "ko", "pt-BR", "ru", "zh-CN", "zh-TW"];
 const documents = [
   "README.md",
   "CHANGELOG.md",
@@ -32,7 +33,8 @@ function fixture() {
   roots.push(root);
   for (const doc of documents) {
     put(root, doc === "README.md" ? doc : `docs/${doc}`, "# Source\n");
-    put(root, `docs/i18n/zh-CN/${doc}`, "# Translation\n");
+    for (const locale of locales)
+      put(root, `docs/i18n/${locale}/${doc}`, "# Translation\n");
   }
   return root;
 }
@@ -72,16 +74,18 @@ test("missing and extra error codes fail, including codes in examples", () => {
   expect(result.stderr).toContain("extra error codes: RAC-TABLE-SORUCE");
 });
 
-test("missing source and missing active translation fail", () => {
+test("missing active translation fails but paused locales may be absent", () => {
   const root = fixture();
   rmSync(join(root, "docs/auto-chat.md"));
   rmSync(join(root, "docs/i18n/zh-CN"), { recursive: true });
+  rmSync(join(root, "docs/i18n/de"), { recursive: true });
   const result = check(root);
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("docs/auto-chat.md: missing source");
   expect(result.stderr).toContain(
     "docs/i18n/zh-CN/README.md: missing translation",
   );
+  expect(result.stderr).not.toContain("i18n/de");
 });
 
 test("heading hierarchy and individual table row counts warn without failing", () => {

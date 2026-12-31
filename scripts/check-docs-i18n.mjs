@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The translated locales come from the "active" list in locales.config.json.
+// Locale policy comes from locales.config.json: active locales are checked
+// strictly; paused locales are frozen (hash-locked by tests/i18n-policy.test.ts)
+// and may be missing or stale without failing this check.
 const repo = fileURLToPath(new URL("../", import.meta.url));
-const { active } = JSON.parse(
+const { active, paused } = JSON.parse(
   readFileSync(resolve(repo, "locales.config.json"), "utf8"),
 );
 const documents = [
@@ -118,6 +120,6 @@ for (const warning of warnings) console.warn(`WARN ${warning}`);
 for (const error of errors) console.error(`ERROR ${error}`);
 const activeFiles = documents.length * active.length;
 console.log(
-  `Docs i18n: ${activeFiles} active translations checked (${active.join(", ")}), ${errors.length} errors, ${warnings.length} structural warnings (non-blocking).`,
+  `Docs i18n: ${activeFiles} active translations checked (${active.join(", ")}), ${paused.length} locales paused (frozen), ${errors.length} errors, ${warnings.length} structural warnings (non-blocking).`,
 );
 process.exitCode = errors.length ? 1 : 0;

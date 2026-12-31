@@ -1,6 +1,6 @@
 # AutoMenu
 
-**English** | [简体中文](i18n/zh-CN/auto-menu.md)
+**English** | [简体中文](i18n/zh-CN/auto-menu.md) | [繁體中文](i18n/zh-TW/auto-menu.md) | [日本語](i18n/ja/auto-menu.md) | [한국어](i18n/ko/auto-menu.md) | [Español](i18n/es/auto-menu.md) | [Français](i18n/fr/auto-menu.md) | [Deutsch](i18n/de/auto-menu.md) | [Português (Brasil)](i18n/pt-BR/auto-menu.md) | [Русский](i18n/ru/auto-menu.md)
 
 Sidebar. Items can nest, collapse to an icon rail, and carry an icon, description, and badge. It is navigation, not a tab panel. Use [AutoTabs](auto-tabs.md) for panels.
 

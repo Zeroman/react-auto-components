@@ -964,7 +964,7 @@ Without an argument the patch version of package.json is bumped, e.g. 0.1.2 beco
 
 First write release notes in the English and active-locale CHANGELOGs.
 The script updates both package versions, their peer contract and active READMEs,
-commits and pushes main, then pushes tag v<version>.
+commits and pushes main, then pushes tag v<version>. Paused locales stay frozen.
 npm publish runs only after the GitHub Actions tests pass.
 Never reuse 0.1.0, 0.1.1 or 0.1.2.
 USAGE

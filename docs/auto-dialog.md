@@ -1,6 +1,6 @@
 # AutoDialog
 
-**English** | [简体中文](i18n/zh-CN/auto-dialog.md)
+**English** | [简体中文](i18n/zh-CN/auto-dialog.md) | [繁體中文](i18n/zh-TW/auto-dialog.md) | [日本語](i18n/ja/auto-dialog.md) | [한국어](i18n/ko/auto-dialog.md) | [Español](i18n/es/auto-dialog.md) | [Français](i18n/fr/auto-dialog.md) | [Deutsch](i18n/de/auto-dialog.md) | [Português (Brasil)](i18n/pt-BR/auto-dialog.md) | [Русский](i18n/ru/auto-dialog.md)
 
 Modal dialog, either declarative (`<AutoDialog open>`) or imperative (`useAutoDialog().open()`). A `fields` list renders an [AutoForm](auto-form.md). Without fields, render `content`.
 

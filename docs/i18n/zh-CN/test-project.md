@@ -1,6 +1,6 @@
 # 独立组件消费与测试项目
 
-[English](../../../test-project/README.md) | **简体中文**
+[English](../../../test-project/README.md) | **简体中文** | [繁體中文](../zh-TW/test-project.md) | [日本語](../ja/test-project.md) | [한국어](../ko/test-project.md) | [Español](../es/test-project.md) | [Français](../fr/test-project.md) | [Deutsch](../de/test-project.md) | [Português (Brasil)](../pt-BR/test-project.md) | [Русский](../ru/test-project.md)
 
 这里通过本地 tarball 安装组件库，拥有独立依赖与构建，不通过源码 alias 引用组件。
 

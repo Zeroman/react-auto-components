@@ -1,6 +1,6 @@
 # AutoSearch
 
-**English** | [简体中文](i18n/zh-CN/auto-search.md)
+**English** | [简体中文](i18n/zh-CN/auto-search.md) | [繁體中文](i18n/zh-TW/auto-search.md) | [日本語](i18n/ja/auto-search.md) | [한국어](i18n/ko/auto-search.md) | [Español](i18n/es/auto-search.md) | [Français](i18n/fr/auto-search.md) | [Deutsch](i18n/de/auto-search.md) | [Português (Brasil)](i18n/pt-BR/auto-search.md) | [Русский](i18n/ru/auto-search.md)
 
 Search form. It renders an `AutoForm` and emits both a `QueryNode` and the raw values. Instant edits and submit use the [AutoForm](auto-form.md) field validation rules. Reset restores the default filters without validation.
 

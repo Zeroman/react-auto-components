@@ -1,6 +1,6 @@
 # Component integration guide
 
-**English** | [简体中文](i18n/zh-CN/migration.md)
+**English** | [简体中文](i18n/zh-CN/migration.md) | [繁體中文](i18n/zh-TW/migration.md) | [日本語](i18n/ja/migration.md) | [한국어](i18n/ko/migration.md) | [Español](i18n/es/migration.md) | [Français](i18n/fr/migration.md) | [Deutsch](i18n/de/migration.md) | [Português (Brasil)](i18n/pt-BR/migration.md) | [Русский](i18n/ru/migration.md)
 
 Configure components through React generics, callbacks, and providers. The following table maps common application needs to the public APIs and runnable examples.
 

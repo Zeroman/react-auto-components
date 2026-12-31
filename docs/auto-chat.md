@@ -1,6 +1,6 @@
 # AutoChat
 
-**English** | [简体中文](i18n/zh-CN/auto-chat.md)
+**English** | [简体中文](i18n/zh-CN/auto-chat.md) | [繁體中文](i18n/zh-TW/auto-chat.md) | [日本語](i18n/ja/auto-chat.md) | [한국어](i18n/ko/auto-chat.md) | [Español](i18n/es/auto-chat.md) | [Français](i18n/fr/auto-chat.md) | [Deutsch](i18n/de/auto-chat.md) | [Português (Brasil)](i18n/pt-BR/auto-chat.md) | [Русский](i18n/ru/auto-chat.md)
 
 A conversation layout with an optional composer, streaming follow and earlier-history loading. AutoChat adds no runtime dependency. It does not make network requests, persist messages, parse Markdown, execute tool output or render raw HTML.
 

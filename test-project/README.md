@@ -1,6 +1,6 @@
 # Standalone consumer and test project
 
-**English** | [简体中文](../docs/i18n/zh-CN/test-project.md)
+**English** | [简体中文](../docs/i18n/zh-CN/test-project.md) | [繁體中文](../docs/i18n/zh-TW/test-project.md) | [日本語](../docs/i18n/ja/test-project.md) | [한국어](../docs/i18n/ko/test-project.md) | [Español](../docs/i18n/es/test-project.md) | [Français](../docs/i18n/fr/test-project.md) | [Deutsch](../docs/i18n/de/test-project.md) | [Português (Brasil)](../docs/i18n/pt-BR/test-project.md) | [Русский](../docs/i18n/ru/test-project.md)
 
 This project installs the component library from a local tarball, with independent dependencies and builds. It does not use source aliases.
 

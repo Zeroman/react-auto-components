@@ -1,6 +1,6 @@
 # 贡献指南
 
-[English](../../../.github/CONTRIBUTING.md) | **简体中文**
+[English](../../../.github/CONTRIBUTING.md) | **简体中文** | [繁體中文](../zh-TW/CONTRIBUTING.md) | [日本語](../ja/CONTRIBUTING.md) | [한국어](../ko/CONTRIBUTING.md) | [Español](../es/CONTRIBUTING.md) | [Français](../fr/CONTRIBUTING.md) | [Deutsch](../de/CONTRIBUTING.md) | [Português (Brasil)](../pt-BR/CONTRIBUTING.md) | [Русский](../ru/CONTRIBUTING.md)
 
 欢迎通过 Issue 提供可复现问题或需求，通过 Pull Request 提交改进。
 
@@ -47,12 +47,4 @@ CI 在 Linux 上执行以上验证。浏览器测试自动使用 4174 端口，�
 
 ## 文档翻译
 
-英文文档使用其默认文件名。简体中文是唯一维护的译文，存放在 `docs/i18n/zh-CN/` 目录下，例如 `docs/i18n/zh-CN/migration.md`。两个语言版本应保持相同的章节、示例、技术含义和发布状态。保留公共标识符和命令参数。更新文档时，请同步更新其译文，并保持语言切换链接以及相关文档链接的一致性。
-
-## 翻译检查
-
-提交文档改动前运行 `pnpm check:docs`（或 `node scripts/check-docs-i18n.mjs`）。CI 执行同一项检查，无需额外依赖。它将英文的 README、变更记录、错误码文档、迁移指南、DevTools 指南和十份 `auto-*.md` 指南与各自的简体中文译文进行比较（共 15 份译文）。
-
-源文档或译文缺失、`RAC-*` 错误码集合不一致时检查失败。请翻译触发条件和修复方法，不要只保留错误码。标题层级顺序以及每个竖线分隔的 Markdown 表格的正文行数只产生不阻断的警告，因为译文可以合理地调整内容组织。围栏代码示例不计入结构统计，但其中的错误码仍会计入。该检查只用于发现内容偏移，不能保证译文完整或准确。
-
-需要检查的文档列在 `scripts/check-docs-i18n.mjs` 顶部，翻译语言列在 `locales.config.json` 中；新增指南或语言时请更新它们。已有的结构差异会照常报告，没有基线或忽略列表。
+英文文档使用其默认文件名。翻译文档按语言区域分组存放在 `docs/i18n/<locale>/` 目录下，例如 `docs/i18n/ja/README.md` 和 `docs/i18n/zh-CN/migration.md`。各语言版本应保持相同的章节、示例、技术含义和发布状态。保留公共标识符和命令参数。更新文档时，请同步更新其翻译版本，并保持语言切换链接以及相关文档链接的一致性。
