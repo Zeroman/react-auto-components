@@ -26,6 +26,7 @@ import {
   type Ref,
 } from "react";
 import { useAutoConfig } from "../core/AutoConfigProvider";
+import { useEscapeLayer } from "./escapeLayer";
 import { copyPortalTheme } from "./portalTheme";
 import "./popover.css";
 
@@ -84,9 +85,14 @@ export function Popover({
   });
   const interactions = useInteractions([
     useClick(context, { enabled: !disabled }),
-    useDismiss(context),
+    useDismiss(context, { escapeKey: false }),
     useRole(context),
   ]);
+  useEscapeLayer(
+    open,
+    () => context.elements.domReference as Element | null,
+    () => setOpen(false),
+  );
   // floating-ui's setters double as ref callbacks. Route them through stable
   // callbacks so the React Compiler does not see the refs object being read
   // during render.

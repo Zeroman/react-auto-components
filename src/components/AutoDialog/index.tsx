@@ -1,5 +1,6 @@
 import type { TipConfig } from "../../core/tip";
 import { useLatestRef } from "../../internal/useLatestRef";
+import { isComposingKey } from "../../internal/escapeLayer";
 import { useAutoText } from "../../core/i18n";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -389,6 +390,7 @@ function ManagedDialog<T extends object>({
           onEscapeKeyDown={(event) => {
             event.preventDefault();
             if (
+              isComposingKey(event) ||
               options.closeOnEscape === false ||
               (options.preventDataLoss && !equal(values, initialValues.current))
             )

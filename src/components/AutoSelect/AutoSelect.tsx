@@ -28,6 +28,7 @@ import {
 } from "react";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { useAutoText } from "../../core/i18n";
+import { useEscapeLayer } from "../../internal/escapeLayer";
 import { copyPortalTheme } from "../../internal/portalTheme";
 import {
   buildFlatSelectItems,
@@ -603,6 +604,14 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
   const interactions = useInteractions([
     useDismiss(context, { escapeKey: false }),
   ]);
+  useEscapeLayer(
+    open,
+    () => triggerRef.current,
+    () => {
+      setOpen(false);
+      triggerRef.current?.focus();
+    },
+  );
 
   const setReference = useCallback(
     (node: HTMLButtonElement | null) => {
@@ -755,13 +764,6 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           const firstIdx = findEdgeEnabledIndex(flatItems, "first");
           setActiveIndex(firstIdx);
         }
-        return;
-      }
-
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
         return;
       }
 

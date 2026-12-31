@@ -14,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { useAutoText } from "../../core/i18n";
+import { useEscapeLayer } from "../../internal/escapeLayer";
 import { copyPortalTheme } from "../../internal/portalTheme";
 import type { ComponentDensity, ComponentSize } from "../../core/types";
 import {
@@ -101,6 +102,8 @@ export function CalendarPanel({
     refs.setReference(anchorRef.current);
   }, [anchorRef, refs]);
 
+  useEscapeLayer(true, () => anchorRef.current, onClose);
+
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node | null;
@@ -113,17 +116,9 @@ export function CalendarPanel({
       }
       onClose();
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
     document.addEventListener("pointerdown", onPointerDown, true);
-    document.addEventListener("keydown", onKeyDown, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("keydown", onKeyDown, true);
     };
   }, [anchorRef, onClose]);
 

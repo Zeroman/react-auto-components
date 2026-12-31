@@ -13,14 +13,13 @@ import {
   FloatingPortal,
   safePolygon,
 } from "@floating-ui/react";
-import { cloneElement, useCallback, useEffect, useState } from "react";
+import { cloneElement, useCallback, useState } from "react";
 import { useAutoConfig } from "../core/AutoConfigProvider";
 import { useLibraryStyles } from "../core/dev";
 import type { AutoTipProps, TipConfig } from "../core/tip";
+import { useEscapeLayer } from "./escapeLayer";
 import { copyPortalTheme } from "./portalTheme";
 export type { AutoTipProps, TipComponent, TipConfig } from "../core/tip";
-
-const dismissals = new WeakMap<Window, ((event: KeyboardEvent) => void)[]>();
 
 /** A floating, accessible default; reuse it inside a custom tip if desired. */
 export function DefaultTip({
@@ -55,34 +54,11 @@ export function DefaultTip({
     [refs],
   );
   const ref = useMergeRefs([setReference, children.props.ref]);
-  useEffect(() => {
-    if (!open) return;
-    const view = context.elements.domReference?.ownerDocument.defaultView;
-    if (!view) return;
-    const dismiss = (event: KeyboardEvent) => {
-      if (
-        event.key !== "Escape" ||
-        event.isComposing ||
-        event.defaultPrevented ||
-        dismissals.get(view)?.at(-1) !== dismiss
-      )
-        return;
-      // Radix dialogs capture Escape on document. Dismiss the topmost tip first.
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setOpen(false);
-    };
-    const stack = dismissals.get(view) ?? [];
-    stack.push(dismiss);
-    dismissals.set(view, stack);
-    view.addEventListener("keydown", dismiss, true);
-    return () => {
-      view.removeEventListener("keydown", dismiss, true);
-      const index = stack.indexOf(dismiss);
-      if (index >= 0) stack.splice(index, 1);
-      if (!stack.length) dismissals.delete(view);
-    };
-  }, [open, context.elements.domReference]);
+  useEscapeLayer(
+    open,
+    () => context.elements.domReference as Element | null,
+    () => setOpen(false),
+  );
   const triggerProps = interactions.getReferenceProps(children.props);
   const describedBy =
     [
