@@ -49,10 +49,15 @@ export interface ApiProblemInit {
   requestId?: string;
   retryable?: boolean;
   body?: unknown;
+  /**
+   * The server rejected the filter or sort, so repeating the request cannot
+   * succeed. `AutoTable` offers "Clear filters" instead of "Retry".
+   */
+  invalidQuery?: boolean;
 }
 
 /**
- * Error for an HTTP `application/problem+json` response (including zm_api errors).
+ * Error for an HTTP `application/problem+json` response.
  * Branch on `errorCode` (never on `detail` wording); log/report `requestId`.
  */
 export class ApiProblemError extends Error {
@@ -63,6 +68,7 @@ export class ApiProblemError extends Error {
   readonly title?: string;
   readonly retryable?: boolean;
   readonly body?: unknown;
+  readonly invalidQuery?: boolean;
 
   constructor(init: ApiProblemInit) {
     super(
@@ -78,6 +84,7 @@ export class ApiProblemError extends Error {
     this.title = init.title;
     this.retryable = init.retryable;
     this.body = init.body;
+    this.invalidQuery = init.invalidQuery;
   }
 }
 
@@ -117,12 +124,13 @@ export async function parseApiProblem(
   });
 }
 
-/** Extract zm_api problem metadata from ApiProblemError or a plain problem object. */
+/** Extract problem metadata from ApiProblemError or a plain problem object. */
 export function apiProblemMeta(error: unknown): {
   errorCode?: string;
   requestId?: string;
   detail?: string;
   retryable?: boolean;
+  invalidQuery?: boolean;
 } {
   if (!error || typeof error !== "object") return {};
   const e = error as Record<string, unknown>;
@@ -138,11 +146,16 @@ export function apiProblemMeta(error: unknown): {
       : typeof e.request_id === "string" && e.request_id
         ? e.request_id
         : undefined;
+  // Deprecated compatibility: the "invalid_rsql" error code still counts as the
+  // marker for sources that predate `invalidQuery`.
+  const invalidQuery =
+    e.invalidQuery === true || errorCode === "invalid_rsql";
   return {
     ...(errorCode ? { errorCode } : {}),
     ...(requestId ? { requestId } : {}),
     ...(typeof e.detail === "string" ? { detail: e.detail } : {}),
     ...(typeof e.retryable === "boolean" ? { retryable: e.retryable } : {}),
+    ...(invalidQuery ? { invalidQuery } : {}),
   };
 }
 

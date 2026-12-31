@@ -8,9 +8,9 @@ export type SortCapability = "none" | "single" | "multi";
 
 /**
  * Declares the query capabilities supported by a `DataSource`.
- * Built-in adapters (`createRestDataSource`, `createZmApiDataSource`) attach
- * capabilities automatically; custom sources can declare theirs via
- * `withDataSourceCapabilities` or `createHttpDataSource({ capabilities })`.
+ * Built-in remote adapters attach capabilities automatically; custom sources
+ * can declare theirs via `withDataSourceCapabilities` or
+ * `createHttpDataSource({ capabilities })`.
  */
 export interface DataSourceCapabilities {
   /**
@@ -24,7 +24,8 @@ export interface DataSourceCapabilities {
    */
   logicalOperators?: readonly LogicalOperator[];
   /**
-   * Disallow `in` / `notIn` on `date` / `datetime` columns (enabled by `createZmApiDataSource`).
+   * Disallow `in` / `notIn` on `date` / `datetime` columns, for servers that
+   * cannot filter dates by list.
    */
   forbidDateIn?: boolean;
   /**

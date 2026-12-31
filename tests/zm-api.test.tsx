@@ -265,7 +265,11 @@ describe("createZmApiDataSource", () => {
         requestId: "",
         request_id: "req-3",
       }),
-    ).toEqual({ errorCode: "invalid_rsql", requestId: "req-3" });
+    ).toEqual({
+      errorCode: "invalid_rsql",
+      requestId: "req-3",
+      invalidQuery: true,
+    });
   });
 });
 

@@ -34,6 +34,10 @@ export default defineConfig(({ command }) => ({
               replacement: lib("src/adapters/xlsx.ts"),
             },
             {
+              find: "@zeroman.yang/react-auto-components/zm-api",
+              replacement: lib("src/adapters/zmApi.ts"),
+            },
+            {
               find: /^@zeroman\.yang\/react-auto-components$/,
               replacement: lib("src/index.ts"),
             },

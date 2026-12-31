@@ -936,7 +936,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       {source.status === "error" && (
         <div role="alert" className="auto-error">
           {source.error}{" "}
-          {source.errorCode === "invalid_rsql" ? (
+          {source.invalidQuery ? (
             <button
               type="button"
               data-testid="rac-clear-filters"

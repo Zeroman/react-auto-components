@@ -104,11 +104,13 @@ const searchOrders = createJsonDataSource<Order>({
 
 `serializeRsql(query)` stays a generic RSQL serializer (`=like=` / `=ilike=`, `/^[\w.]+$/` identifiers). The `zm_api` dialect is isolated in `serializeZmApiRsql(query, options?)` (over `==`, `!=`, `=gt=`, `=ge=`, `=lt=`, `=le=`, `=in=`, and `=out=`). It does not send HTTP itself. Pass field metadata when the form widget's JavaScript value type does not match the server column type (for example, a float widget emits string text):
 
+The `zm_api` adapter is a separate entry, `@zeroman.yang/react-auto-components/zm-api`. Importing it from the main entry still works, but that is deprecated and removed in the next minor release.
+
 ```ts
 import {
   serializeZmApiRsql,
   createZmApiDataSource,
-} from "@zeroman.yang/react-auto-components";
+} from "@zeroman.yang/react-auto-components/zm-api";
 
 const rsql = serializeZmApiRsql(query, {
   fieldMap: { keyword: "name" },              // frontend field -> server column
@@ -143,7 +145,7 @@ Important server caveats:
 `createZmApiDataSource(options)` is built on `createHttpDataSource` and returns an `AutoTable` `dataSource` for `auto_curd` endpoints:
 
 ```tsx
-import { createZmApiDataSource } from "@zeroman.yang/react-auto-components";
+import { createZmApiDataSource } from "@zeroman.yang/react-auto-components/zm-api";
 
 const loadUsers = createZmApiDataSource<User>({
   url: "/users/page", // or mode: "list" with url: "/users"
@@ -157,7 +159,7 @@ const loadUsers = createZmApiDataSource<User>({
 
 It sends `GET` with `URLSearchParams` (so quotes and `%` are URL-encoded exactly once — let the client decode the query parameter), preserving `#hash` fragments and merging existing query parameters before applying `params` and built-ins. It explicitly deletes stale `rsql` and `sort` when empty (and removes `limit` in page mode or `page_num`/`page_size` in list mode) so base-URL or static `params` values never linger. It sends `page_num` (1-based from `pageIndex`) and `page_size` in page mode, or `limit` in list mode (use `mode: "list"` with `pagination={false}` because `zm_api` list endpoints have no `page_num`/`offset`/`total`). It sends `sort` separately (`created_at desc` items joined by `;`, mapped through `fieldMap` — prefer explicit mappings to exact server `snake_case` names because `zm_api` uses `get_lower_case_name` for RSQL and `camel_to_underline` for `sort`). Extra static `params`, custom `fetch`, static or async `headers`, `signal`, `parseError`, and `mapRow` are supported.
 
-Non-2xx responses are read with `parseApiProblem(response)` by default and rejected as `ApiProblemError` (`status`, `errorCode`, `requestId`, `detail`, `retryable`, and `message` containing `request_id`). `AutoTable` and `AutoSearch` catch failures and display their message. For `errorCode === "invalid_rsql"`, `AutoTable` shows `detail` plus `request_id` and offers **Clear filters** (also clearing sort) instead of an ineffective Retry button; it never matches `detail` wording. If you write a custom transport, throw `await parseApiProblem(response)` (or an `ApiProblemError` with `errorCode`/`requestId`) on non-2xx responses. Error messages use `error.message` / problem `detail` plus `request_id` for plain problem objects.
+Non-2xx responses are read with `parseApiProblem(response)` by default and rejected as `ApiProblemError` (`status`, `errorCode`, `requestId`, `detail`, `retryable`, and `message` containing `request_id`). `AutoTable` and `AutoSearch` catch failures and display their message. An error with `invalidQuery: true` means the server rejected the filter or sort. `AutoTable` then shows `detail` plus `request_id` and offers **Clear filters** (also clearing sort) instead of an ineffective Retry button; it never matches `detail` wording. `createZmApiDataSource` marks `invalid_rsql` responses this way. If you write a custom transport, throw `await parseApiProblem(response)` on non-2xx responses and set `invalidQuery: true` on the errors that mean a rejected query, for example `new ApiProblemError({ status, detail, invalidQuery: true })`. Errors with `errorCode: "invalid_rsql"` still count as marked, which is deprecated and removed in the next minor release. Error messages use `error.message` / problem `detail` plus `request_id` for plain problem objects.
 
 ## Preconditions
 

@@ -12,6 +12,8 @@
 - 列拖动手柄改用 `--auto-secondary`，不再使用固定灰色，因此会跟随深色主题。`--auto-muted-fg` 仍可覆盖。
 - 气泡弹层、提示、右键菜单和弹窗现在会跟随设置在子树上的 `data-auto-theme`，与下拉菜单和日期面板原有行为一致。通过 `useAutoDialog()` 打开的弹窗使用 `AutoDialogProvider` 所在位置的主题。
 - 下拉菜单和日期面板不再复制设置在 `<html>` 或 `<body>` 上的主题，而是直接继承，因此你在 `:root` 上的变量覆盖现在对它们生效。
+- 新增入口 `@zeroman.yang/react-auto-components/zm-api`，提供 `createZmApiDataSource`、`serializeZmApiRsql` 及其类型。从主入口导出它们已弃用，下一个次版本移除。
+- 任何数据源都可以用带 `invalidQuery: true` 的错误 reject，让表格显示**清除筛选**而不是重试。`ApiProblemError` 接受该字段，`apiProblemMeta` 返回该字段，`createZmApiDataSource` 会在 `invalid_rsql` 响应上设置它。把错误码 `invalid_rsql` 当作该标记的行为已弃用，下一个次版本移除。
 
 ## 0.10.0 - 2026-12-25
 

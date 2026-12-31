@@ -171,7 +171,7 @@ export function prepareFilterForSubmit<T extends object>(
         `operator "${node.operator}" is not supported for column "${node.field}".`,
         options?.forbidDateIn &&
           (column.type === "date" || column.type === "datetime")
-          ? "Use range or comparison operators instead of in/notIn on date and datetime columns with zm_api."
+          ? "Use range or comparison operators: this data source does not support in/notIn on date and datetime columns."
           : "Use contains only on text columns.",
       );
     if (

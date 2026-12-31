@@ -232,6 +232,12 @@ import { exportXlsx } from '@zeroman.yang/react-auto-components/xlsx';
 
 ExcelJS 在首次使用适配器时动态加载，不进入库的主入口。纯 CSV/JSON 用户可安装时省略 optional dependencies。
 
+`zm_api` 数据源与 RSQL 方言同样是独立入口。从主入口导入已弃用，下一个次版本移除。[用法](auto-search.md)
+
+```tsx
+import { createZmApiDataSource } from '@zeroman.yang/react-auto-components/zm-api';
+```
+
 ## 外部权限状态
 
 在每个浏览器标签页内部通过 `createAutoAccess()` 创建独立状态，并传入 `config.access`。不同标签页可以同时登录不同用户，不设置整个浏览器共用的“当前用户”。登录、接口请求和实时更新由外部业务负责；组件库只保存快照并通知使用者。

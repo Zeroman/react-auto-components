@@ -85,6 +85,26 @@ A field's `upload(files, signal)` returns the field value after the application 
 
 Local changes apply immediately; remote saves run serially, with a retry option after failures. When changing persisted settings formats, use a new table id or version to avoid loading incompatible settings.
 
+## Deprecated, removed in the next minor release
+
+- `createZmApiDataSource`, `serializeZmApiRsql`, `ZmApiDataSourceOptions`, `ZmApiRsqlOptions` and `ZmApiRsqlFieldType` from the main entry: import them from `@zeroman.yang/react-auto-components/zm-api`.
+- The "Clear filters" match on the error code `invalid_rsql`: set `invalidQuery: true` on the error. `createZmApiDataSource` already does this. A REST source against `zm_api`, or a custom source, has to do it itself:
+
+```ts
+import {
+  createRestDataSource,
+  parseApiProblem,
+} from "@zeroman.yang/react-auto-components";
+
+createRestDataSource<User>({
+  url: "/users/page",
+  parseError: async (response) => {
+    const error = await parseApiProblem(response);
+    return Object.assign(error, { invalidQuery: error.errorCode === "invalid_rsql" });
+  },
+});
+```
+
 ## Removed in 0.2.0
 
 - Top-level search props on fields (`match`, `ignoreCase`, `includeNull`, `searchFields`, `more`) — specify them on `field.search` (`SearchConfig`).

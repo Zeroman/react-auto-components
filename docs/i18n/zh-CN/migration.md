@@ -85,6 +85,26 @@ const dataSource: DataSource<User> = async (query, { signal }) => {
 
 本地更改会立即生效；远程保存按串行方式执行，失败后可选择重试。当更改持久化设置的格式时，请使用新的表格 id 或版本号，以避免加载不兼容的设置。
 
+## 已弃用，下一个次版本移除
+
+- 主入口的 `createZmApiDataSource`、`serializeZmApiRsql`、`ZmApiDataSourceOptions`、`ZmApiRsqlOptions` 与 `ZmApiRsqlFieldType`：请从 `@zeroman.yang/react-auto-components/zm-api` 导入。
+- 按错误码 `invalid_rsql` 显示「清除筛选」：请在错误上设置 `invalidQuery: true`。`createZmApiDataSource` 已经这样做。连接 `zm_api` 的 REST 数据源和自定义数据源需要自行设置：
+
+```ts
+import {
+  createRestDataSource,
+  parseApiProblem,
+} from "@zeroman.yang/react-auto-components";
+
+createRestDataSource<User>({
+  url: "/users/page",
+  parseError: async (response) => {
+    const error = await parseApiProblem(response);
+    return Object.assign(error, { invalidQuery: error.errorCode === "invalid_rsql" });
+  },
+});
+```
+
 ## 0.2.0 移除项
 
 - 字段上的顶层搜索属性（`match`、`ignoreCase`、`includeNull`、`searchFields`、`more`）——改在 `field.search`（`SearchConfig`）上指定。

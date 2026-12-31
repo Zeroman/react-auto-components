@@ -12,6 +12,8 @@
 - The column drag grip uses `--auto-secondary` instead of a fixed gray, so it follows the dark theme. `--auto-muted-fg` still overrides it.
 - Popovers, tips, context menus and dialogs now follow `data-auto-theme` set on a subtree, as select menus and date panels already did. Dialogs opened through `useAutoDialog()` take the theme at the position of `AutoDialogProvider`.
 - Select menus and date panels no longer copy a theme set on `<html>` or `<body>`. They inherit it, so your `:root` token overrides now apply to them.
+- Add the `@zeroman.yang/react-auto-components/zm-api` entry for `createZmApiDataSource`, `serializeZmApiRsql` and their types. Exporting them from the main entry is deprecated and removed in the next minor release.
+- Any data source can now ask for **Clear filters** instead of Retry by rejecting with an error that has `invalidQuery: true`. `ApiProblemError` accepts it, `apiProblemMeta` returns it, and `createZmApiDataSource` sets it on `invalid_rsql` responses. Treating the error code `invalid_rsql` as that marker is deprecated and removed in the next minor release.
 
 ## 0.10.0 - 2026-12-25
 

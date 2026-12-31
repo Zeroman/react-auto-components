@@ -104,11 +104,13 @@ const searchOrders = createJsonDataSource<Order>({
 
 `serializeRsql(query)` 保持为通用 RSQL 序列化器（`=like=` / `=ilike=`、`/^[\w.]+$/` 标识符）。`zm_api` 方言隔离在 `serializeZmApiRsql(query, options?)` 中（`==`、`!=`、`=gt=`、`=ge=`、`=lt=`、`=le=`、`=in=`、`=out=`），本身不发 HTTP 请求。当表单控件产生的 JavaScript 值类型与服务端列类型不一致时（例如 float 控件产出字符串），请传入字段元数据：
 
+`zm_api` 适配器是独立入口 `@zeroman.yang/react-auto-components/zm-api`。从主入口导入目前仍可用，但已弃用，下一个次版本移除。
+
 ```ts
 import {
   serializeZmApiRsql,
   createZmApiDataSource,
-} from "@zeroman.yang/react-auto-components";
+} from "@zeroman.yang/react-auto-components/zm-api";
 
 const rsql = serializeZmApiRsql(query, {
   fieldMap: { keyword: "name" },              // 前端字段 -> 服务端列名
@@ -143,7 +145,7 @@ const rsql = serializeZmApiRsql(query, {
 `createZmApiDataSource(options)` 基于 `createHttpDataSource` 构建，为 `auto_curd` 接口生成 `AutoTable` 的 `dataSource`：
 
 ```tsx
-import { createZmApiDataSource } from "@zeroman.yang/react-auto-components";
+import { createZmApiDataSource } from "@zeroman.yang/react-auto-components/zm-api";
 
 const loadUsers = createZmApiDataSource<User>({
   url: "/users/page", // 或使用 mode: "list" 搭配 url: "/users"
@@ -157,7 +159,7 @@ const loadUsers = createZmApiDataSource<User>({
 
 它使用 `GET` 和 `URLSearchParams` 发送请求（引号与 `%` 只做一次 URL 编码，由客户端正常解码一次即可），保留 `#hash` 片段并先合并已有查询参数，再写入 `params` 与内置参数；当 `rsql` 或 `sort` 为空时会显式删除残留参数（并在 page 模式删除 `limit`、list 模式删除 `page_num`/`page_size`），避免基础 URL 或静态 `params` 中的旧参数泄漏。分页模式发送 `page_num`（由 `pageIndex` 转成从 1 开始的页码）和 `page_size`，list 模式发送 `limit`（因 `zm_api` 的 list 接口无 `page_num`/`offset`/`total`，请搭配 `pagination={false}` 使用）。`sort` 单独发送（`created_at desc` 多项用 `;` 连接，列名经过 `fieldMap` 映射——因 `zm_api` 在 RSQL 中用 `get_lower_case_name`、在 `sort` 中用 `camel_to_underline`，建议 camelCase 字段显式映射到精确的 `snake_case` 列名）。支持额外的静态 `params`、自定义 `fetch`、静态或异步 `headers`、`signal`、`parseError` 和 `mapRow`。
 
-非 2xx 响应默认通过 `parseApiProblem(response)` 解析并拒绝为 `ApiProblemError`（含 `status`、`errorCode`、`requestId`、`detail`、`retryable`，`message` 中带有 `request_id`）。`AutoTable` 和 `AutoSearch` 会捕获失败并显示错误消息。当 `errorCode === "invalid_rsql"` 时，`AutoTable` 显示 `detail` 与 `request_id`，并提供**清除筛选**按钮（同时清空排序），而不是无效的 Retry；不会匹配 `detail` 的具体措辞。自定义传输层请在非 2xx 响应时抛出 `await parseApiProblem(response)`（或带 `errorCode`/`requestId` 的 `ApiProblemError`）。普通 problem 对象抛出时也会显示其 `detail` 与 `request_id`。
+非 2xx 响应默认通过 `parseApiProblem(response)` 解析并拒绝为 `ApiProblemError`（含 `status`、`errorCode`、`requestId`、`detail`、`retryable`，`message` 中带有 `request_id`）。`AutoTable` 和 `AutoSearch` 会捕获失败并显示错误消息。带 `invalidQuery: true` 的错误表示服务端拒绝了筛选或排序条件。此时 `AutoTable` 显示 `detail` 与 `request_id`，并提供**清除筛选**按钮（同时清空排序），而不是无效的 Retry；不会匹配 `detail` 的具体措辞。`createZmApiDataSource` 会这样标记 `invalid_rsql` 响应。自定义传输层请在非 2xx 响应时抛出 `await parseApiProblem(response)`，并对表示查询被拒绝的错误设置 `invalidQuery: true`，例如 `new ApiProblemError({ status, detail, invalidQuery: true })`。`errorCode: "invalid_rsql"` 的错误目前仍视为已标记，该兼容行为已弃用，下一个次版本移除。普通 problem 对象抛出时也会显示其 `detail` 与 `request_id`。
 
 ## 前置条件
 

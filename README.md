@@ -257,6 +257,12 @@ import { exportXlsx } from "@zeroman.yang/react-auto-components/xlsx";
 
 ExcelJS loads dynamically when the adapter is first used and is excluded from the library's main entry. Applications that only use CSV/JSON can omit optional dependencies during installation.
 
+The `zm_api` data source and RSQL dialect are also a separate entry. Importing them from the main entry is deprecated and removed in the next minor release. [Usage](docs/auto-search.md)
+
+```tsx
+import { createZmApiDataSource } from "@zeroman.yang/react-auto-components/zm-api";
+```
+
 ## External access state
 
 Create a `createAutoAccess()` store inside each browser tab and pass it through `config.access`. Tabs can stay logged in as different users simultaneously; there is no browser-wide current-user singleton. The host owns login, API requests and realtime updates; the library only stores the snapshot and notifies consumers.

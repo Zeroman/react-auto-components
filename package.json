@@ -44,6 +44,10 @@
     "./xlsx": {
       "types": "./dist/adapters/xlsx.d.ts",
       "import": "./dist/xlsx.js"
+    },
+    "./zm-api": {
+      "types": "./dist/adapters/zmApi.d.ts",
+      "import": "./dist/zm-api.js"
     }
   },
   "sideEffects": [

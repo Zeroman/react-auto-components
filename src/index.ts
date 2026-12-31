@@ -22,7 +22,7 @@ export {
 export * from "./adapters/rest";
 export { createAsyncDataSource } from "./adapters/async";
 export * from "./adapters/json";
-export * from "./adapters/zmApi";
+export * from "./adapters/zmApiDeprecated";
 export * from "./core/AutoConfigProvider";
 export * from "./core/access";
 export * from "./core/navigation";

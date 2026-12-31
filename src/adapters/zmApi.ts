@@ -1,4 +1,9 @@
-import { RacError, valueKind } from "../core/errors";
+import {
+  apiProblemMeta,
+  parseApiProblem,
+  RacError,
+  valueKind,
+} from "../core/errors";
 import type { QueryNode } from "../core/query";
 import type { DataSource, TableQuery } from "../components/AutoTable/types";
 import {
@@ -447,7 +452,15 @@ export function createZmApiDataSource<
     fetch: options.fetch,
     headers: options.headers,
     signal: options.signal,
-    parseError: options.parseError,
+    parseError: async (response, context) => {
+      const error = await (options.parseError ?? parseApiProblem)(
+        response,
+        context,
+      );
+      return apiProblemMeta(error).errorCode === "invalid_rsql"
+        ? Object.assign(error, { invalidQuery: true })
+        : error;
+    },
     capabilities: { forbidDateIn: true },
     buildRequest: (query: TableQuery) => {
       const requestUrl = buildRequestUrl(options.url, options.params, (params) => {

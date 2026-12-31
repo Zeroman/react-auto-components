@@ -40,7 +40,7 @@ export function useTableData<T extends object>(
     rowsSource: typeof source;
     rows: T[];
     total: number;
-    failure?: { message: string; errorCode?: string };
+    failure?: { message: string; invalidQuery: boolean };
   } | null>(null);
   const queryRef = useRef(query);
   useEffect(() => {
@@ -69,9 +69,9 @@ export function useTableData<T extends object>(
       } catch (e) {
         if (c.signal.aborted) return;
         const meta = apiProblemMeta(e);
-        const invalid = meta.errorCode === "invalid_rsql";
-        const base = (invalid && meta.detail) || errorMessage(e);
-        const id = invalid && meta.requestId;
+        const invalidQuery = !!meta.invalidQuery;
+        const base = (invalidQuery && meta.detail) || errorMessage(e);
+        const id = invalidQuery && meta.requestId;
         setSettled((previous) => ({
           request,
           rowsSource: previous?.rowsSource,
@@ -80,7 +80,7 @@ export function useTableData<T extends object>(
           failure: {
             message:
               id && !base.includes(id) ? `${base} (request_id: ${id})` : base,
-            errorCode: invalid ? meta.errorCode : undefined,
+            invalidQuery,
           },
         }));
       }
@@ -104,7 +104,7 @@ export function useTableData<T extends object>(
     total: data?.length ?? settled?.total ?? 0,
     loading,
     error: failure?.message ?? "",
-    errorCode: failure?.errorCode,
+    invalidQuery: !!failure?.invalidQuery,
     refresh: useCallback(() => setVersion((v) => v + 1), []),
   };
 }

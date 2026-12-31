@@ -5,7 +5,11 @@ export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   build: {
     lib: {
-      entry: { index: "src/index.ts", xlsx: "src/adapters/xlsx.ts" },
+      entry: {
+        index: "src/index.ts",
+        xlsx: "src/adapters/xlsx.ts",
+        "zm-api": "src/adapters/zmApi.ts",
+      },
       formats: ["es"],
       cssFileName: "style",
     },
