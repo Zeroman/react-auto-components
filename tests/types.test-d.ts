@@ -28,7 +28,7 @@ const choice: Field<Choice> = {
   type: "select",
   options: [{ value: "open", label: "Open" }],
 };
-// @ts-expect-error select requires options
+// @ts-expect-error select requires options or loadOptions
 const choiceMissing: Field<Choice> = { name: "status", type: "select" };
 const range: Field<Choice> = {
   name: "period",
@@ -95,10 +95,112 @@ const displayTitle: Field<Choice> = {
 const displayDivider: Field<Choice> = {
   type: "divider",
 };
+// `select` takes `options`, `loadOptions`, or both
+const selectRemote: Field<Choice> = {
+  name: "status",
+  type: "select",
+  loadOptions: async ({ page }) => ({
+    options: [{ value: `p-${page}`, label: `Page ${page}` }],
+  }),
+  selectType: "radio",
+  searchable: true,
+  clearable: true,
+};
+const selectRemoteStatic: Field<Choice> = {
+  name: "status",
+  type: "select",
+  options: [{ value: "open", label: "Open", description: "Default" }],
+  loadOptions: async () => ({ options: [] }),
+};
+// The options that `auto-select` accepted keep compiling on `select`.
+const selectDescribed: Field<Choice> = {
+  name: "status",
+  type: "select",
+  options: [{ value: "open", label: "Open", description: "Default" }],
+};
+const selectDynamic: Field<Choice> = {
+  name: "status",
+  type: "select",
+  options: (values) => [{ value: values.created, label: "Created" }],
+  resolveLabel: (value: string) => value.toUpperCase(),
+};
+// @ts-expect-error radio has no remote form, so it still requires options
+const radioRemote: Field<Choice> = {
+  name: "status",
+  type: "radio",
+  loadOptions: async () => ({ options: [] }),
+};
 const loose: import("../src").AnyField<Choice> = {
   name: "status",
   type: "select",
 };
+// A computed `type` must not start demanding `loadOptions`.
+declare const editable: boolean;
+const computedInput: Field<Choice> = {
+  name: "status",
+  type: editable ? "select" : "text",
+  options: [{ value: "open", label: "Open" }],
+};
+const computedAlias: Field<Choice> = {
+  name: "status",
+  type: editable ? "select" : "auto-select",
+  options: [{ value: "open", label: "Open" }],
+};
+// Rows built from data have a union `name` or `type`. TypeScript then checks them
+// against every variant sharing the `type`, so no `select` variant may demand
+// `loadOptions` from a field that has static options.
+declare const key: "status" | "created";
+const unionNameSelect: Field<Choice> = {
+  name: key,
+  type: "select",
+  options: [{ value: "open", label: "Open" }],
+};
+const unionNameInput: Field<Choice> = { name: key, type: "input" };
+const computedRadio: Field<Choice> = {
+  name: "status",
+  type: editable ? "select" : "radio",
+  options: [{ value: "open", label: "Open" }],
+};
+declare const maybeOptions: readonly { value: string; label: string }[] | undefined;
+const maybeStatic: Field<Choice> = {
+  name: "status",
+  type: "select",
+  options: maybeOptions,
+  loadOptions: async () => ({ options: [] }),
+};
+// @ts-expect-error options that may be undefined need loadOptions
+const maybeMissing: Field<Choice> = {
+  name: "status",
+  type: "select",
+  options: maybeOptions,
+};
+void unionNameSelect;
+void unionNameInput;
+void computedRadio;
+void maybeStatic;
+void maybeMissing;
+// With a union `name` or `type`, a remote select also needs `options: []`.
+const unionNameRemote: Field<Choice> = {
+  name: key,
+  type: "select",
+  options: [],
+  loadOptions: async () => ({ options: [] }),
+};
+const computedRemote: Field<Choice> = {
+  name: "status",
+  type: editable ? "select" : "auto-select",
+  options: [],
+  loadOptions: async () => ({ options: [] }),
+};
+void unionNameRemote;
+void computedRemote;
+void computedInput;
+void computedAlias;
+void selectRemote;
+void selectRemoteStatic;
+void selectDescribed;
+void selectDynamic;
+void radioRemote;
 void choice;
 void choiceMissing;
 void range;

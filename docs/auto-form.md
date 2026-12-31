@@ -6,7 +6,7 @@ Schema form. Field widgets, validation, and submit live here. `AutoSearch` and `
 
 `Field<T>` (aliased as `FormItem<T>`) is a discriminated union on `type`, composed of interactive `FormField<T>` and structural `DisplayItem<T>`:
 
-- **Form fields**: Value-bound controls (e.g. `input`, `number`, `integer`, `select`, `virtual-select`, `auto-select`, `date`, `daterange`, `switch`, `checkbox`, `radio`, `file`). `select` without `options`, a scalar on `daterange`, and `match: "between"` on a scalar model field are TypeScript errors. `select`, `auto-select`, and `virtual-select` render `AutoSelect` with grouped options, virtualization, search, clearable, multi-select tags, optional `selectType` (`"select"` | `"checkbox"` | `"radio"` | `"segment"`), and optional async `loadOptions` (`selectedOptions` / `resolveLabel` for label preservation and `readOnly` display).
+- **Form fields**: Value-bound controls (e.g. `input`, `number`, `integer`, `select`, `date`, `daterange`, `switch`, `checkbox`, `radio`, `file`). `select` with neither `options` nor `loadOptions`, a scalar on `daterange`, and `match: "between"` on a scalar model field are TypeScript errors. `select` renders `AutoSelect` with grouped options, virtualization, search, clearable, multi-select tags, optional `selectType` (`"select"` | `"checkbox"` | `"radio"` | `"segment"`), and optional async `loadOptions` (`selectedOptions` / `resolveLabel` for label preservation and `readOnly` display). `auto-select`, `select-v2`, and `virtual-select` are deprecated aliases of `select`, removed in the next minor release ([`RAC-FIELD-DEPRECATED`](errors.md#rac-field-deprecated)).
 - **Display items**: Non-input presentational items (`title`, `tip`, `button`, `append`, `divider`). They are skipped during validation and do not contribute to form values. `tip` and `append` accept `content?: ReactNode`.
 
 `component` is a key in `AutoConfigProvider` `config.fields`, used when `render` is absent. The field wrapper has `data-testid="rac-field-{name}"`. Submit is `rac-submit` and reset is `rac-reset`. See [llms.txt](../llms.txt).
@@ -59,7 +59,7 @@ for (const issue of diagnostics) console.log(issue.index, issue.message);
 if (diagnostics.some(issue => issue.severity === "error")) process.exitCode = 1;
 ```
 
-The function returns all diagnostics in input order without logging or invoking field callbacks. Each has a zero-based `index`, optional `name`, `severity`, `code`, `problem`, `fix` and formatted `message`. Missing options are warnings. The remaining checks report errors.
+The function returns all diagnostics in input order without logging or invoking field callbacks. Each has a zero-based `index`, optional `name`, `severity`, `code`, `problem`, `fix` and formatted `message`. Missing options and deprecated types are warnings. The remaining checks report errors.
 
 Pass `values` to check a sample record against range contracts, `components` for the effective widget registry, and `searchKeys` for the allowed row keys before transport mapping. Omit the registry or key list to skip those lookups. Explicitly empty search targets are always diagnosed. See [field diagnostics](errors.md#rac-field-options). Dynamic dependencies inside functions still require runtime tests. This API expects field descriptors, not arbitrary JSON.
 

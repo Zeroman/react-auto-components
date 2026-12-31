@@ -70,7 +70,7 @@ test("typed fields, runtime values, remote choices and explicitly registered con
     { name: "name", type: "custom", component: "username" },
     {
       name: "status",
-      type: "auto-select",
+      type: "select",
       loadOptions: async () => ({ options: [] }),
     },
   ];
@@ -85,6 +85,24 @@ test("typed fields, runtime values, remote choices and explicitly registered con
     analyzeFields(fields, { values: { range: "bad" } }).map((d) => d.code),
   ).toEqual(["RAC-FIELD-RANGE"]);
 });
+test.each(["auto-select", "select-v2", "virtual-select"])(
+  "warns that %s is a deprecated alias of select",
+  (type) => {
+    const issues = analyzeFields([
+      { name: "status", type, options: [{ value: 1, label: "One" }] },
+    ]);
+    expect(issues).toEqual([
+      expect.objectContaining({
+        index: 0,
+        name: "status",
+        code: "RAC-FIELD-DEPRECATED",
+        severity: "warning",
+      }),
+    ]);
+    expect(issues[0].problem).toContain(`type="${type}"`);
+    expect(issues[0].fix).toContain('type: "select"');
+  },
+);
 test("checks query keys only when supplied and respects explicit targets and renderer precedence", () => {
   expect(
     analyzeFields(

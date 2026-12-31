@@ -24,6 +24,13 @@ const CHOICE = new Set<ChoiceFieldType>([
   "cascader",
 ]);
 
+/** Aliases of `"select"` that the next minor release removes. */
+const DEPRECATED_SELECT = new Set<string>([
+  "auto-select",
+  "select-v2",
+  "virtual-select",
+]);
+
 function isPair(value: unknown): boolean {
   return Array.isArray(value) && value.length === 2;
 }
@@ -47,7 +54,8 @@ export interface FieldDiagnostic {
     | "RAC-FIELD-BETWEEN"
     | "RAC-FIELD-COMPONENT"
     | "RAC-FIELD-BOUNDS"
-    | "RAC-FIELD-SEARCH-TARGET";
+    | "RAC-FIELD-SEARCH-TARGET"
+    | "RAC-FIELD-DEPRECATED";
   problem: string;
   fix: string;
   message: string;
@@ -90,7 +98,14 @@ export function checkField(
     report(
       "RAC-FIELD-OPTIONS",
       `fields["${name}"] type="${field.type}" has no options.`,
-      "Pass options: Option[] or options(values). autocomplete may omit options; select, select-v2, radio, checkbox, and cascader may not.",
+      "Pass options: Option[] or options(values). select may use loadOptions instead, and autocomplete may omit options; radio, checkbox, and cascader need them.",
+    );
+  }
+  if (field.type && DEPRECATED_SELECT.has(field.type)) {
+    report(
+      "RAC-FIELD-DEPRECATED",
+      `fields["${name}"] type="${field.type}" is deprecated and removed in the next minor release.`,
+      'Use type: "select". It renders the same control and takes the same props.',
     );
   }
   if (field.type === "custom" && !field.render && !field.component) {
@@ -145,7 +160,10 @@ export function analyzeFields<F extends FieldSchema>(
         code,
         problem,
         fix,
-        severity: code === "RAC-FIELD-OPTIONS" ? "warning" : "error",
+        severity:
+          code === "RAC-FIELD-OPTIONS" || code === "RAC-FIELD-DEPRECATED"
+            ? "warning"
+            : "error",
         message: racMessage("FieldSchema", code, problem, fix),
       });
     };

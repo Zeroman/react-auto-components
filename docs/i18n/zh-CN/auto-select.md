@@ -20,6 +20,8 @@ const options = [
 />;
 ```
 
+在 `AutoForm` 和 `AutoSearch` 的 schema 中使用 `type: "select"`。它渲染本组件，接受 `options`、`loadOptions` 或两者。字段类型 `auto-select`、`select-v2` 与 `virtual-select` 是已弃用别名，下一个次版本移除。
+
 ## 行为与属性
 
 | 属性 | 行为 |

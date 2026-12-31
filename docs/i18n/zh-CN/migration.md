@@ -20,9 +20,9 @@
 
 ## 字段类型
 
-`input/email/textarea/integer/float/percentage/progress/switch/select/select-v2/radio/checkbox/cascader/autocomplete/date/datetime/daterange/datetimerange/upload/text/title/tip/button/append/custom`。
+`input/email/textarea/integer/float/percentage/progress/switch/select/radio/checkbox/cascader/autocomplete/date/datetime/daterange/datetimerange/upload/text/title/tip/button/append/custom`。
 
-`select-v2` 使用虚拟选项；范围日期使用两个有独立标签的原生输入；日期值通过 `dateValue` 选择字符串或时间戳。数字输入允许编辑中间态，提交时应使用字段规则验证业务约束。`rules` 支持异步校验，隐藏字段跳过校验。选项保留数字/布尔值，不强制转字符串。
+`select` 使用虚拟选项，接受 `options`、`loadOptions` 或两者；范围日期使用两个有独立标签的原生输入；日期值通过 `dateValue` 选择字符串或时间戳。数字输入允许编辑中间态，提交时应使用字段规则验证业务约束。`rules` 支持异步校验，隐藏字段跳过校验。选项保留数字/布尔值，不强制转字符串。
 
 ```tsx
 const fields: Field<User>[] = [
@@ -104,6 +104,9 @@ createRestDataSource<User>({
   },
 });
 ```
+
+- 字段类型 `auto-select`、`select-v2` 与 `virtual-select`：改用 `type: "select"`。渲染的控件和接受的属性相同。如果 `name` 或 `type` 是计算得出的联合类型（例如由数据生成的字段），TypeScript 还会要求远程 select 提供 `options`：在 `loadOptions` 旁传 `options: []`。
+- `AutoTable` 的 `toolbar` 属性：把内容移到 `actions`，两者渲染在同一位置。如果两者都传了，把 `toolbar` 的内容放在 `actions` 内容之后即可保持顺序。
 
 ## 0.2.0 移除项
 

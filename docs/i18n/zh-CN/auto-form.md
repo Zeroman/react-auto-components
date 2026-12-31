@@ -6,7 +6,7 @@
 
 `Field<T>`（别名 `FormItem<T>`）按 `type` 做判别联合，由交互控件 `FormField<T>` 和结构化展示项 `DisplayItem<T>` 组成：
 
-- **表单字段**：绑定值的录入控件（如 `input`、`number`、`integer`、`select`、`virtual-select`、`auto-select`、`date`、`daterange`、`switch`、`checkbox`、`radio`、`file`）。`select` 不给 `options`、`daterange` 配标量、标量字段上写 `match: "between"`，都是 TypeScript 错误。`select`、`auto-select` 与 `virtual-select` 底层均使用 `AutoSelect` 渲染，支持分组选项、虚拟滚动、搜索、清除、多选标签、切换 `selectType`（`"select"` | `"checkbox"` | `"radio"` | `"segment"`）以及异步分页 `loadOptions`（可通过 `selectedOptions` / `resolveLabel` 保持与只读回显标签）。`AnyField` 和 `unsafeField()` 是逃生舱；开发模式仍会警告。错误码见 [errors.md](errors.md)。
+- **表单字段**：绑定值的录入控件（如 `input`、`number`、`integer`、`select`、`date`、`daterange`、`switch`、`checkbox`、`radio`、`file`）。`select` 既不给 `options` 也不给 `loadOptions`、`daterange` 配标量、标量字段上写 `match: "between"`，都是 TypeScript 错误。`select` 底层使用 `AutoSelect` 渲染，支持分组选项、虚拟滚动、搜索、清除、多选标签、切换 `selectType`（`"select"` | `"checkbox"` | `"radio"` | `"segment"`）以及异步分页 `loadOptions`（可通过 `selectedOptions` / `resolveLabel` 保持与只读回显标签）。`auto-select`、`select-v2` 与 `virtual-select` 是 `select` 的已弃用别名，下一个次版本移除（[`RAC-FIELD-DEPRECATED`](errors.md#rac-field-deprecated)）。`AnyField` 和 `unsafeField()` 是逃生舱；开发模式仍会警告。错误码见 [errors.md](errors.md)。
 - **展示项**：纯展示与辅助排版项（`title`、`tip`、`button`、`append`、`divider`）。校验时自动跳过，不收集表单值。`tip` 和 `append` 支持传入 `content?: ReactNode`。
 
 具名字段的 `tip` 在字段悬停或内部控件聚焦时显示浮层；输入框通过 `aria-describedby` 同时关联持久的帮助文本与校验错误。自定义 `render`／注册字段应将 `context.describedBy` 传给每个控件的 `aria-describedby`。字段的 `tipComponent` 优先于表单参数。展示字段 `type: "tip"` 和 `"append"` 仍直接显示内容。
@@ -57,7 +57,7 @@ for (const issue of diagnostics) console.log(issue.index, issue.message);
 if (diagnostics.some(issue => issue.severity === "error")) process.exitCode = 1;
 ```
 
-函数按输入顺序返回全部诊断，不打印日志，也不调用字段回调。每项包含从零开始的 `index`、可选的 `name`、`severity`、`code`、`problem`、`fix` 和格式化后的 `message`。缺少选项时报告警告，其余检查报告错误。
+函数按输入顺序返回全部诊断，不打印日志，也不调用字段回调。每项包含从零开始的 `index`、可选的 `name`、`severity`、`code`、`problem`、`fix` 和格式化后的 `message`。缺少选项和使用已弃用类型时报告警告，其余检查报告错误。
 
 传入 `values` 可检查样本记录的范围值，`components` 用于提供实际生效的控件注册表，`searchKeys` 用于指定传输映射前允许查询的行字段。省略注册表或查询键列表会跳过对应的引用检查。显式空搜索目标列表始终会被报告。详见[字段诊断](errors.md#rac-field-options)。函数内部的动态依赖仍需运行时测试。此 API 接受字段描述对象，不校验任意 JSON。
 

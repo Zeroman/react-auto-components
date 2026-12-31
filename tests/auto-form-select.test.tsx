@@ -16,8 +16,34 @@ import {
   type AutoSelectLoadResult,
   type Field,
 } from "../src";
+import { resetDevChecks } from "../src/core/dev";
 
 afterEach(() => vi.restoreAllMocks());
+
+test.each([
+  ["select", false],
+  ["auto-select", true],
+  ["virtual-select", true],
+  ["select-v2", true],
+] as const)("%s renders, and only an alias warns that it is deprecated", (type, deprecated) => {
+  resetDevChecks();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  render(
+    <AutoForm<{ choice: number }>
+      fields={[
+        {
+          name: "choice",
+          label: "Choice",
+          type: type as "virtual-select",
+          options: [{ value: 1, label: "One" }],
+        },
+      ]}
+      defaultValue={{ choice: 1 }}
+    />,
+  );
+  expect(screen.getByRole("combobox", { name: "Choice" })).toHaveTextContent("One");
+  expect(warn.mock.calls.flat().join("\n").includes("RAC-FIELD-DEPRECATED")).toBe(deprecated);
+});
 
 type ChoiceModel = { choice: number | boolean | undefined };
 const choices = [
@@ -401,5 +427,5 @@ test("legacy virtual select fields with loadOptions do not emit missing-options 
     />,
   );
 
-  expect(warn).not.toHaveBeenCalled();
+  expect(warn.mock.calls.flat().join("\n")).not.toContain("RAC-FIELD-OPTIONS");
 });

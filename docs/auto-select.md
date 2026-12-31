@@ -20,6 +20,8 @@ const options = [
 />;
 ```
 
+In `AutoForm` and `AutoSearch` schemas, use `type: "select"`. It renders this component and takes `options`, `loadOptions`, or both. The field types `auto-select`, `select-v2`, and `virtual-select` are deprecated aliases, removed in the next minor release.
+
 ## Behavior and props
 
 | Prop | Behavior |

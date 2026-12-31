@@ -447,7 +447,7 @@ function createDemoData(
     {
       name: "level",
       label: tr("Tag Tier"),
-      type: "select-v2",
+      type: "select",
       defaultValue: "tag-1",
       options: Array.from(
         {

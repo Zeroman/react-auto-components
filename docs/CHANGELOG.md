@@ -14,6 +14,9 @@
 - Select menus and date panels no longer copy a theme set on `<html>` or `<body>`. They inherit it, so your `:root` token overrides now apply to them.
 - Add the `@zeroman.yang/react-auto-components/zm-api` entry for `createZmApiDataSource`, `serializeZmApiRsql` and their types. Exporting them from the main entry is deprecated and removed in the next minor release.
 - Any data source can now ask for **Clear filters** instead of Retry by rejecting with an error that has `invalidQuery: true`. `ApiProblemError` accepts it, `apiProblemMeta` returns it, and `createZmApiDataSource` sets it on `invalid_rsql` responses. Treating the error code `invalid_rsql` as that marker is deprecated and removed in the next minor release.
+- `{ type: "select", loadOptions }` now compiles without `options`, and `Option` accepts `description`. One type-level edge case tightens: a computed `type` that mixes `"select"` with a type that has no `options` (for example `cond ? "select" : "switch"`) no longer compiles when `options` is passed.
+- Deprecate the field types `auto-select`, `select-v2` and `virtual-select` in favour of `select`. They keep working, `analyzeFields` and development warnings report `RAC-FIELD-DEPRECATED`, and they are removed in the next minor release.
+- Deprecate the `AutoTable` `toolbar` prop in favour of `actions`. It is removed in the next minor release.
 
 ## 0.10.0 - 2026-12-25
 

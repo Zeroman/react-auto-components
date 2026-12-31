@@ -21,9 +21,9 @@ Fix: pass a valid CSS selector or a DOM ref to AutoFocus `target`.
 
 ## RAC-FIELD-OPTIONS
 
-`type` is `select`, `select-v2`, `radio`, `checkbox`, or `cascader`, and `options` is missing or an empty array.
+`type` is `select`, `radio`, `checkbox`, `cascader`, or a deprecated select alias, and `options` is missing or an empty array. `select` with `loadOptions` needs no `options`.
 
-Fix: pass `options` as an array or as `(values) => Option[]`. `autocomplete` may omit options; it is a text box with optional suggestions.
+Fix: pass `options` as an array or as `(values) => Option[]`. A `select` may pass `loadOptions` instead. `autocomplete` may omit options; it is a text box with optional suggestions.
 
 ## RAC-FIELD-RANGE
 
@@ -68,6 +68,12 @@ Fix: correct the key or supply the complete registry including inherited provide
 `analyzeFields` found an empty `search.searchFields` list or a target outside the supplied `searchKeys`.
 
 Fix: provide valid query keys. Omit `searchFields` to target the field name.
+
+## RAC-FIELD-DEPRECATED
+
+A field uses `type: "auto-select"`, `"select-v2"`, or `"virtual-select"`. These are deprecated aliases of `"select"` and are removed in the next minor release. The field still works; `analyzeFields` reports it as a warning.
+
+Fix: use `type: "select"`. It renders the same control and takes the same props.
 
 ## RAC-FORM-DRAFT-KEY
 

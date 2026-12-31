@@ -140,6 +140,8 @@ export interface Option {
   disabled?: boolean;
   /** Optional group name used by `AutoSelect` to render group headers. */
   group?: string;
+  /** Optional metadata passed to `AutoSelect` custom renderers. */
+  description?: string;
   /** Next cascader column. Ignored by select, radio, and checkbox. */
   children?: readonly Option[];
 }
@@ -157,8 +159,11 @@ export type ValueFieldType =
   | "progress"
   | "switch"
   | "select"
+  /** Deprecated: use `"select"`. */
   | "select-v2"
+  /** Deprecated: use `"select"`. */
   | "virtual-select"
+  /** Deprecated: use `"select"`. */
   | "auto-select"
   | "radio"
   | "checkbox"
@@ -179,11 +184,15 @@ export type DisplayItemType = "title" | "tip" | "button" | "append" | "divider";
 
 /**
  * Widget id. Omit it and the field renders as a text input.
- * Illegal combinations (`select` without `options`, a scalar on `daterange`) are rejected by {@link Field}.
+ * Illegal combinations (`select` without `options` or `loadOptions`, a scalar on `daterange`) are rejected by {@link Field}.
  */
 export type FieldType = ValueFieldType | DisplayItemType;
 
-/** Widgets that render an empty control when `options` is missing. `options` is required. */
+/**
+ * Widgets that render an empty control when `options` is missing. `options` is required,
+ * except that `"select"` may use `loadOptions` instead ({@link AsyncSelectField}).
+ * `"select-v2"` and `"virtual-select"` are deprecated names for `"select"`.
+ */
 export type ChoiceFieldType =
   "select" | "select-v2" | "virtual-select" | "radio" | "checkbox" | "cascader";
 
@@ -403,8 +412,8 @@ type SelectValueFor<V> = 0 extends 1 & V
       : Extract<NonNullable<V>, AutoSelectValue>;
 
 /**
- * Shared options supported by `AutoSelect`-backed choice fields
- * (`"select"`, `"auto-select"`, `"select-v2"`, and `"virtual-select"`).
+ * Shared options supported by `AutoSelect`-backed choice fields:
+ * `"select"` and its deprecated aliases `"auto-select"`, `"select-v2"`, and `"virtual-select"`.
  */
 export interface AutoSelectFieldOptions<
   T extends object,
@@ -416,7 +425,7 @@ export interface AutoSelectFieldOptions<
   loadOptions?: AutoSelectLoader;
   /** Store an array of selected values. */
   multiple?: boolean;
-  /** Enable virtualized list rendering. Default `true` for `auto-select`. */
+  /** Enable virtualized list rendering. Default `true`. */
   virtual?: boolean;
   /** Page size passed to `loadOptions`. Default `50`. */
   pageSize?: number;
@@ -459,7 +468,7 @@ export interface AutoSelectFieldOptions<
  * Closed set of options. `options` is required at compile time.
  * `"checkbox"` stores an array and keeps `false` as a real value.
  * `"cascader"` stores the path array and reads `Option.children`.
- * `"select-v2"` / `"virtual-select"` virtualizes long lists. `"multiple"` applies to selects.
+ * `"select"` virtualizes long lists. `"multiple"` applies to selects.
  */
 export interface ChoiceField<
   T extends object,
@@ -471,8 +480,25 @@ export interface ChoiceField<
 }
 
 /**
- * Full-featured virtualized & async paginated select powered by `AutoSelect`.
- * Provide static `options`, async `loadOptions`, or both.
+ * `type: "select"` fed by `loadOptions` alone. A `select` with static `options`
+ * is a {@link ChoiceField}, which takes `loadOptions` as well.
+ */
+export interface AsyncSelectField<
+  T extends object,
+  K extends FieldName<T> = FieldName<T>,
+> extends FieldShared<T, K>, AutoSelectFieldOptions<T, K> {
+  type: "select";
+  loadOptions: AutoSelectLoader;
+  /**
+   * Keeps static options out of this variant. Without it, TypeScript would demand
+   * `loadOptions` from every `select` whose `name` or `type` is a union.
+   */
+  options?: undefined;
+}
+
+/**
+ * @deprecated Use `type: "select"`, which takes `options`, `loadOptions`, or both.
+ * `type: "auto-select"` is removed in the next minor release.
  */
 export interface AutoSelectField<
   T extends object,
@@ -587,6 +613,10 @@ type FieldVariant<T extends object, K extends FieldName<T>> =
   | NumberField<T, K>
   | SwitchField<T, K>
   | ChoiceField<T, K>
+  // TypeScript 7 orders union members by type name and elaborates the last
+  // match. AsyncSelectField sorts before ChoiceField, so a `select` with no
+  // options is still reported as missing `options`.
+  | AsyncSelectField<T, K>
   | AutoSelectField<T, K>
   | DateField<T, K>
   | DateRangeFor<T, K>
@@ -671,7 +701,7 @@ export type FormItem<T extends object> = FormField<T> | DisplayItem<T>;
  * One schema field or display item.
  *
  * Discriminant is `type` (and `name`, and `match: "between"`).
- * `type: "select"` without `options` errors on {@link ChoiceField} only.
+ * `type: "select"` needs `options` ({@link ChoiceField}) or `loadOptions` ({@link AsyncSelectField}).
  * A scalar model field used as `"daterange"` or `match: "between"` errors with
  * `RAC-FIELD-RANGE` or `RAC-FIELD-BETWEEN` and a one-line fix, not every widget.
  * `name` still completes `defaultValue` as `T[name]`.
@@ -712,7 +742,7 @@ export function isDisplayItem<T extends object>(
 }
 
 /**
- * Unchecked field. Every prop is optional, so `type: "select"` without `options` compiles.
+ * Unchecked field. Every prop is optional, so `type: "select"` with neither `options` nor `loadOptions` compiles.
  * This is the escape hatch. Pass it through {@link unsafeField} when a component asks for {@link Field}.
  * Dev mode still warns about missing options, scalar ranges, and `match: "between"`.
  */

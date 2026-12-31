@@ -205,7 +205,10 @@ export interface TableBaseProps<T extends object> extends TipConfig {
   /** Custom selection bar render function, or false to suppress the selection bar. */
   renderSelectionBar?:
     ((selectedRows: T[], clearSelection: () => void) => ReactNode) | false;
-  /** Custom toolbar content placed in the business actions area. */
+  /**
+   * Custom toolbar content placed in the business actions area, after `actions`.
+   * @deprecated Use `actions`, which renders in the same place. Removed in the next minor release.
+   */
   toolbar?: ReactNode;
   /**
    * Built-in refresh, settings, export, and JSON buttons. Default all on.

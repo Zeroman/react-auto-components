@@ -69,8 +69,8 @@ const messages: Record<string, Record<string, string>> = {
     "Segmented Control": "Segmented Control",
     'Inline Checkbox (type="checkbox", searchable)':
       'Inline Checkbox (type="checkbox", searchable)',
-    'Inside AutoForm (type="auto-select")':
-      'Inside AutoForm (type="auto-select")',
+    'Inside AutoForm (type="select")':
+      'Inside AutoForm (type="select")',
     "Dropdown Select": "Dropdown Select",
     "Dropdown Multiple": "Dropdown Multiple",
     "Segmented Multiple": "Segmented Multiple",
@@ -173,8 +173,8 @@ const messages: Record<string, Record<string, string>> = {
     "Segmented Multiple": "分段多选",
     'Inline Checkbox (type="checkbox", searchable)':
       '平铺多选（type="checkbox"，可搜索）',
-    'Inside AutoForm (type="auto-select")':
-      '在 AutoForm 中使用（type="auto-select"）',
+    'Inside AutoForm (type="select")':
+      '在 AutoForm 中使用（type="select"）',
     "Dropdown Select": "下拉选择",
     "Dropdown Multiple": "下拉多选",
     "Checkbox Group": "多选框组",

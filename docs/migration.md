@@ -20,9 +20,9 @@ Configure components through React generics, callbacks, and providers. The follo
 
 ## Field types
 
-`input/email/textarea/integer/float/percentage/progress/switch/select/select-v2/radio/checkbox/cascader/autocomplete/date/datetime/daterange/datetimerange/upload/text/title/tip/button/append/custom`.
+`input/email/textarea/integer/float/percentage/progress/switch/select/radio/checkbox/cascader/autocomplete/date/datetime/daterange/datetimerange/upload/text/title/tip/button/append/custom`.
 
-`select-v2` virtualizes options. Date ranges use two native inputs with separate labels; `dateValue` chooses strings or timestamps. Numeric inputs allow intermediate editing states; use field rules to validate business constraints on submission. `rules` supports async validation, while hidden fields skip validation. Options preserve numeric/boolean values instead of coercing them to strings.
+`select` virtualizes options and takes `options`, `loadOptions`, or both. Date ranges use two native inputs with separate labels; `dateValue` chooses strings or timestamps. Numeric inputs allow intermediate editing states; use field rules to validate business constraints on submission. `rules` supports async validation, while hidden fields skip validation. Options preserve numeric/boolean values instead of coercing them to strings.
 
 ```tsx
 const fields: Field<User>[] = [
@@ -104,6 +104,9 @@ createRestDataSource<User>({
   },
 });
 ```
+
+- Field types `auto-select`, `select-v2` and `virtual-select`: use `type: "select"`. It renders the same control and takes the same props. If `name` or `type` is computed (a union, as in fields built from data), TypeScript also asks a remote select for `options`: pass `options: []` next to `loadOptions`.
+- The `AutoTable` `toolbar` prop: move its content to `actions`, which renders in the same place. If you pass both, put the `toolbar` content after the `actions` content to keep the order.
 
 ## Removed in 0.2.0
 

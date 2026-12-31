@@ -353,7 +353,7 @@ export function SelectDemo({ example }: { example?: string }) {
           </div>
           <div>
             <label style={{ display: "block", marginBottom: 6, fontWeight: 500 }}>
-              {tr("Inside AutoForm (type=\"auto-select\")")}
+              {tr("Inside AutoForm (type=\"select\")")}
             </label>
             <AutoForm<{
               food: AutoSelectValue;
@@ -377,7 +377,7 @@ export function SelectDemo({ example }: { example?: string }) {
               fields={[
                 {
                   name: "food",
-                  type: "auto-select",
+                  type: "select",
                   label: tr("Dropdown Select"),
                   options: groupedOptions,
                 },
@@ -390,14 +390,14 @@ export function SelectDemo({ example }: { example?: string }) {
                 },
                 {
                   name: "view",
-                  type: "auto-select",
+                  type: "select",
                   selectType: "segment",
                   label: tr("Segmented Control"),
                   options: groupedOptions.slice(0, 3),
                 },
                 {
                   name: "segmentTags",
-                  type: "auto-select",
+                  type: "select",
                   selectType: "segment",
                   multiple: true,
                   label: tr("Segmented Multiple"),
@@ -405,14 +405,14 @@ export function SelectDemo({ example }: { example?: string }) {
                 },
                 {
                   name: "tags",
-                  type: "auto-select",
+                  type: "select",
                   selectType: "checkbox",
                   label: tr("Checkbox Group"),
                   options: groupedOptions,
                 },
                 {
                   name: "mode",
-                  type: "auto-select",
+                  type: "select",
                   selectType: "radio",
                   label: tr("Radio Group"),
                   options: groupedOptions,

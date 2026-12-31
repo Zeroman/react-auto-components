@@ -21,9 +21,9 @@ AutoFocus 的 `target` 不是有效的 CSS 选择器。在注册或更新选项�
 
 ## RAC-FIELD-OPTIONS
 
-`type` 为 `select`、`select-v2`、`radio`、`checkbox` 或 `cascader`，但没有 `options`，或 `options` 是空数组。
+`type` 为 `select`、`radio`、`checkbox`、`cascader` 或已弃用的 select 别名，但没有 `options`，或 `options` 是空数组。带 `loadOptions` 的 `select` 不需要 `options`。
 
-修复：传入 `options` 数组，或 `(values) => Option[]`。`autocomplete` 可以不传，它是带可选建议的文本框。
+修复：传入 `options` 数组，或 `(values) => Option[]`。`select` 也可以改传 `loadOptions`。`autocomplete` 可以不传，它是带可选建议的文本框。
 
 ## RAC-FIELD-RANGE
 
@@ -68,6 +68,12 @@ AutoFocus 的 `target` 不是有效的 CSS 选择器。在注册或更新选项�
 `analyzeFields` 发现 `search.searchFields` 列表为空，或搜索目标不在提供的 `searchKeys` 中。
 
 修复：提供有效的查询键。省略 `searchFields` 时使用字段名。
+
+## RAC-FIELD-DEPRECATED
+
+字段使用了 `type: "auto-select"`、`"select-v2"` 或 `"virtual-select"`。它们是 `"select"` 的已弃用别名，下一个次版本移除。字段仍可正常使用；`analyzeFields` 将其报告为警告。
+
+修复：改用 `type: "select"`。渲染的控件和接受的属性相同。
 
 ## RAC-FORM-DRAFT-KEY
 

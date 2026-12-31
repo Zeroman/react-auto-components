@@ -14,6 +14,9 @@
 - 下拉菜单和日期面板不再复制设置在 `<html>` 或 `<body>` 上的主题，而是直接继承，因此你在 `:root` 上的变量覆盖现在对它们生效。
 - 新增入口 `@zeroman.yang/react-auto-components/zm-api`，提供 `createZmApiDataSource`、`serializeZmApiRsql` 及其类型。从主入口导出它们已弃用，下一个次版本移除。
 - 任何数据源都可以用带 `invalidQuery: true` 的错误 reject，让表格显示**清除筛选**而不是重试。`ApiProblemError` 接受该字段，`apiProblemMeta` 返回该字段，`createZmApiDataSource` 会在 `invalid_rsql` 响应上设置它。把错误码 `invalid_rsql` 当作该标记的行为已弃用，下一个次版本移除。
+- `{ type: "select", loadOptions }` 现在可以不写 `options` 并通过类型检查，`Option` 接受 `description`。有一个类型层面的边界情况变严格了：计算得出的 `type` 如果混合了 `"select"` 和没有 `options` 属性的类型（例如 `cond ? "select" : "switch"`），传入 `options` 时不再通过类型检查。
+- 弃用字段类型 `auto-select`、`select-v2` 与 `virtual-select`，请改用 `select`。它们仍可使用，`analyzeFields` 和开发警告会报告 `RAC-FIELD-DEPRECATED`，下一个次版本移除。
+- 弃用 `AutoTable` 的 `toolbar` 属性，请改用 `actions`。下一个次版本移除。
 
 ## 0.10.0 - 2026-12-25
 
