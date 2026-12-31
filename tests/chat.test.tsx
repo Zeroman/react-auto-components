@@ -241,3 +241,61 @@ describe("AutoChat", () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 });
+
+test("a render before scroll delivery respects pending movement and prepended rows", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    ...messages[0],
+    id: String(i),
+  }));
+  const ref = createRef<AutoChatHandle>();
+  const { rerender } = render(<AutoChat ref={ref} messages={rows} />);
+  const log = screen.getByRole("log");
+  Object.defineProperties(log, {
+    clientHeight: { value: 200 },
+    scrollHeight: {
+      get: () => log.querySelectorAll("[data-chat-id]").length * 100,
+    },
+  });
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  const geometry = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (!this.hasAttribute("data-chat-id")) return original.call(this);
+      const top =
+        Array.from(this.parentElement!.children).indexOf(this) * 100 -
+        log.scrollTop;
+      return new DOMRect(0, top, 300, 100);
+    });
+  try {
+    log.scrollTop = 800;
+    fireEvent.scroll(log);
+    log.scrollTop = 350;
+    rerender(
+      <AutoChat
+        ref={ref}
+        messages={[...rows, { ...messages[0], id: "new" }]}
+      />,
+    );
+    expect(log.scrollTop).toBe(350);
+    log.scrollTop = 240;
+    rerender(
+      <AutoChat
+        ref={ref}
+        messages={[{ ...messages[0], id: "older" }, ...rows]}
+      />,
+    );
+    expect(log.scrollTop).toBe(340);
+    act(() => {
+      ref.current!.scrollToMessage("5");
+    });
+    rerender(
+      <AutoChat
+        ref={ref}
+        messages={[{ ...messages[0], id: "older" }, ...rows]}
+      />,
+    );
+    expect(log.scrollTop).toBe(600);
+  } finally {
+    geometry.mockRestore();
+  }
+});

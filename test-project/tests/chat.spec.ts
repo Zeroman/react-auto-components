@@ -122,3 +122,38 @@ test("changing language translates chat controls without losing a draft", async 
   );
   await expect(page.locator("h1")).toHaveText("聊天");
 });
+
+test("editing a draft before scroll delivery keeps the reading position", async ({
+  page,
+}) => {
+  const log = page.getByRole("log");
+  await page.getByRole("button", { name: "Load earlier messages" }).click();
+  await expect(page.locator(".auto-chat-message")).toHaveCount(19);
+  await log.evaluate(async (el) => {
+    el.scrollTop = el.scrollHeight;
+    await new Promise(requestAnimationFrame);
+  });
+  await expect(
+    page.getByRole("button", { name: "Back to latest" }),
+  ).toBeHidden();
+  const input = page.getByRole("textbox", { name: "Message", exact: true });
+  const position = await input.evaluate(async (editor) => {
+    const viewport = document.querySelector<HTMLElement>('[role="log"]')!;
+    viewport.scrollTop = 100;
+    const before = viewport.scrollTop;
+    // Dispatch input in the same task, before the next browser scroll event.
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!.call(editor, "reading history");
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise(requestAnimationFrame);
+    return { before, after: viewport.scrollTop };
+  });
+  expect(position.before).toBe(100);
+  expect(position.after).toBe(position.before);
+  await expect(input).toHaveValue("reading history");
+  await expect(
+    page.getByRole("button", { name: "Back to latest" }),
+  ).toBeVisible();
+});

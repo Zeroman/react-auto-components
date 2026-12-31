@@ -5,7 +5,11 @@ export function useChatScroll(autoFollow: boolean, virtual = false) {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(autoFollow);
-  const anchor = useRef<{ id: string; top: number } | null>(null);
+  const anchor = useRef<{
+    id: string;
+    contentTop: number;
+    scrollTop: number;
+  } | null>(null);
   const [showLatest, setShowLatest] = useState(false);
 
   const remember = useCallback(() => {
@@ -16,7 +20,11 @@ export function useChatScroll(autoFollow: boolean, virtual = false) {
       (child) => child.getBoundingClientRect().bottom > top,
     ) as HTMLElement | undefined;
     anchor.current = row
-      ? { id: row.dataset.chatId!, top: row.getBoundingClientRect().top - top }
+      ? {
+          id: row.dataset.chatId!,
+          contentTop: row.getBoundingClientRect().top - top + el.scrollTop,
+          scrollTop: el.scrollTop,
+        }
       : null;
   }, [virtual]);
 
@@ -32,18 +40,25 @@ export function useChatScroll(autoFollow: boolean, virtual = false) {
   const reconcile = useCallback(() => {
     const el = viewport.current;
     if (!el || el.clientHeight === 0) return;
+    // A render can beat the browser's scroll event. Track movement separately
+    // from changes in row position caused by prepends or late layout.
+    const saved = virtual ? null : anchor.current;
+    if (saved && el.scrollTop !== saved.scrollTop) {
+      following.current =
+        el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
+    }
     if (autoFollow && following.current) {
       el.scrollTop = el.scrollHeight;
-    } else if (!virtual && anchor.current) {
-      const saved = anchor.current;
+    } else if (saved) {
       const row = Array.from(content.current?.children ?? []).find(
         (child) => (child as HTMLElement).dataset.chatId === saved.id,
       );
       if (row)
         el.scrollTop +=
           row.getBoundingClientRect().top -
-          el.getBoundingClientRect().top -
-          saved.top;
+          el.getBoundingClientRect().top +
+          el.scrollTop -
+          saved.contentTop;
     }
     setShowLatest(el.scrollHeight - el.scrollTop - el.clientHeight > 48);
     remember();
