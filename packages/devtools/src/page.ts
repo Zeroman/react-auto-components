@@ -1,3 +1,4 @@
+import { inspectLayout } from "./layout.js";
 import { RacError } from "./errors.js";
 import type { NavigationAdapter } from "./protocol.js";
 
@@ -489,6 +490,43 @@ export function createPageDriver(allowEval = false) {
       refs = nextRefs;
       return { components: components.map(summary) };
     }
+    function readDiagnostics(scope: (typeof components)[number]):
+      | { severity: "error" | "warning" }[]
+      | undefined {
+      const form =
+        scope.type === "AutoForm"
+          ? scope.el
+          : scope.type === "AutoSearch"
+            ? scope.el.querySelector(":scope > form.auto-form")
+            : null;
+      const diagnose = form && Reflect.get(form, Symbol.for("rac.form.diagnostics"));
+      return typeof diagnose === "function" ? diagnose() : undefined;
+    }
+    if (mode === "audit") {
+      const forms = components.filter(
+        (c) => c.type === "AutoForm" || c.type === "AutoSearch",
+      );
+      const unavailable: ReturnType<typeof summary>[] = [];
+      const diagnostics = forms.flatMap((form) => {
+        const component = summary(form);
+        const issues = readDiagnostics(form);
+        if (!issues) {
+          unavailable.push(component);
+          return [];
+        }
+        return issues.map((issue) => ({ ...issue, component }));
+      });
+      const errors = diagnostics.filter((d) => d.severity === "error");
+      const warnings = diagnostics.filter((d) => d.severity === "warning");
+      refs = nextRefs;
+      return {
+        checked: forms.length - unavailable.length,
+        unavailable,
+        errors: errors.length,
+        warnings: warnings.length,
+        diagnostics: [...errors, ...warnings],
+      };
+    }
     let scope: (typeof components)[number] | undefined;
     if (mode === "describe" || target !== undefined) {
       const matches = components.filter(
@@ -531,10 +569,12 @@ export function createPageDriver(allowEval = false) {
           max: input?.max || undefined,
         };
       });
+      const diagnostics = readDiagnostics(scope);
       const rows = owned("tr[data-row-id]");
       return {
         ...summary(scope),
         actions: scope.actions,
+        ...(diagnostics && { diagnostics }),
         fields,
         children: components
           .filter(
@@ -661,7 +701,25 @@ export function createPageDriver(allowEval = false) {
     cmd: string,
     payload: Record<string, unknown> = {},
   ): Promise<unknown> {
-    if (["inspect", "components", "describe"].includes(cmd))
+    if (cmd === "layout" || cmd === "responsive-sample") {
+      if (cmd === "responsive-sample")
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+      const next = new Map<string, HTMLElement>();
+      const controls = Array.from(
+        document.querySelectorAll<HTMLElement>(interactive),
+      ).filter(visible);
+      if (cmd === "responsive-sample") return inspectLayout(controls);
+      const result = inspectLayout(controls, (el) => {
+        const ref = `${documentId}_e${++serial}`;
+        next.set(ref, el);
+        return ref;
+      });
+      refs = next;
+      return result;
+    }
+    if (["inspect", "components", "describe", "audit"].includes(cmd))
       return inspect(cmd, payload.component);
     if (cmd === "state") return navigation().getState();
     if (cmd === "goto" || cmd === "replace") {

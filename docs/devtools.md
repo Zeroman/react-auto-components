@@ -56,6 +56,36 @@ Inspection returns visible interactive elements, their accessible labels, suppor
 
 `AutoNavigationProvider` supplies navigation automatically in development. No application global is needed. Pages without the provider still support DOM commands; navigation commands report the missing capability. Multiple navigation providers are reported as ambiguous rather than choosing one. A successful interaction means the action executed; it does not promise all resulting data requests finished. Inspect again or wait for the relevant visible state.
 
+## Check multiple widths
+
+```sh
+pnpm exec rac responsive --page <pageId>
+```
+
+Use the ID of a managed page created by `rac open`. The command resizes that page at its original height to 320, 375, 414, 768, 1024, 1280 and 1440 CSS pixels. It samples layout after two animation frames at each width. `data.samples` contains the measurements, including suspected obstructions without actionable refs.
+
+When adjacent samples differ on horizontal overflow, `data.boundaries` reports a pair of widths one pixel apart found by binary search. This can miss issues between samples with equal outcomes or additional transitions in one interval. The command attempts to restore the original viewport even on failure. Resize handlers may still change application state. Re-inspect before interacting. Use `rac layout` for unmanaged pages.
+
+## Check viewport layout
+
+```sh
+pnpm exec rac layout --page <pageId>
+```
+
+Run this read-only check at each viewport size you want to test. It does not scroll, resize or click. `data.viewport` reports the current size and `data.overflowX` measures excess document width in CSS pixels. A wide table inside its own scroll container need not cause page overflow.
+
+`data.checked` counts sampled controls. `data.blocked` lists suspected obstructions with a fresh `ref`, sampled rectangle (`box`) and element at the center (`centerHit`). The check tries the center and four inset points within the visible part of each eligible control. It skips disabled controls, offscreen content and controls with `pointer-events: none`. A modal may intentionally block the page behind it. Sampling cannot prove that a click will succeed. The command replaces previous refs and omits text and input values.
+
+## Audit visible forms
+
+```sh
+pnpm exec rac audit --page <pageId>
+```
+
+The read-only command checks visible AutoForm instances and AutoSearch main forms on the selected page. Each search counts once. `data.checked` counts forms with diagnostics support. `data.unavailable` lists components that could not be checked. Check both before treating zero errors as a clean result.
+
+`data.errors` and `data.warnings` count issues. `data.diagnostics` lists errors first, then warnings, without input values. The audit refreshes refs. Use an issue’s `component.ref` with `describe` before the next inspection.
+
 ## Read one component
 
 After selecting a page, list visible components, describe the target, then inspect its controls only when values or actions are needed.
@@ -70,6 +100,8 @@ Use the returned `id` (DOM id or test id such as `rac-table-orders`) when unique
 
 - `components` returns `data.components` with type, name, optional id and ref.
 - `describe` returns `data` with visible field keys, types, required flags, labels, native input bounds when present and immediate child components. Tables include visible column keys, declared string row key when available, loading state, rendered row count and enabled built-in add, edit, delete, bulk delete or refresh controls. Neither command reads field values. Labels are visible UI text and can contain business information.
+
+For a development AutoForm or the main form of AutoSearch, `describe` also returns `data.diagnostics`. Each issue includes a code, severity, field name, zero-based index among fields passing visibility and access checks, problem and fix. Analysis uses the current values and registered widgets without returning input values. It cannot infer allowed query keys. An empty array means no issues were found in this scope. An absent property means diagnostics are unavailable.
 - Scoped `inspect` returns the usual top-level elements and current values. The 300-control limit applies after selecting the nearest owning component. Inspect a nested search separately using its child ref from describe. Table controls can include `rowId`.
 
 These are snapshots of rendered UI. Virtualized rows, hidden fields and server-side permissions cannot be inferred. A visible control does not guarantee a successful write. `state` still reports navigation.

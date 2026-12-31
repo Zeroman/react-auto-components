@@ -23,10 +23,13 @@ const commandHelp = {
     "set-field <component-ref> <key> <value> --page ID: fill one visible AutoForm or AutoSearch field using its DOM value",
   search:
     "search <component-ref> <state|apply|reset> --page ID: read visible search criteria or trigger the normal search controls",
+  responsive: "responsive --page ID: resize a managed page across widths, trace horizontal overflow boundaries and restore its viewport",
+  layout: "layout --page ID: measure horizontal overflow and sample viewport controls for pointer obstruction",
+  audit: "audit --page ID: check visible forms and searches for schema errors and warnings without field values",
   components:
     "components --page ID: list visible RAC components without field values",
   describe:
-    "describe <id-or-ref> --page ID: read rendered field schema and table state without field values",
+    "describe <id-or-ref> --page ID: read rendered field schema, diagnostics and table state without field values",
   inspect:
     "inspect [--page ID] [--component id-or-ref]: discover pages or inspect one page's current refs and capabilities",
   pages:

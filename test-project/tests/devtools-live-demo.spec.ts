@@ -107,6 +107,15 @@ test.describe("RAC live demo", () => {
   }) => {
     const pageId = await gotoDemo(page, request, "form:rac");
     await expect(formJson(page)).toContainText("Atlas");
+    const audit = await command(request, pageId, "audit");
+    expect(audit.json.data).toMatchObject({
+      checked: 1,
+      unavailable: [],
+      errors: 0,
+      warnings: 0,
+      diagnostics: [],
+    });
+    expect(JSON.stringify(audit.json.data)).not.toContain("Atlas");
     const list = await command(request, pageId, "components");
     const form = (list.json.data as { components: Json[] }).components.find(
       (c) => c.type === "AutoForm",
@@ -116,6 +125,7 @@ test.describe("RAC live demo", () => {
       component: form!.ref,
     });
     const schema = description.json.data as Json;
+    expect(schema.diagnostics).toEqual([]);
     expect(schema.fields).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ key: "budget", type: "integer" }),

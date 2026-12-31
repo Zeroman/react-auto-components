@@ -502,3 +502,47 @@ describe("PageRegistry", () => {
 
 /** Local shape so the fake-timer test can type the settled poll value. */
 type PageCommandError = { cmd: string } | null;
+
+test("responsive finds both edges of an overflow interval and restores after errors", async () => {
+  const controller = new BrowserController();
+  const original = { width: 1130, height: 812 };
+  let viewport = original;
+  const page = {
+    evaluate: async () => "target",
+    viewportSize: () => viewport,
+    setViewportSize: async (size: typeof original) => {
+      viewport = size;
+    },
+  };
+  Object.assign(controller, {
+    owned: {
+      isConnected: () => true,
+      contexts: () => [{ pages: () => [page] }],
+      close: async () => {},
+    },
+  });
+  const measure = async () => ({
+    overflowX: viewport.width >= 399 && viewport.width < 599 ? 12 : 0,
+  });
+  const result = await controller.responsive("target", () => {}, measure);
+  expect(result.boundaries).toEqual([
+    { left: { width: 398, overflowX: 0 }, right: { width: 399, overflowX: 12 } },
+    { left: { width: 598, overflowX: 12 }, right: { width: 599, overflowX: 0 } },
+  ]);
+  expect(viewport).toEqual(original);
+  await expect(controller.responsive("target", () => {}, async () => {
+    throw new Error("sampling failed");
+  })).rejects.toThrow("sampling failed");
+  expect(viewport).toEqual(original);
+  const check = () => {
+    if (viewport.width === 375) throw new Error("page reloaded");
+  };
+  const spy = vi.fn(measure);
+  await expect(controller.responsive("target", check, spy)).rejects.toThrow("page reloaded");
+  expect(spy).toHaveBeenCalledTimes(1);
+  expect(viewport).toEqual(original);
+  await expect(controller.responsive("unmanaged", check, spy)).rejects.toMatchObject({
+    code: "RAC-DEVTOOLS-BROWSER",
+  });
+  await controller.dispose();
+});
