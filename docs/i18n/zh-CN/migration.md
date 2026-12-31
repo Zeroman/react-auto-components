@@ -135,6 +135,10 @@ createRestDataSource<User>({
 - 字段类型 `auto-select`、`select-v2` 与 `virtual-select`：改用 `type: "select"`。渲染的控件和接受的属性相同。如果 `name` 或 `type` 是计算得出的联合类型（例如由数据生成的字段），TypeScript 还会要求远程 select 提供 `options`：在 `loadOptions` 旁传 `options: []`。
 - `AutoTable` 的 `toolbar` 属性：把内容移到 `actions`，两者渲染在同一位置。如果两者都传了，把 `toolbar` 的内容放在 `actions` 内容之后即可保持顺序。
 
+## 0.10.0 之后移除项
+
+- `AutoTabs` 的 `extra`，0.5.2 起已弃用。把同样的内容传给 `actions`；要保持原有顺序，放在其他操作之后。
+
 ## 0.2.0 移除项
 
 - 字段上的顶层搜索属性（`match`、`ignoreCase`、`includeNull`、`searchFields`、`more`）——改在 `field.search`（`SearchConfig`）上指定。

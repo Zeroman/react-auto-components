@@ -292,7 +292,6 @@ test("renders actions and extra in auto-tabs-extra container", async () => {
           Save
         </button>
       }
-      extra={<span data-testid="extra-status">Online</span>}
     />,
   );
 
@@ -555,12 +554,11 @@ test("equal tab layout marks the bar, titles labels and skips vertical", () => {
   expect(root()).not.toHaveAttribute("data-tab-layout");
 });
 
-test("headerExtra renders before the tab list and extra still works", () => {
+test("headerExtra renders before the tab list", () => {
   const { container } = render(
     <AutoTabs
       headerExtra={<button type="button">Back</button>}
       actions={<button type="button">Act</button>}
-      extra={<span>Legacy</span>}
       items={[{ id: "a", label: "A", content: "Panel A" }]}
     />,
   );
@@ -569,7 +567,7 @@ test("headerExtra renders before the tab list and extra still works", () => {
   expect(children[0].classList.contains("auto-tabs-leading")).toBe(true);
   expect(children[0].textContent).toBe("Back");
   expect(children[1].classList.contains("auto-tabs-nav")).toBe(true);
-  expect(children[2].textContent).toBe("ActLegacy");
+  expect(children[2].textContent).toBe("Act");
 
   const bare = render(
     <AutoTabs items={[{ id: "a", label: "A", content: "Panel A" }]} />,

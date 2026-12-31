@@ -135,6 +135,10 @@ createRestDataSource<User>({
 - Field types `auto-select`, `select-v2` and `virtual-select`: use `type: "select"`. It renders the same control and takes the same props. If `name` or `type` is computed (a union, as in fields built from data), TypeScript also asks a remote select for `options`: pass `options: []` next to `loadOptions`.
 - The `AutoTable` `toolbar` prop: move its content to `actions`, which renders in the same place. If you pass both, put the `toolbar` content after the `actions` content to keep the order.
 
+## Removed after 0.10.0
+
+- `AutoTabs` `extra`, deprecated since 0.5.2. Pass the same content to `actions`. To keep the old order, place it after your other actions.
+
 ## Removed in 0.2.0
 
 - Top-level search props on fields (`match`, `ignoreCase`, `includeNull`, `searchFields`, `more`) — specify them on `field.search` (`SearchConfig`).

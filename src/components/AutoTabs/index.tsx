@@ -138,12 +138,6 @@ export interface AutoTabsProps extends TipConfig {
    * bottom-bar pattern.
    */
   headerExtra?: ReactNode;
-  /**
-   * @deprecated Overlaps with `actions`: both render on the right side, in
-   * order. Use `actions` instead; `extra` will be removed in the next minor
-   * release.
-   */
-  extra?: ReactNode;
   size?: ComponentSize;
   density?: ComponentDensity;
 }
@@ -165,7 +159,6 @@ export function AutoTabs({
   onClose,
   actions,
   headerExtra,
-  extra,
   tabActions,
   tipComponent: ownTipComponent,
   size: ownSize,
@@ -537,10 +530,9 @@ export function AutoTabs({
             </button>
           )}
         </div>
-        {(actions != null || extra != null) && (
+        {actions != null && (
           <div className="auto-tabs-extra auto-actions">
             {actions}
-            {extra}
           </div>
         )}
       </div>
