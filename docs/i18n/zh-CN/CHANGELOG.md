@@ -4,6 +4,10 @@
 
 ## 未发布
 
+- 主按钮文字改用 `--auto-on-accent`，在深色主题的强调色上显示为深色文字，`--auto-primary-text` 仍可覆盖。自定义 `--auto-accent` 时，请同时设置配套的 `--auto-on-accent`。悬停主按钮时现在保持强调色底色，不再变成浅灰底色。搜索筛选计数和 `AutoSelect` 选项勾选标记使用同一变量。
+- 表格加载条跟随 `--auto-accent`，日期面板的**确定**按钮按主按钮样式显示，组件内的原生复选框和单选框跟随强调色。
+- `--auto-radius` 现在对按钮、输入框、下拉框和多行文本框生效。这些控件的圆角由该变量推导（默认尺寸小 2px，小尺寸小 4px，大尺寸与之相等），默认外观不变。已经覆盖过 `--auto-radius` 的项目，这些控件会随之变化。
+
 ## 0.10.0 - 2026-12-25
 
 - 新增 `createHttpDataSource`、`createRestDataSource`、`createJsonDataSource` 与 `createZmApiDataSource` 数据源适配器，以及 `ApiProblemError`、`parseApiProblem` 与 `apiProblemMeta`。`createHttpDataSource` 统一处理请求头合并（支持静态或异步工厂）、`AbortSignal` 组合、problem JSON 错误解析与响应校验（`RAC-HTTP-RESPONSE`）。

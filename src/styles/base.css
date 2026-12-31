@@ -67,7 +67,7 @@
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--auto-border);
-  border-radius: 6px;
+  border-radius: calc(var(--auto-radius, 8px) - 2px);
   background: var(--auto-bg);
   color: inherit;
   padding: 7px 12px;
@@ -84,10 +84,23 @@
   cursor: not-allowed;
 }
 .auto-root .auto-primary,
-.auto-overlay .auto-primary {
+.auto-overlay .auto-primary,
+.auto-popover .auto-primary {
   background: var(--auto-accent);
-  color: var(--auto-primary-text, white);
+  color: var(--auto-primary-text, var(--auto-on-accent, white));
   border-color: var(--auto-accent);
+}
+/* Outranks the shared button:hover rule, whose muted background would sit
+   under the on-accent label. Mixing with the text color raises contrast. */
+.auto-root .auto-primary:hover,
+.auto-overlay .auto-primary:hover,
+.auto-popover .auto-primary:hover {
+  background: color-mix(in srgb, var(--auto-accent) 90%, var(--auto-text));
+}
+.auto-root .auto-primary:disabled,
+.auto-overlay .auto-primary:disabled,
+.auto-popover .auto-primary:disabled {
+  background: var(--auto-accent);
 }
 .auto-root .auto-danger,
 .auto-overlay .auto-danger {
@@ -111,11 +124,16 @@
 .auto-popover textarea {
   font: inherit;
   border: 1px solid var(--auto-border);
-  border-radius: 6px;
+  border-radius: calc(var(--auto-radius, 8px) - 2px);
   padding: 8px 10px;
   background: var(--auto-bg);
   color: inherit;
   max-width: 100%;
+}
+/* Surfaces are matched with zero specificity so host rules still win. */
+:where(.auto-root, .auto-overlay, .auto-popover)
+  input:where([type="checkbox"], [type="radio"]) {
+  accent-color: var(--auto-accent);
 }
 .auto-root input[aria-invalid="true"],
 .auto-root select[aria-invalid="true"],
@@ -688,7 +706,7 @@
   line-height: 1;
   border-radius: 8px;
   background: var(--auto-accent);
-  color: #fff;
+  color: var(--auto-on-accent, white);
 }
 .auto-search-more-popover-btn .auto-caret {
   font-size: 10px;
@@ -733,7 +751,7 @@
   line-height: 1;
   border-radius: 8px;
   background: var(--auto-accent);
-  color: #fff;
+  color: var(--auto-on-accent, white);
 }
 .auto-popover .auto-search-popover-close {
   display: inline-flex;
@@ -860,7 +878,7 @@
   left: 0;
   bottom: 0;
   width: 40%;
-  background: var(--auto-primary, #0969da);
+  background: var(--auto-primary, var(--auto-accent));
   animation: auto-progress-indeterminate 1.2s infinite ease-in-out;
   border-radius: 1px;
 }
@@ -1168,7 +1186,7 @@ th.auto-drop-after {
 .auto-settings {
   --auto-control-font: 12px;
   --auto-control-height: 28px;
-  --auto-control-radius: 5px;
+  --auto-control-radius: calc(var(--auto-radius, 8px) - 3px);
   --auto-button-padding: 0 9px;
   --auto-input-padding: 0 8px;
   display: flex;
@@ -2458,7 +2476,7 @@ th.auto-drop-after {
 .auto-popover[data-size] {
   --auto-control-font: 14px;
   --auto-control-height: 36px;
-  --auto-control-radius: 6px;
+  --auto-control-radius: calc(var(--auto-radius, 8px) - 2px);
   --auto-button-padding: 7px 12px;
   --auto-input-padding: 8px 10px;
   --auto-compact-control-height: 32px;
@@ -2470,7 +2488,7 @@ th.auto-drop-after {
 .auto-popover[data-size="small"] {
   --auto-control-font: 12px;
   --auto-control-height: 26px;
-  --auto-control-radius: 4px;
+  --auto-control-radius: calc(var(--auto-radius, 8px) - 4px);
   --auto-button-padding: 4px 8px;
   --auto-input-padding: 4px 8px;
   --auto-compact-control-height: 26px;
@@ -2482,7 +2500,7 @@ th.auto-drop-after {
 .auto-popover[data-size="large"] {
   --auto-control-font: 15px;
   --auto-control-height: 42px;
-  --auto-control-radius: 8px;
+  --auto-control-radius: var(--auto-radius, 8px);
   --auto-button-padding: 10px 18px;
   --auto-input-padding: 10px 14px;
   --auto-compact-control-height: 42px;
@@ -3973,7 +3991,7 @@ nav.auto-menu > .auto-menu-list {
   background: var(--auto-bg);
   font-size: 11px;
   line-height: 1;
-  color: #fff;
+  color: var(--auto-on-accent, white);
   box-sizing: border-box;
 }
 .auto-select-option-checkbox.is-checked {

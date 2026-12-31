@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Primary button labels use `--auto-on-accent`, so they are dark on the dark theme's accent. `--auto-primary-text` still overrides it. If you set your own `--auto-accent`, set a matching `--auto-on-accent`. Hovered primary buttons now keep an accent fill instead of the muted one. The search filter count and the `AutoSelect` option check mark use the same token.
+- The table loading bar follows `--auto-accent`, the date picker's **OK** button is styled as a primary button, and native checkboxes and radios inside library components follow the accent.
+- `--auto-radius` now reaches buttons, inputs, selects and textareas. Their radius is derived from it (2px less at the default size, 4px less when small, equal when large), so the default look is unchanged. If you already override `--auto-radius`, these controls now change with it.
+
 ## 0.10.0 - 2026-12-25
 
 - Add `createHttpDataSource`, `createRestDataSource`, `createJsonDataSource`, and `createZmApiDataSource` adapters along with `ApiProblemError`, `parseApiProblem`, and `apiProblemMeta`. `createHttpDataSource` unifies header merging (static or async factories), `AbortSignal` composition, problem JSON error handling, and response validation (`RAC-HTTP-RESPONSE`).
