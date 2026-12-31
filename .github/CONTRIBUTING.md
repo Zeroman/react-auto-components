@@ -4,6 +4,16 @@
 
 Use Issues to report reproducible problems or propose features, and Pull Requests to contribute improvements.
 
+## Scope
+
+A schema-driven React library for back-office CRUD screens that coding agents can inspect and operate. It serves the maintainer’s business applications and public npm users.
+
+- The main entry holds general capabilities. Code tied to one backend, or needing a heavy optional dependency, goes behind a subpath such as `./zm-api` or `./xlsx`.
+- `AutoChat` and `AutoNavigation` are frozen: fix bugs, add no features.
+- Keep one name for each field type and prop. Do not add aliases.
+- Deprecate public API for at least one minor release before removing it, then remove it on schedule.
+- Prefer an extension point (custom renderer, registry, custom data source) over another built-in.
+
 ## Local development
 
 Requires Node.js >=22.12.0 and pnpm 12.5.1. The package manager version is pinned in package.json's packageManager field.
@@ -31,9 +41,10 @@ CI runs these checks on Linux. Browser tests automatically use port 4174; the de
 
 ## Directories
 
-- `src/components`: the seven components and their public types.
+- `src/components`: components and their public types.
 - `src/core`: configuration, providers, queries, and shared types.
-- `src/adapters`: the optional XLSX adapter.
+- `src/adapters`: data source adapters and the optional XLSX adapter.
+- `packages/devtools`: the Vite plugin and `rac` CLI.
 - `src/styles`: explicitly imported component styles.
 - `tests`: unit tests and negative type tests.
 - `test-project`: the standalone consumer project and Chromium interaction tests.

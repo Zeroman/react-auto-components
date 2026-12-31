@@ -4,6 +4,16 @@
 
 欢迎通过 Issue 提供可复现问题或需求，通过 Pull Request 提交改进。
 
+## 范围
+
+一个 schema 驱动的 React 组件库，用于后台 CRUD 界面，编码 agent 可以检查和操作这些界面。它同时服务维护者的业务项目和公开的 npm 用户。
+
+- 主入口只放通用能力。只服务某个后端、或依赖较重可选依赖的代码放在子路径，例如 `./zm-api`、`./xlsx`。
+- `AutoChat` 和 `AutoNavigation` 冻结：只修缺陷，不加功能。
+- 每个字段类型和属性只保留一个名字，不新增别名。
+- 删除公开 API 前先弃用至少一个次版本，到期按时删除。
+- 优先提供扩展点（自定义渲染器、注册表、自定义数据源），而不是增加内置功能。
+
 ## 本地开发
 
 需要 Node.js >=22.12.0、pnpm 12.5.1；版本由 package.json 的 packageManager 固定。
@@ -31,9 +41,10 @@ CI 在 Linux 上执行以上验证。浏览器测试自动使用 4174 端口，�
 
 ## 目录
 
-- `src/components`：七个组件及其公共类型。
+- `src/components`：组件及其公共类型。
 - `src/core`：配置、Provider、查询和共享类型。
-- `src/adapters`：可选 XLSX 适配器。
+- `src/adapters`：数据源适配器和可选 XLSX 适配器。
+- `packages/devtools`：Vite 插件和 `rac` 命令行。
 - `src/styles`：显式导入的组件样式。
 - `tests`：单元测试和类型负例。
 - `test-project`：独立包消费项目及 Chromium 交互测试。

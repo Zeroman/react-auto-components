@@ -24,6 +24,14 @@
 - Fix late completions removing newer drafts. `AutoForm` now keeps the draft of edits made while `onSubmit` is pending. `AutoForm` and `AutoDialog` only remove a stored draft that nothing else has replaced since they wrote or read it, such as a second tab.
 - `AutoSelect` caches lowercase labels and group names on the first search of a local list with 1,024 or more options. Pass a new `options` array when labels, group names or membership change, because changing a large array in place is not picked up. A custom `filterOption` bypasses the cache.
 - `AutoChat` shows the earlier-history load error below the scroll area, outside the anchored messages, and describes the **Load earlier messages** button with it for retry.
+- Breaking: remove the `AutoTabs` `extra` prop, deprecated since 0.5.2. Use `actions`.
+- Add `createAsyncDataSource`, which filters, sorts and pages flat in-memory rows in batches and stops when the query changes. Add `compileQuery` for repeated local filtering.
+- REST sources check the whole query before `AutoTable` applies a filter, sort or embedded search. A conflicting query leaves the current one in place.
+- A remote export with a changing total, an unexpected page length or a repeated row key stops with `RAC-TABLE-EXPORT-PAGE` and downloads no partial file.
+- Local tables sort in a stable order: numbers, booleans and dates numerically, then text in natural order, then empty and invalid values.
+- Fix `AutoTable` state across data source changes: dialogs close, actions on rows kept from the previous source are disabled, and late results from cancelled requests are ignored. Query keys now distinguish `-0` from `0`.
+- Fix `AutoChat` losing a draft retyped while the same text was sending, and losing scroll movement made just before a render. Numeric and string `conversationKey` values are distinct. A failed earlier send is announced with `labels.previousSendError`.
+- DevTools adds `rac table <tableRef> state`, which reports column capabilities and the query shape without row data or filter values.
 
 ## 0.10.0 - 2026-12-25
 
