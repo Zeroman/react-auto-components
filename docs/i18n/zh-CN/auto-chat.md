@@ -42,12 +42,12 @@ export function Conversation() {
 | `height` | CSS 高度，默认 `100%`。为父容器给定高度，或传数字如 `600`。历史记录在组件内部滚动。 |
 | `autoFollow` | 默认 `true`。跟随底部的新内容与高度变化；读者上滚时暂停。**回到最新** 恢复跟随。 |
 | `hasMore`, `onLoadOlder`, `loadingOlder` | 显示更早历史按钮。以稳定 ID 前插消息；可见消息保持锚定。请求会去重，失败的请求可重试。 |
-| `onSend(text)` | 启用输入框。接收原始非空文本；可返回 Promise。接受则清空草稿；拒绝则保留草稿并显示通用错误。较新的草稿不会被较旧的发送清空。 |
+| `onSend(text)` | 启用输入框。接收原始非空文本；可返回 Promise。接受则清空草稿；拒绝则保留草稿并显示通用错误。发送完成前，即使重新输入相同的文本，新草稿也会保留。 |
 | `value`, `defaultValue`, `onValueChange` | 受控或本地输入框内容。使用受控值时由宿主应用变更。 |
 | `generating`, `onStop` | 生成期间禁用发送并提供停止按钮。宿主必须自行取消流/请求并更新 `generating`。 |
 | `sendOnEnter` | 默认 `true`；Shift+Enter 换行。输入法组合事件与确认键不会提交。设为 `false` 仅按钮发送。 |
 | `disabled`, `composer` | 禁用内置编辑器，或在使用外部编辑器时隐藏（`composer={false}`）。 |
-| `conversationKey` | 切换会话时重置本地草稿、进行中 UI 与滚动。受控值与取消仍由宿主管理。 |
+| `conversationKey` | 切换会话时重置本地草稿、进行中 UI 与滚动。数字和字符串标识相互独立，省略该属性也与传入 `"default"` 不同。受控值与取消仍由宿主管理。 |
 | `header`, `footer`, `empty`, `composerExtra` | React 内容插槽。 |
 | `messageLayout` | `"role"`（默认）按角色对齐；`"left"` 或 `"right"` 把所有角色对齐到一侧；`"full"` 让每条消息占满可用宽度。虚拟与普通历史均可用。 |
 | `size`, `density` | 覆盖全局 `AutoConfigProvider` 设置。 |

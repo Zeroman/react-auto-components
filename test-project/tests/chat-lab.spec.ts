@@ -333,3 +333,22 @@ test("new test tabs have translated, bounded controls in all ten languages", asy
     }
   }
 });
+
+test("accepting a send keeps a newly retyped identical draft", async ({
+  page,
+}) => {
+  await openChat(page, "Edge states");
+  await page
+    .getByRole("combobox", { name: "Scenario", exact: true })
+    .selectOption("pending");
+  const editor = page.getByRole("textbox", { name: "Message", exact: true });
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await editor.fill("Repeat");
+  await send.click();
+  await editor.clear();
+  await editor.fill("Repeat");
+  await page.getByRole("button", { name: "Resolve send" }).click();
+  await expect(page.getByRole("log")).toContainText("Repeat");
+  await expect(editor).toHaveValue("Repeat");
+  await expect(send).toBeEnabled();
+});

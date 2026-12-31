@@ -42,12 +42,12 @@ Each message has a stable, unique `id` and a `role`: `user`, `assistant`, `syste
 | `height` | CSS height, default `100%`. Give the parent a definite height, or pass a number such as `600`. History scrolls inside the component. |
 | `autoFollow` | Defaults to `true`. Follow new and resized content at the bottom; pause when the reader scrolls up. **Back to latest** resumes following. |
 | `hasMore`, `onLoadOlder`, `loadingOlder` | Show an earlier-history button. Prepend messages with stable IDs; the visible message stays anchored. Requests are deduplicated, and a rejected request can be retried. |
-| `onSend(text)` | Enables the composer. Receives the original nonblank text; may return a promise. Accepting clears that draft; rejecting preserves it and displays a generic error. A newer draft is never cleared by an older send. |
+| `onSend(text)` | Enables the composer. Receives the original nonblank text; may return a promise. Accepting clears that draft; rejecting preserves it and displays a generic error. A newer draft survives even if you retype the submitted text before the send completes. |
 | `value`, `defaultValue`, `onValueChange` | Controlled or local composer value. For a controlled value, apply changes in the host. |
 | `generating`, `onStop` | Disable sends during generation and expose a stop button. The host must cancel its own stream/request and update `generating`. |
 | `sendOnEnter` | Defaults to `true`; Shift+Enter inserts a newline. Composition events and IME confirmation never submit. Set to `false` for button-only sending. |
 | `disabled`, `composer` | Disable the built-in editor or hide it (`composer={false}`) when using an external editor. |
-| `conversationKey` | Reset local draft, pending UI and scroll when switching conversations. Controlled values and cancellation remain host-owned. |
+| `conversationKey` | Reset local draft, pending UI and scroll when switching conversations. Numeric and string IDs are distinct. Omitting the key differs from passing `"default"`. The host manages controlled values and cancellation. |
 | `header`, `footer`, `empty`, `composerExtra` | React content slots. |
 | `messageLayout` | `"role"` (default) uses role-based alignment; `"left"` or `"right"` aligns every role to that side; `"full"` stretches each message across the available width. Works with virtual and ordinary histories. |
 | `size`, `density` | Override the global `AutoConfigProvider` settings. |

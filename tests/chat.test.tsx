@@ -299,3 +299,53 @@ test("a render before scroll delivery respects pending movement and prepended ro
     geometry.mockRestore();
   }
 });
+
+test.each([false, true])(
+  "retyping the submitted text creates a new draft (controlled=%s)",
+  async (controlled) => {
+    const done = deferred();
+    const changed = vi.fn();
+    const props = {
+      messages: [],
+      defaultValue: "again",
+      onSend: () => done.promise,
+      onValueChange: changed,
+    };
+    const { rerender } = render(
+      <AutoChat {...props} value={controlled ? "again" : undefined} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    for (const text of ["", "again"]) {
+      if (controlled) rerender(<AutoChat {...props} value={text} />);
+      else fireEvent.change(editor(), { target: { value: text } });
+    }
+    changed.mockClear();
+    await act(async () => done.resolve());
+    expect(editor()).toHaveValue("again");
+    expect(changed).not.toHaveBeenCalled();
+  },
+);
+
+test.each([
+  [undefined, "default"],
+  [1, "1"],
+] as const)(
+  "distinct conversation keys %s and %s isolate drafts",
+  async (from, to) => {
+    const done = deferred();
+    const changed = vi.fn();
+    const props = {
+      messages: [],
+      onSend: () => done.promise,
+      onValueChange: changed,
+    };
+    const { rerender } = render(
+      <AutoChat {...props} conversationKey={from} defaultValue="old" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    rerender(<AutoChat {...props} conversationKey={to} defaultValue="new" />);
+    await act(async () => done.resolve());
+    expect(editor()).toHaveValue("new");
+    expect(changed).not.toHaveBeenCalled();
+  },
+);

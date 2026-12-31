@@ -1,4 +1,10 @@
-import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import {
+  useLayoutEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { useLatestRef } from "../../internal/useLatestRef";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { useLibraryStyles } from "../../core/dev";
@@ -33,7 +39,9 @@ const defaultLabels: AutoChatLabels = {
 };
 
 export function AutoChat<T extends AutoChatMessage>(props: AutoChatProps<T>) {
-  return <ChatContent key={props.conversationKey ?? "default"} {...props} />;
+  // React stringifies keys. Keep numeric, string and omitted IDs distinct.
+  const id = props.conversationKey;
+  return <ChatContent key={`${typeof id}:${String(id)}`} {...props} />;
 }
 
 function ChatContent<T extends AutoChatMessage>({
@@ -83,6 +91,11 @@ function ChatContent<T extends AutoChatMessage>({
   const [local, setLocal] = useState(defaultValue);
   const draft = value ?? local;
   const draftRef = useLatestRef(draft);
+  // A later draft may contain the exact same text as the submitted one.
+  const draftRevision = useRef(0);
+  useLayoutEffect(() => {
+    draftRevision.current++;
+  }, [value]);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
@@ -105,7 +118,7 @@ function ChatContent<T extends AutoChatMessage>({
     onScroll,
     pause,
   } = useChatScroll(autoFollow, virtual);
-  useEffect(() => {
+  useLayoutEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
@@ -132,6 +145,7 @@ function ChatContent<T extends AutoChatMessage>({
   }));
 
   const change = (next: string) => {
+    draftRevision.current++;
     if (value === undefined) {
       draftRef.current = next;
       setLocal(next);
@@ -149,12 +163,13 @@ function ChatContent<T extends AutoChatMessage>({
     )
       return;
     const submitted = draftRef.current;
+    const revision = draftRevision.current;
     pendingSend.current = true;
     setSending(true);
     setSendFailed(false);
     try {
       await onSend(submitted);
-      if (alive.current && draftRef.current === submitted) change("");
+      if (alive.current && draftRevision.current === revision) change("");
     } catch (error) {
       if (alive.current) {
         setSendFailed(true);
