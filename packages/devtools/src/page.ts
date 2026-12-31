@@ -344,10 +344,19 @@ export function createPageDriver(allowEval = false) {
       pageSize: Number(pageSize),
       total: Number(total),
     };
-    if (action === "state") {
+    if (action === "state" || action === "explain") {
       const keys = ownedControls(root, "th[data-column-key]").map(
         (cell) => cell.dataset.columnKey,
       );
+      if (action === "explain") {
+        const detail: { keys: typeof keys; candidate: unknown; result?: object } = {
+          keys, candidate: payload.candidate,
+        };
+        root.dispatchEvent(new CustomEvent("rac:table-explain", { detail }));
+        if (!detail.result)
+          tableError("Query checks require a matching development build of AutoTable.");
+        return detail.result;
+      }
       const detail: { state?: object; keys: typeof keys } = { keys };
       root.dispatchEvent(new CustomEvent("rac:table-state", { detail }));
       if (!detail.state)

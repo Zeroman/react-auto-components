@@ -99,6 +99,7 @@ Use current refs and the exact row ID, including case. Use the new dialog ref an
 ```sh
 pnpm exec rac components --page <pageId>
 pnpm exec rac table <tableRef> state --page <pageId>
+pnpm exec rac table <tableRef> explain '{"sort":[{"id":"name","desc":false}]}' --page <pageId>
 pnpm exec rac table <tableRef> rows --page <pageId>
 pnpm exec rac table <tableRef> get <rowId> --page <pageId>
 pnpm exec rac table <tableRef> edit <rowId> --page <pageId>
@@ -109,6 +110,7 @@ pnpm exec rac table <newDialogRef> save --page <pageId>
 ```
 
 - `state` preserves refs and reports loading, pagination, source, controlled mode, visible columns with filter operators, logical and sort capabilities, automatic preflight, active sorts and the filter tree shape. It omits row data, filter values and hidden or inaccessible fields. Columns, sort entries and filter nodes are each capped at 300, with filter depth limited to 32. `partial` flags omitted query entries or truncation. While a table preflight alert is visible, `rejectionCode` describes the rejected proposal. The active query is unchanged. Inspect settings drafts separately.
+- `explain` checks a standalone JSON object containing `filter` (QueryNode), `sort`, or both. Omitted entries default to empty. Use visible columns, up to 300 filter nodes and 300 sort entries. Supply complete conditions because the check rejects blanks that settings would discard. On success, `checked: "settings"` covers table rules and `"rest"` additionally covers built-in REST serialization. On rejection read `supported: false`, `code` and `fix`. This preserves refs and table state, skips custom serializers and sends no data request. It cannot verify server behavior. Use non-sensitive sample values because shells may retain command history.
 - `rows` reports loadState, zero-based pageIndex, pageSize, total and up to 300 rendered row IDs. `get` returns rendered cell text by column key (up to 1,000 characters per cell). Merged cells can be absent. `found: false` only describes this rendered window. Filter, paginate or scroll first. `refresh` clicks the table refresh control.
 - `add`, `edit <rowId>` and `delete <rowId>` open the normal dialog. Inspect it again. Match its table.tableId, operation and rowId before continuing. Use `table <dialogRef> cancel` to dismiss. For an authorized single deletion only, use `table <dialogRef> confirm-delete <sameRowId>`. Save cannot confirm deletion. These commands do not handle bulk deletion.
 - Save and confirm-delete report `outcome`. Invalid (`invalid`) means validation blocked submission. A thrown error (`rejected`) can follow a partial write. Inspect visible alerts. `resolved` means the submit handler resolved and close was accepted. After five seconds without confirmation the outcome is `unknown`. Never replay a mutation automatically. Re-inspect, wait for the table to be ready and check rows and cells separately. Persistence and ID generation belong to the host.

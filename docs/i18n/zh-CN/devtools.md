@@ -99,6 +99,7 @@ apply 和 reset 各点击一次原有控件。executed 只确认动作已发出�
 ```sh
 pnpm exec rac components --page <pageId>
 pnpm exec rac table <tableRef> state --page <pageId>
+pnpm exec rac table <tableRef> explain '{"sort":[{"id":"name","desc":false}]}' --page <pageId>
 pnpm exec rac table <tableRef> rows --page <pageId>
 pnpm exec rac table <tableRef> get <rowId> --page <pageId>
 pnpm exec rac table <tableRef> edit <rowId> --page <pageId>
@@ -109,6 +110,7 @@ pnpm exec rac table <newDialogRef> save --page <pageId>
 ```
 
 - `state` 保留当前引用，返回加载与分页状态、数据来源、是否受控、可见列及各列的筛选操作符、逻辑组与排序能力、是否启用自动预检，以及生效的排序和筛选树结构。不会返回行数据或筛选值。隐藏或无权访问的字段会被省略。列、排序项、筛选节点各最多 300 个，筛选树最大深度为 32。若省略了查询项或达到限制，`partial` 为真。表格上仍显示预检错误时，`rejectionCode` 表示被拒绝的提案，生效查询保持不变。设置弹窗草稿需单独检查。
+- `explain` 只检查独立的候选设置。传入含 `filter`（QueryNode）或 `sort` 的 JSON 对象，省略项按空处理。只接受可见列、最多 300 个筛选节点和 300 个排序项。请提供完整条件，设置会忽略的空条件会被拒绝。成功时 `checked: "settings"` 表示通过表格规则，`"rest"` 表示还通过了内置 REST 序列化。失败时读取 `supported: false`、`code` 和 `fix`。不会执行自定义序列化函数、发请求、修改表格或更新引用。此检查不能验证服务端行为。命令行可能保留历史，请使用非敏感示例值。
 - `rows` 返回 loadState、从零开始的 pageIndex、pageSize、total 和最多 300 个已渲染的行 ID。`get` 按列键返回单元格显示文本，每格最多 1000 个字符。合并单元格可能缺失。`found: false` 仅说明当前渲染范围内没有这一行。可以先筛选、翻页或滚动。`refresh` 点击原有刷新控件。
 - `add`、`edit <rowId>` 和 `delete <rowId>` 打开原有弹窗。重新检查并核对弹窗的 table.tableId、operation 和 rowId。使用 `table <dialogRef> cancel` 取消。仅在获准删除单条记录时使用 `table <dialogRef> confirm-delete <sameRowId>`。save 无法确认删除。这些命令不处理批量删除。
 - save 和 confirm-delete 返回 outcome。`invalid` 表示校验阻止提交。`rejected` 表示发生异常，可能已部分写入，请检查可见错误提示。`resolved` 表示提交回调已完成且允许关闭弹窗。五秒内未确认则为 `unknown`。不要自动重试写操作。重新检查，等表格就绪再单独核对行和单元格。持久化和 ID 生成由宿主负责。

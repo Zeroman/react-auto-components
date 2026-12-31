@@ -1,3 +1,5 @@
+import type { QueryPreflight } from "../../internal/queryPreflight";
+import { explainQuery } from "./explainQuery";
 import { useEffect, useRef } from "react";
 import type { DataSourceCapabilities } from "../../core/capabilities";
 import { isProductionBuild } from "../../core/env";
@@ -15,7 +17,7 @@ export function useTableInspection<T extends object>(
   rules: DataSourceCapabilities,
   remote: boolean,
   controlled: boolean,
-  preflight: boolean,
+  preflight: QueryPreflight | undefined,
   rejectionCode?: string,
 ) {
   const ref = useRef<HTMLElement>(null);
@@ -30,6 +32,16 @@ export function useTableInspection<T extends object>(
       const visible = ordered
         .filter((column) => keys.has(column.key))
         .slice(0, 300);
+      if (event.type === "rac:table-explain") {
+        detail.result = explainQuery(
+          detail.candidate,
+          visible,
+          rules,
+          query.pageSize,
+          preflight,
+        );
+        return;
+      }
       const fields = new Set<string>(visible.map((column) => column.key));
       let partial = visible.length < ordered.length;
       let remaining = 300;
@@ -67,7 +79,7 @@ export function useTableInspection<T extends object>(
         capabilities: {
           sort: mode,
           logicalOperators: [...allowedLogicalOperators(rules)],
-          preflight,
+          preflight: !!preflight,
         },
         columns: visible.map((column) => ({
           key: column.key,
@@ -86,7 +98,11 @@ export function useTableInspection<T extends object>(
       };
     };
     root.addEventListener("rac:table-state", read);
-    return () => root.removeEventListener("rac:table-state", read);
+    root.addEventListener("rac:table-explain", read);
+    return () => {
+      root.removeEventListener("rac:table-state", read);
+      root.removeEventListener("rac:table-explain", read);
+    };
   });
   return ref;
 }

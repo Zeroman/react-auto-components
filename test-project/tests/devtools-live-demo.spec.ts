@@ -204,6 +204,17 @@ test.describe("RAC live demo", () => {
       columns: expect.arrayContaining([expect.objectContaining({ key: "name" })]),
     });
     expect(JSON.stringify(state)).not.toContain("Agent CRUD test");
+    const explain = (candidate: Json) =>
+      run("table", { ref, action: "explain", candidate });
+    expect(await explain({ sort: [{ id: "name", desc: false }] })).toMatchObject({
+      supported: true,
+      checked: "settings",
+    });
+    expect(await explain({ sort: [{ id: "missing", desc: true }] })).toMatchObject({
+      supported: false,
+      code: "RAC-QUERY-FIELD",
+    });
+    expect(await act(ref, "state")).toEqual(state);
     // A read must not replace the target ref.
     const rows = await act(ref, "rows");
     expect(rows).toMatchObject({ loadState: "ready", pageIndex: 0, total: 49 });

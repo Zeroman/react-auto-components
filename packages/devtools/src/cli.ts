@@ -18,7 +18,7 @@ const commandHelp = {
   patch:
     "patch <component-ref> <JSON-object> --page ID: fill up to 50 scalar DOM values in order, stopping at the first failure",
   table:
-    "table <table-ref> state|rows|add|refresh OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
+    "table <table-ref> state|rows|add|refresh OR explain <JSON-object> (check filter/sort without applying) OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
   "set-field":
     "set-field <component-ref> <key> <value> --page ID: fill one visible AutoForm or AutoSearch field using its DOM value",
   search:
@@ -116,7 +116,7 @@ async function main() {
     search: 2,
     table: ["find", "wait-for"].includes(args[1])
       ? 4
-      : ["get", "edit", "delete", "confirm-delete"].includes(args[1])
+      : ["get", "edit", "delete", "confirm-delete", "explain"].includes(args[1])
         ? 3
         : 2,
     describe: 1,
@@ -142,6 +142,7 @@ async function main() {
     command === "table" &&
     ![
       "state",
+      "explain",
       "rows",
       "find",
       "wait-for",
@@ -174,14 +175,16 @@ async function main() {
       "A page ID is required. Run rac inspect, then pass --page <pageId>.",
     );
   let values: unknown;
-  if (command === "patch") {
+  const explain = command === "table" && args[1] === "explain";
+  if (command === "patch" || explain) {
+    const action = explain ? "table explain" : "patch";
     try {
-      values = JSON.parse(args[1]);
+      values = JSON.parse(args[explain ? 2 : 1]);
     } catch {
-      invalid("patch requires a JSON object.");
+      invalid(`${action} requires a JSON object.`);
     }
     if (!values || typeof values !== "object" || Array.isArray(values))
-      invalid("patch requires a JSON object.");
+      invalid(`${action} requires a JSON object.`);
   }
   // Scanning also prunes discovery files whose owning process is gone, so
   // dead files never turn into permanent multi-server noise.
@@ -290,7 +293,8 @@ async function main() {
     }
     if (command === "search" || command === "table") payload.action = args[1];
     if (command === "patch") payload.values = values;
-    if (command === "table" && args.length === 4) {
+    if (explain) payload.candidate = values;
+    else if (command === "table" && args.length === 4) {
       payload.column = args[2];
       payload.text = args[3];
       if (args[1] === "wait-for")

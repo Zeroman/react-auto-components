@@ -9,6 +9,7 @@ export class RacError extends Error {
    * Absent when the failure is only for the developer console.
    */
   readonly userKey?: string;
+  readonly fix: string;
   constructor(
     component: string,
     code: string,
@@ -20,6 +21,7 @@ export class RacError extends Error {
     this.name = "RacError";
     this.code = code;
     this.userKey = userKey;
+    this.fix = fix;
     // Vite dev: the overlay and the console both show the repair.
     // Tests assert the message themselves. Production keeps the UI translation.
     if (logsDevErrors) console.error(this.message);

@@ -98,3 +98,84 @@ test("REST state reports the active query and a separate rejected proposal", asy
   expect(state()).toMatchObject({ rejectionCode: undefined });
   expect(fetch).toHaveBeenCalledTimes(calls);
 });
+
+function explain(candidate: unknown) {
+  const detail: { keys: string[]; candidate: unknown; result?: unknown } = {
+    keys: ["name", "private"],
+    candidate,
+  };
+  screen
+    .getByTestId("rac-table-inspect")
+    .dispatchEvent(new CustomEvent("rac:table-explain", { detail }));
+  return detail.result;
+}
+
+test("explain checks a standalone proposal without leaking mapped keys or changing the table", async () => {
+  vi.stubGlobal("__racPageId", "test-page");
+  const fetch = vi.fn(async () =>
+    Response.json({ rows: [{ id: 1, name: "Alice", private: 1 }], total: 1 }),
+  );
+  const headers = vi.fn(() => ({}));
+  const onQueryChange = vi.fn();
+  const source = createRestDataSource<{
+    id: number;
+    name: string;
+    private: number;
+  }>({
+    url: "/users",
+    fieldMap: { name: "internal_name" },
+    fetch,
+    headers,
+  });
+  render(
+    <AutoTable
+      id="inspect"
+      dataSource={source}
+      rowKey="id"
+      columns={[{ key: "name" }, { key: "private", hidden: true }]}
+      onQueryChange={onQueryChange}
+      persistence={false}
+      virtual={false}
+    />,
+  );
+  await screen.findByText("Alice");
+  const before = state();
+  const calls = headers.mock.calls.length;
+  const eq = {
+    kind: "condition",
+    field: "name",
+    operator: "eq",
+    value: "secret",
+  };
+  expect(explain({ filter: eq })).toMatchObject({
+    supported: true,
+    checked: "rest",
+  });
+  const result = explain({
+    filter: { kind: "group", operator: "and", children: [eq, eq] },
+  });
+  expect(result).toMatchObject({
+    supported: false,
+    code: "RAC-QUERY-UNSUPPORTED",
+    fix: expect.stringContaining("Merge duplicate"),
+  });
+  expect(JSON.stringify(result)).not.toMatch(/secret|internal_name/);
+  for (const bad of [
+    { sort: [{ id: "private", desc: true }] },
+    { filter: { ...eq, field: "private" } },
+    { filter: { ...eq, ignoreCase: "false" } },
+    { filter: { ...eq, value: "" } },
+    { filter: { kind: "group", operator: "or", children: [] } },
+    { filter: { kind: "group", operator: "and", children: Array(300).fill(eq) } },
+    { sort: null },
+    { filter: null },
+    { pageSize: 1 },
+    {},
+  ]) {
+    expect(explain(bad)).toMatchObject({ supported: false });
+  }
+  expect(state()).toEqual(before);
+  expect(headers).toHaveBeenCalledTimes(calls);
+  expect(fetch).toHaveBeenCalledTimes(calls);
+  expect(onQueryChange).not.toHaveBeenCalled();
+});

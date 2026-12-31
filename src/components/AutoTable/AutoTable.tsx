@@ -346,7 +346,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     filterRules,
     !!remoteSource,
     props.query !== undefined,
-    !!preflight,
+    preflight,
     currentRejection?.code,
   );
   const definitions = useMemo<ColumnDef<typeof features, T>[]>(
