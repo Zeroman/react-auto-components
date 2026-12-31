@@ -349,3 +349,65 @@ test.each([
     expect(changed).not.toHaveBeenCalled();
   },
 );
+
+test("late rejection reports the previous send without marking the new draft invalid", async () => {
+  const done = deferred();
+  const error = new Error("private transport detail");
+  const onSendError = vi.fn();
+  const onSend = vi.fn().mockReturnValueOnce(done.promise);
+  render(
+    <AutoChat
+      messages={[]}
+      defaultValue="first"
+      onSend={onSend}
+      onSendError={onSendError}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  fireEvent.change(editor(), { target: { value: "second" } });
+  await act(async () => done.reject(error));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "The previous message could not be sent.",
+  );
+  expect(editor()).not.toHaveAttribute("aria-describedby");
+  expect(editor()).toHaveValue("second");
+  expect(onSendError).toHaveBeenCalledExactlyOnceWith(error);
+  expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(editor()).toHaveValue(""));
+  expect(onSend).toHaveBeenLastCalledWith("second");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("replacing a controlled draft dismisses its previous retry prompt", async () => {
+  const props = {
+    messages: [],
+    onSend: () => Promise.reject(new Error("rejected")),
+  };
+  const { rerender } = render(<AutoChat {...props} value="first" />);
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  const alert = await screen.findByRole("alert");
+  expect(editor()).toHaveAttribute("aria-describedby", alert.id);
+  rerender(<AutoChat {...props} value="next" />);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(editor()).not.toHaveAttribute("aria-describedby");
+});
+
+test("a retyped identical draft gets the previous-send label on late rejection", async () => {
+  const done = deferred();
+  render(
+    <AutoChat
+      messages={[]}
+      defaultValue="again"
+      onSend={() => done.promise}
+      labels={{ previousSendError: "Earlier send failed" }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  fireEvent.change(editor(), { target: { value: "" } });
+  fireEvent.change(editor(), { target: { value: "again" } });
+  await act(async () => done.reject(new Error("rejected")));
+  expect(screen.getByRole("alert")).toHaveTextContent("Earlier send failed");
+  expect(editor()).toHaveValue("again");
+  expect(editor()).not.toHaveAttribute("aria-describedby");
+});

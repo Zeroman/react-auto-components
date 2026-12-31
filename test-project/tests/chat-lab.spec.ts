@@ -352,3 +352,29 @@ test("accepting a send keeps a newly retyped identical draft", async ({
   await expect(editor).toHaveValue("Repeat");
   await expect(send).toBeEnabled();
 });
+
+test("late send failure leaves the next draft ready to send", async ({
+  page,
+}) => {
+  await openChat(page, "Edge states");
+  await page
+    .getByRole("combobox", { name: "Scenario", exact: true })
+    .selectOption("pending");
+  const editor = page.getByRole("textbox", { name: "Message", exact: true });
+  const send = page.getByRole("button", { name: "Send", exact: true });
+  await editor.fill("Earlier draft");
+  await send.click();
+  await editor.fill("Next draft");
+  await page.getByRole("button", { name: "Reject send" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "The previous message could not be sent.",
+  );
+  await expect(editor).toHaveValue("Next draft");
+  await expect(editor).not.toHaveAttribute("aria-describedby");
+  await send.click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "Resolve send" }).click();
+  await expect(page.getByRole("log")).toContainText("Next draft");
+  await expect(page.getByRole("log")).not.toContainText("Earlier draft");
+  await expect(editor).toHaveValue("");
+});

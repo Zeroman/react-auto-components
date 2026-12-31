@@ -17,7 +17,7 @@ import type { AutoChatLabels, AutoChatMessage, AutoChatProps } from "./types";
 import "./chat.css";
 export type * from "./types";
 
-const defaultLabels: AutoChatLabels = {
+const defaultLabels: Required<AutoChatLabels> = {
   conversation: "Conversation",
   empty: "Start a conversation",
   placeholder: "Write a message…",
@@ -30,6 +30,7 @@ const defaultLabels: AutoChatLabels = {
   loadOlder: "Load earlier messages",
   loading: "Loading…",
   sendError: "Message could not be sent. Try again.",
+  previousSendError: "The previous message could not be sent.",
   loadError: "Earlier messages could not be loaded. Try again.",
   user: "You",
   assistant: "Assistant",
@@ -87,18 +88,21 @@ function ChatContent<T extends AutoChatMessage>({
       overrides?.[key as keyof AutoChatLabels] ??
         services.t(`chat.${key}`, fallback),
     ]),
-  ) as unknown as AutoChatLabels;
+  ) as unknown as Required<AutoChatLabels>;
   const [local, setLocal] = useState(defaultValue);
   const draft = value ?? local;
   const draftRef = useLatestRef(draft);
   // A later draft may contain the exact same text as the submitted one.
   const draftRevision = useRef(0);
+  const [sendFailure, setSendFailure] = useState<"current" | "previous" | null>(
+    null,
+  );
   useLayoutEffect(() => {
     draftRevision.current++;
+    setSendFailure(null);
   }, [value]);
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const pendingSend = useRef(false);
   const pendingLoad = useRef(false);
@@ -151,7 +155,7 @@ function ChatContent<T extends AutoChatMessage>({
       setLocal(next);
     }
     onValueChange?.(next);
-    setSendFailed(false);
+    setSendFailure(null);
   };
   const submit = async () => {
     if (
@@ -166,13 +170,15 @@ function ChatContent<T extends AutoChatMessage>({
     const revision = draftRevision.current;
     pendingSend.current = true;
     setSending(true);
-    setSendFailed(false);
+    setSendFailure(null);
     try {
       await onSend(submitted);
       if (alive.current && draftRevision.current === revision) change("");
     } catch (error) {
       if (alive.current) {
-        setSendFailed(true);
+        setSendFailure(
+          draftRevision.current === revision ? "current" : "previous",
+        );
         onSendError?.(error);
       }
     } finally {
@@ -333,7 +339,7 @@ function ChatContent<T extends AutoChatMessage>({
             disabled={disabled}
             aria-label={labels.composer}
             placeholder={labels.placeholder}
-            aria-describedby={sendFailed ? errorId : undefined}
+            aria-describedby={sendFailure === "current" ? errorId : undefined}
             onChange={(event) => change(event.target.value)}
             onCompositionStart={() => {
               composing.current = true;
@@ -358,9 +364,11 @@ function ChatContent<T extends AutoChatMessage>({
               }
             }}
           />
-          {sendFailed && (
+          {sendFailure && (
             <p id={errorId} className="auto-error" role="alert">
-              {labels.sendError}
+              {sendFailure === "current"
+                ? labels.sendError
+                : labels.previousSendError}
             </p>
           )}
           <div className="auto-chat-composer-actions">

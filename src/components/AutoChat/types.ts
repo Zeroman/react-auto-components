@@ -36,6 +36,7 @@ export interface AutoChatLabels {
   loadOlder: string;
   loading: string;
   sendError: string;
+  previousSendError?: string;
   loadError: string;
   user: string;
   assistant: string;
