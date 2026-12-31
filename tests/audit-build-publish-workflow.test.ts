@@ -23,12 +23,19 @@ describe("publish workflow release gate (audit 3.1)", () => {
     );
     expect(verify).not.toContain("needs.gate");
     expect(verify).not.toContain("verified");
-    expect(verify).toContain("pnpm test:e2e");
+    expect(verify).toContain("pnpm test");
+    const e2e = verify.slice(verify.indexOf("\n  e2e:"));
+    expect(e2e).not.toContain("needs:");
+    expect(e2e).toContain("browser: [chromium, firefox, webkit]");
+    expect(e2e).toContain("pnpm prepare:test-project");
+    expect(e2e).toContain("install --with-deps chromium ${{ matrix.browser }}");
+    expect(e2e).toContain("pnpm test:e2e --project=${{ matrix.browser }}");
+    expect(e2e).toContain("playwright-results-${{ matrix.browser }}");
   });
 
   it("publishes only after the full verification succeeds", () => {
     const publish = workflow.slice(workflow.indexOf("\n  publish:"));
-    expect(publish).toMatch(/needs:\s*\[?verify/);
+    expect(publish).toContain("needs: [verify, e2e]");
     expect(publish).not.toContain("skipped");
   });
 
