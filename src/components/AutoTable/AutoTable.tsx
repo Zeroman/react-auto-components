@@ -298,6 +298,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         return;
       }
     }
+    commitQuery(next, patch);
+  }
+  function commitQuery(next: TableQuery, patch: Partial<TableQuery> = next) {
     if (rejection) setRejection(null);
     if (props.query !== undefined) {
       // Controlled: propose only. UI/data follow the accepted parent update.
@@ -344,10 +347,20 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     ordered,
     query,
     filterRules,
-    !!remoteSource,
-    props.query !== undefined,
-    preflight,
-    currentRejection?.code,
+    {
+      source: remoteSource,
+      controlled: props.query !== undefined,
+      preflight,
+      rejectionCode: currentRejection?.code,
+      apply: draft || edit || deleting || (props.query && !props.onQueryChange)
+        ? undefined
+        : commitQuery,
+      status: source.loading
+        ? "loading"
+        : source.failed
+          ? "error"
+          : source.resolved ? "ready" : "loading",
+    },
   );
   const definitions = useMemo<ColumnDef<typeof features, T>[]>(
     () =>

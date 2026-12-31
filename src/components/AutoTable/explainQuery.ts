@@ -11,11 +11,11 @@ import { prepareFilterForSubmit, prepareSortForSubmit } from "./filterRules";
 import type { AutoColumn, TableSort } from "./types";
 
 function invalid(fix: string, code = "RAC-QUERY-VALUE") {
-  return { supported: false, code, fix };
+  return { supported: false as const, code, fix };
 }
 
 /** Check a standalone settings draft without consulting the active filter or sort. */
-export function explainQuery<T extends object>(
+export function prepareTableProposal<T extends object>(
   candidate: unknown,
   columns: readonly AutoColumn<T>[],
   rules: DataSourceCapabilities,
@@ -39,7 +39,10 @@ export function explainQuery<T extends object>(
     sort.length > 300 ||
     !sort.every(
       (s): s is TableSort =>
-        s && typeof s.id === "string" && typeof s.desc === "boolean",
+        s &&
+        typeof s.id === "string" &&
+        typeof s.desc === "boolean" &&
+        Object.keys(s).length === 2,
     )
   )
     return invalid(
@@ -74,6 +77,13 @@ export function explainQuery<T extends object>(
       }
       return;
     }
+    if (
+      Object.keys(node).some(
+        (key) =>
+          !["kind", "field", "operator", "value", "ignoreCase"].includes(key),
+      )
+    )
+      return invalid("Remove unknown condition properties.");
     if (!fields.has(node.field))
       return invalid(
         "Use visible filterable columns from table state.",
@@ -97,7 +107,11 @@ export function explainQuery<T extends object>(
     };
     const error = preflight?.(next);
     if (error) throw error;
-    return { supported: true, checked: preflight ? "rest" : "settings" };
+    return {
+      supported: true as const,
+      checked: preflight ? "rest" : "settings",
+      next,
+    };
   } catch (error) {
     if (!(error instanceof RacError)) throw error;
     // The full message may include mapped server names. Return only repair guidance.

@@ -215,6 +215,21 @@ test.describe("RAC live demo", () => {
       code: "RAC-QUERY-FIELD",
     });
     expect(await act(ref, "state")).toEqual(state);
+    const verify = (receipt: unknown) =>
+      run("table", { ref, action: "verify", receipt });
+    const applied = await run("table", {
+      ref, action: "apply",
+      candidate: {filter: {kind: "condition", field: "name", operator: "eq", value: "Agent CRUD test"}},
+    });
+    expect(applied.outcome).toBe("proposed");
+    await expect.poll(() => verify(applied.receipt)).toMatchObject({
+      outcome: "ready", total: 1, pageIndex: 0,
+    });
+    const cleared = await run("table", { ref, action: "apply", candidate: {sort: []} });
+    await expect.poll(() => verify(cleared.receipt)).toMatchObject({
+      outcome: "ready", total: 49,
+    });
+    expect(await verify(applied.receipt)).toEqual({outcome: "stale"});
     // A read must not replace the target ref.
     const rows = await act(ref, "rows");
     expect(rows).toMatchObject({ loadState: "ready", pageIndex: 0, total: 49 });

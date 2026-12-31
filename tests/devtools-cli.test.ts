@@ -202,6 +202,9 @@ test("table confirmation requires an explicit row ID and target page", async () 
     ["table", "ref", "confirm-delete", "id"],
     ["table", "ref", "save", "unexpected", "--page", "page"],
     ["table", "ref", "state"],
+    ["table", "ref", "apply", "{}"],
+    ["table", "ref", "apply", "null", "--page", "page"],
+    ["table", "ref", "verify", "--page", "page"],
     ["table", "ref", "explain", "--page", "page"],
     ["table", "ref", "explain", "invalid", "--page", "page"],
     ["table", "ref", "explain", "[]", "--page", "page"],
@@ -586,7 +589,7 @@ test("rac shot does not write an authorization hint to stderr", async () => {
   expect(existsSync(out)).toBe(true);
 });
 
-test("table explain sends a JSON candidate to the selected page without a row ID", async () => {
+test("table query commands send candidates or receipts to the selected page without a row ID", async () => {
   const dir = tempDir();
   const serverId = randomUUID();
   let body = "";
@@ -603,12 +606,18 @@ test("table explain sends a JSON candidate to the selected page without a row ID
   );
   writeDiscovery(dir, serverId, url, randomUUID());
   const candidate = { sort: [{ id: "name", desc: false }] };
-  const result = await rac([
-    "table", "ref", "explain", JSON.stringify(candidate),
-    "--page", "p1", "--discovery-dir", dir,
-  ]);
-  expect(result.status).toBe(0);
-  expect(json(body)).toEqual({
-    pageId: "p1", cmd: "table", payload: { ref: "ref", action: "explain", candidate },
-  });
+  for (const action of ["explain", "apply", "verify"]) {
+    body = "";
+    const verify = action === "verify";
+    const result = await rac([
+      "table", "ref", action, verify ? "ticket" : JSON.stringify(candidate),
+      "--page", "p1", "--discovery-dir", dir,
+    ]);
+    expect(result.status).toBe(0);
+    expect(json(body)).toEqual({
+      pageId: "p1",
+      cmd: "table",
+      payload: { ref: "ref", action, ...(verify ? { receipt: "ticket" } : { candidate }) },
+    });
+  }
 });

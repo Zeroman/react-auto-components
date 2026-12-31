@@ -3,7 +3,7 @@ import type { DataSource, TableQuery } from "./types";
 import { cloneValue, errorMessage } from "../../core/config";
 import { apiProblemMeta } from "../../core/errors";
 
-function serializeQueryKey(query: TableQuery): string {
+export function serializeQueryKey(query: TableQuery): string {
   return JSON.stringify(
     query,
     function (this: Record<string, unknown>, key, value: unknown) {
@@ -32,6 +32,8 @@ export function useTableData<T extends object>(
   const [settledSource, setSettledSource] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<{
+    queryKey: string;
+    source: typeof source;
     message: string;
     errorCode?: string;
   } | null>(null);
@@ -66,6 +68,8 @@ export function useTableData<T extends object>(
         if (meta.errorCode === "invalid_rsql") {
           const base = meta.detail || errorMessage(e);
           setFailure({
+            queryKey,
+            source,
             message:
               meta.requestId && !base.includes(meta.requestId)
                 ? `${base} (request_id: ${meta.requestId})`
@@ -73,7 +77,7 @@ export function useTableData<T extends object>(
             errorCode: meta.errorCode,
           });
         } else {
-          setFailure({ message: errorMessage(e) });
+          setFailure({ queryKey, source, message: errorMessage(e) });
         }
       })
       .finally(() => {
@@ -82,6 +86,8 @@ export function useTableData<T extends object>(
     return () => c.abort();
   }, [queryKey, version, enabled, source]);
   return {
+    failed:
+      !!failure && failure.source === source && failure.queryKey === queryKey,
     resolved:
       data !== undefined ||
       (settledSource === source && settledQuery === queryKey),

@@ -18,7 +18,7 @@ const commandHelp = {
   patch:
     "patch <component-ref> <JSON-object> --page ID: fill up to 50 scalar DOM values in order, stopping at the first failure",
   table:
-    "table <table-ref> state|rows|add|refresh OR explain <JSON-object> (check filter/sort without applying) OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
+    "table <table-ref> state|rows|add|refresh OR explain|apply <JSON-object> (check or replace filter/sort) OR verify <receipt> OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
   "set-field":
     "set-field <component-ref> <key> <value> --page ID: fill one visible AutoForm or AutoSearch field using its DOM value",
   search:
@@ -116,7 +116,7 @@ async function main() {
     search: 2,
     table: ["find", "wait-for"].includes(args[1])
       ? 4
-      : ["get", "edit", "delete", "confirm-delete", "explain"].includes(args[1])
+      : ["get", "edit", "delete", "confirm-delete", "explain", "apply", "verify"].includes(args[1])
         ? 3
         : 2,
     describe: 1,
@@ -143,6 +143,8 @@ async function main() {
     ![
       "state",
       "explain",
+      "apply",
+      "verify",
       "rows",
       "find",
       "wait-for",
@@ -175,11 +177,11 @@ async function main() {
       "A page ID is required. Run rac inspect, then pass --page <pageId>.",
     );
   let values: unknown;
-  const explain = command === "table" && args[1] === "explain";
-  if (command === "patch" || explain) {
-    const action = explain ? "table explain" : "patch";
+  const proposal = command === "table" && ["explain", "apply"].includes(args[1]);
+  if (command === "patch" || proposal) {
+    const action = proposal ? `table ${args[1]}` : "patch";
     try {
-      values = JSON.parse(args[explain ? 2 : 1]);
+      values = JSON.parse(args[proposal ? 2 : 1]);
     } catch {
       invalid(`${action} requires a JSON object.`);
     }
@@ -293,7 +295,8 @@ async function main() {
     }
     if (command === "search" || command === "table") payload.action = args[1];
     if (command === "patch") payload.values = values;
-    if (explain) payload.candidate = values;
+    if (proposal) payload.candidate = values;
+    else if (command === "table" && args[1] === "verify") payload.receipt = args[2];
     else if (command === "table" && args.length === 4) {
       payload.column = args[2];
       payload.text = args[3];

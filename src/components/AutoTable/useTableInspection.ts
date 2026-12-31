@@ -1,5 +1,6 @@
 import type { QueryPreflight } from "../../internal/queryPreflight";
-import { explainQuery } from "./explainQuery";
+import { serializeQueryKey } from "./useTableData";
+import { prepareTableProposal } from "./explainQuery";
 import { useEffect, useRef } from "react";
 import type { DataSourceCapabilities } from "../../core/capabilities";
 import { isProductionBuild } from "../../core/env";
@@ -9,18 +10,37 @@ import {
   filterOperators,
   sortCapability,
 } from "./filterRules";
-import type { AutoColumn, TableQuery } from "./types";
+import type { AutoColumn, TableQuery, DataSource } from "./types";
 
 export function useTableInspection<T extends object>(
   ordered: readonly AutoColumn<T>[],
   query: TableQuery,
   rules: DataSourceCapabilities,
-  remote: boolean,
-  controlled: boolean,
-  preflight: QueryPreflight | undefined,
-  rejectionCode?: string,
+  {
+    source,
+    controlled,
+    preflight,
+    rejectionCode,
+    apply,
+    status,
+  }: {
+    source?: DataSource<T>;
+    controlled: boolean;
+    preflight?: QueryPreflight;
+    rejectionCode?: string;
+    apply?: (next: TableQuery) => void;
+    status: "loading" | "ready" | "error";
+  },
 ) {
   const ref = useRef<HTMLElement>(null);
+  const last = useRef<{
+    receipt: string;
+    key: string;
+    source?: DataSource<T>;
+  } | null>(null);
+  useEffect(() => {
+    last.current = null;
+  }, [source]);
   useEffect(() => {
     const root = ref.current;
     if (isProductionBuild || !root) return;
@@ -32,16 +52,6 @@ export function useTableInspection<T extends object>(
       const visible = ordered
         .filter((column) => keys.has(column.key))
         .slice(0, 300);
-      if (event.type === "rac:table-explain") {
-        detail.result = explainQuery(
-          detail.candidate,
-          visible,
-          rules,
-          query.pageSize,
-          preflight,
-        );
-        return;
-      }
       const fields = new Set<string>(visible.map((column) => column.key));
       let partial = visible.length < ordered.length;
       let remaining = 300;
@@ -73,8 +83,65 @@ export function useTableInspection<T extends object>(
       }
       const sort = query.sort.filter(({ id }) => fields.has(id)).slice(0, 300);
       const mode = sortCapability(rules);
+      const filter = project(query.filter);
+      partial ||= sort.length !== query.sort.length;
+      if (event.type === "rac:table-verify") {
+        const previous = last.current;
+        if (
+          !previous ||
+          previous.receipt !== detail.receipt ||
+          previous.source !== source ||
+          partial
+        ) {
+          detail.result = { outcome: "stale" };
+          return;
+        }
+        const { pageIndex, pageSize, sort, filter } = query;
+        const key = serializeQueryKey({ pageIndex, pageSize, sort, filter });
+        detail.result = {
+          outcome: key === previous.key ? status : "not-applied",
+        };
+        return;
+      }
+      if (
+        event.type === "rac:table-explain" ||
+        event.type === "rac:table-apply"
+      ) {
+        const plan = prepareTableProposal(
+          detail.candidate,
+          visible,
+          rules,
+          query.pageSize,
+          preflight,
+        );
+        if (!plan.supported) {
+          detail.result = plan;
+          return;
+        }
+        if (event.type === "rac:table-explain") {
+          detail.result = { supported: true, checked: plan.checked };
+          return;
+        }
+        if (!apply || partial) {
+          detail.result = {
+            outcome: "blocked",
+            fix: "Use an editable table with a fully visible query and close open dialogs.",
+          };
+          return;
+        }
+        const receipt = crypto.getRandomValues(new Uint32Array(4)).join("-");
+        last.current = { receipt, key: serializeQueryKey(plan.next), source };
+        try {
+          apply(plan.next);
+          detail.result = { outcome: "proposed", receipt };
+        } catch {
+          // A host callback can throw after partially applying the change.
+          detail.result = { outcome: "unknown", receipt };
+        }
+        return;
+      }
       detail.state = {
-        source: remote ? "remote" : "local",
+        source: source ? "remote" : "local",
         controlled,
         capabilities: {
           sort: mode,
@@ -92,16 +159,20 @@ export function useTableInspection<T extends object>(
               : [...filterOperators(column, rules)],
         })),
         sort: sort.map(({ id, desc }) => ({ id, desc })),
-        filter: project(query.filter),
-        partial: partial || sort.length !== query.sort.length,
+        filter,
+        partial,
         rejectionCode,
       };
     };
-    root.addEventListener("rac:table-state", read);
-    root.addEventListener("rac:table-explain", read);
+    const events = [
+      "rac:table-state",
+      "rac:table-explain",
+      "rac:table-apply",
+      "rac:table-verify",
+    ];
+    for (const name of events) root.addEventListener(name, read);
     return () => {
-      root.removeEventListener("rac:table-state", read);
-      root.removeEventListener("rac:table-explain", read);
+      for (const name of events) root.removeEventListener(name, read);
     };
   });
   return ref;

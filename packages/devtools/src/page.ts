@@ -344,17 +344,22 @@ export function createPageDriver(allowEval = false) {
       pageSize: Number(pageSize),
       total: Number(total),
     };
-    if (action === "state" || action === "explain") {
+    if (action === "state" || action === "explain" || action === "apply" || action === "verify") {
       const keys = ownedControls(root, "th[data-column-key]").map(
         (cell) => cell.dataset.columnKey,
       );
-      if (action === "explain") {
-        const detail: { keys: typeof keys; candidate: unknown; result?: object } = {
-          keys, candidate: payload.candidate,
+      if (action !== "state") {
+        const detail = {
+          keys,
+          candidate: payload.candidate,
+          receipt: payload.receipt,
+          result: undefined as { outcome?: string } | undefined,
         };
-        root.dispatchEvent(new CustomEvent("rac:table-explain", { detail }));
+        root.dispatchEvent(new CustomEvent(`rac:table-${action}`, { detail }));
         if (!detail.result)
-          tableError("Query checks require a matching development build of AutoTable.");
+          tableError("Query commands require a matching development build of AutoTable.");
+        if (action === "verify" && detail.result.outcome === "ready")
+          return { ...detail.result, ...state };
         return detail.result;
       }
       const detail: { state?: object; keys: typeof keys } = { keys };

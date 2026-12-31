@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AutoTable, createRestDataSource, emptyQuery } from "../src";
 
@@ -49,7 +49,9 @@ test("inspection requires an agent page and omits hidden fields, values and host
     />,
   );
   expect(state()).toBeUndefined();
+  expect(command("apply", { sort: [] })).toBeUndefined();
   vi.stubGlobal("__racPageId", "test-page");
+  expect(command("apply", { sort: [] }).outcome).toBe("blocked");
   const result = state();
   expect(result).toMatchObject({
     source: "local",
@@ -166,7 +168,9 @@ test("explain checks a standalone proposal without leaking mapped keys or changi
     { filter: { ...eq, ignoreCase: "false" } },
     { filter: { ...eq, value: "" } },
     { filter: { kind: "group", operator: "or", children: [] } },
-    { filter: { kind: "group", operator: "and", children: Array(300).fill(eq) } },
+    {
+      filter: { kind: "group", operator: "and", children: Array(300).fill(eq) },
+    },
     { sort: null },
     { filter: null },
     { pageSize: 1 },
@@ -178,4 +182,106 @@ test("explain checks a standalone proposal without leaking mapped keys or changi
   expect(headers).toHaveBeenCalledTimes(calls);
   expect(fetch).toHaveBeenCalledTimes(calls);
   expect(onQueryChange).not.toHaveBeenCalled();
+});
+
+function command(action: "apply" | "verify", input: unknown) {
+  const detail = {
+    keys: ["name"],
+    [action === "apply" ? "candidate" : "receipt"]: input,
+    result: undefined as { outcome: string; receipt?: string } | undefined,
+  };
+  act(() => {
+    screen
+      .getByTestId("rac-table-inspect")
+      .dispatchEvent(new CustomEvent("rac:table-" + action, { detail }));
+  });
+  return detail.result!;
+}
+
+const proposal = {
+  filter: { kind: "condition", field: "name", operator: "eq", value: "Alice" },
+};
+
+test("apply is validated once and verify observes controlled acceptance without replay", () => {
+  vi.stubGlobal("__racPageId", "test-page");
+  const change = vi.fn();
+  const props = {
+    id: "inspect",
+    data: [{ name: "Alice" }, { name: "Bob" }],
+    rowKey: "name" as const,
+    virtual: false,
+    persistence: false,
+    onQueryChange: change,
+  };
+  const initial = { pageIndex: 0, pageSize: 10, sort: [], filter: emptyQuery };
+  const { rerender } = render(<AutoTable {...props} query={initial} />);
+  expect(
+    command("apply", { sort: [{ id: "private", desc: true }] }),
+  ).toMatchObject({ supported: false });
+  expect(change).not.toHaveBeenCalled();
+  const result = command("apply", proposal);
+  expect(result).toMatchObject({
+    outcome: "proposed",
+    receipt: expect.any(String),
+  });
+  expect(command("verify", result.receipt).outcome).toBe("not-applied");
+  rerender(<AutoTable {...props} query={change.mock.calls[0][0]} />);
+  expect(command("verify", result.receipt).outcome).toBe("ready");
+  expect(screen.queryByText("Bob")).toBeNull();
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(command("verify", "wrong").outcome).toBe("stale");
+});
+
+test("verify distinguishes a pending remote request from a failed one", async () => {
+  vi.stubGlobal("__racPageId", "test-page");
+  let reject!: (e: Error) => void;
+  const pending = new Promise<{ rows: { name: string }[]; total: number }>(
+    (_, fail) => {
+      reject = fail;
+    },
+  );
+  const source = vi
+    .fn()
+    .mockResolvedValueOnce({ rows: [{ name: "Bob" }], total: 1 })
+    .mockReturnValue(pending);
+  render(
+    <AutoTable<{ name: string }>
+      id="inspect"
+      columns={[{ key: "name" }]}
+      rowKey="name"
+      dataSource={source}
+      virtual={false}
+      persistence={false}
+    />,
+  );
+  await screen.findByText("Bob");
+  const { receipt } = command("apply", proposal);
+  expect(command("verify", receipt).outcome).toBe("loading");
+  await waitFor(() => expect(source).toHaveBeenCalledTimes(2));
+  reject(new Error("network failed"));
+  await waitFor(() => expect(command("verify", receipt).outcome).toBe("error"));
+  expect(source).toHaveBeenCalledTimes(2);
+});
+
+test("a throwing host callback yields an uncertain outcome and never retries", () => {
+  vi.stubGlobal("__racPageId", "test-page");
+  const change = vi.fn(() => {
+    throw new Error("host failure");
+  });
+  render(
+    <AutoTable
+      id="inspect"
+      rowKey="name"
+      data={[{ name: "Bob" }]}
+      columns={[{ key: "name" }]}
+      virtual={false}
+      persistence={false}
+      query={{ pageIndex: 0, pageSize: 10, sort: [], filter: emptyQuery }}
+      onQueryChange={change}
+    />,
+  );
+  const result = command("apply", proposal);
+  expect(result.outcome).toBe("unknown");
+  expect(command("verify", result.receipt).outcome).toBe("not-applied");
+  expect(change).toHaveBeenCalledTimes(1);
 });
