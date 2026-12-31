@@ -40,11 +40,13 @@ try {
     const table = await heap();
     const asyncPage = await page.evaluate(() => bench.asyncPage());
     const cached = await heap();
+    const deepPageMs = await page.evaluate(() => bench.deepPage());
     console.log({
       size,
       ...timings,
       ...render,
       ...asyncPage,
+      deepPageMs,
       dataMiB: Math.round(data - base),
       tableMiB: Math.round(table - data),
       queryHeapMiB: +(cached - table).toFixed(2),

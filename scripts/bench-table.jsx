@@ -106,7 +106,7 @@ export async function asyncPage() {
       {
         filter: emptyQuery,
         sort: [{ id: "name", desc: false }],
-        pageIndex: 1,
+        pageIndex: 0,
         pageSize: 50,
       },
       new AbortController(),
@@ -115,7 +115,7 @@ export async function asyncPage() {
     if (
       result.total !== rows.length ||
       result.rows.length !== 50 ||
-      result.rows.some((row, i) => row.name !== "Item " + (50 + i))
+      result.rows.some((row, i) => row.name !== "Item " + i)
     )
       throw Error("async page");
     clearInterval(timer);
@@ -125,7 +125,7 @@ export async function asyncPage() {
       {
         filter: structuredClone(emptyQuery),
         sort: [{ id: "name", desc: false }],
-        pageIndex: 2,
+        pageIndex: 1,
         pageSize: 50,
       },
       new AbortController(),
@@ -134,7 +134,7 @@ export async function asyncPage() {
     if (
       next.total !== rows.length ||
       next.rows.length !== 50 ||
-      next.rows.some((row, i) => row.name !== "Item " + (100 + i))
+      next.rows.some((row, i) => row.name !== "Item " + (50 + i))
     )
       throw Error("next page");
     return {
@@ -145,4 +145,24 @@ export async function asyncPage() {
   } finally {
     clearInterval(timer);
   }
+}
+
+export async function deepPage() {
+  const start = performance.now();
+  const result = await window.benchmarkSource(
+    {
+      filter: emptyQuery,
+      sort: [{ id: "name", desc: false }],
+      pageIndex: 10,
+      pageSize: 50,
+    },
+    new AbortController(),
+  );
+  if (
+    result.total !== rows.length ||
+    result.rows.length !== 50 ||
+    result.rows.some((row, i) => row.name !== "Item " + (500 + i))
+  )
+    throw Error("deep page");
+  return +(performance.now() - start).toFixed(2);
 }

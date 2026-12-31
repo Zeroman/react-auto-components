@@ -211,3 +211,83 @@ test("widening a partial result restores omitted rows with stable ties", async (
   expect((await load(query, context())).total).toBe(4);
   expect((await load({ ...query, sort: [] }, context())).rows).toEqual(rows);
 });
+
+test("bounded sorting skips losing candidates, preserves ties and expands once", async () => {
+  const rows = Array.from({ length: 20000 }, (_, id) => ({
+    id,
+    name: (id * 7919) % 71,
+  }));
+  let calls = 0;
+  const load = createAsyncDataSource(rows, [
+    {
+      key: "name",
+      sort: (a, b) => {
+        calls++;
+        return a.name - b.name;
+      },
+    },
+  ]);
+  const expected = rows.slice().sort((a, b) => a.name - b.name);
+  async function check(pageIndex: number, pageSize: number) {
+    const result = await load({ ...query, pageIndex, pageSize }, context());
+    expect(result.total).toBe(rows.length);
+    expect(result.rows).toEqual(
+      expected.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize),
+    );
+  }
+  await check(0, 50);
+  expect(calls).toBeLessThan(rows.length * 4);
+  calls = 0;
+  await check(1, 256);
+  expect(calls).toBe(0);
+  await check(10, 50);
+  expect(calls).toBeGreaterThan(0);
+  calls = 0;
+  await check(199, 100);
+  await check(200, 100);
+  expect(calls).toBe(0);
+});
+test("a new filter never searches just the cached prefix", async () => {
+  const rows = Array.from({ length: 10000 }, (_, id) => ({ id, name: id }));
+  const load = createAsyncDataSource(rows);
+  await load(query, context());
+  const result = await load(
+    {
+      ...query,
+      filter: { kind: "condition", field: "name", operator: "ge", value: 9998 },
+    },
+    context(),
+  );
+  expect(result).toEqual({ rows: rows.slice(-2), total: 2 });
+});
+
+test.each(["ascending", "descending", "ties", "shuffled"])(
+  "prefix matches stable full order for %s data",
+  async (shape) => {
+    const rows = Array.from({ length: 8193 }, (_, id) => ({
+      id,
+      name:
+        shape === "ascending"
+          ? id
+          : shape === "descending"
+            ? -id
+            : shape === "ties"
+              ? 1
+              : (id * 7919) % 89,
+    }));
+    const load = createAsyncDataSource(rows);
+    for (const desc of [false, true]) {
+      const expected = rows
+        .slice()
+        .sort((a, b) => (desc ? b.name - a.name : a.name - b.name));
+      const result = await load(
+        { ...query, pageSize: 512, sort: [{ id: "name", desc }] },
+        context(),
+      );
+      expect(result.total).toBe(rows.length);
+      expect(result.rows.map((r) => r.id)).toEqual(
+        expected.slice(0, 512).map((r) => r.id),
+      );
+    }
+  },
+);
