@@ -40,6 +40,10 @@ const options = [
 
 ## Massive data and remote loading
 
+For large local lists, the first nonblank default search caches lowercase labels and group names. Later searches still scan the list. Clearing a local-only search reuses the unfiltered list. Replace the `options` array when changing labels, group names or membership. A custom `filterOption` receives the original search text and bypasses the normalized cache.
+
+Run `pnpm build && node scripts/bench-select.mjs` with Playwright Chromium installed. The benchmark checks grouped Chinese and English results at 10,000 and 100,000 options. It measures the first search separately, then reports median synchronous input and layout times in milliseconds over five rounds. The heap sample covers the entire page after filtering, including the dataset.
+
 - **Local massive datasets**: Pass 50,000+ grouped or flat items to `options`. `AutoSelect` flattens group headers and options into one virtualized list so only visible rows are mounted in the DOM. Build large `options` arrays off the render path (idle callback, worker, or `loadOptions`) — synchronous construction during render/navigation can freeze the page before virtualization helps.
 - **Ungrouped options**: Items without `group` still render; they appear before grouped sections and have no group header. Prefer assigning a group (for example `"Other"`) when a header improves scanning.
 - **Remote paginated loading**: Pass `loadOptions` to fetch pages on demand. Scrolling near the bottom of the dropdown automatically triggers the next page when `hasMore` is true. Failed requests display an error with a **Retry** button. Prefer `loadOptions` over shipping tens of thousands of local options when data lives on a server.

@@ -30,7 +30,7 @@ import { useAutoConfig } from "../../core/AutoConfigProvider";
 import { useAutoText } from "../../core/i18n";
 import {
   buildFlatSelectItems,
-  filterSelectOptions,
+  createOptionFilter,
   mergeUniqueOptions,
 } from "./grouping";
 import type {
@@ -355,26 +355,20 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     ],
   );
 
-  // Combine static options (if any) and remote options
+  const filterLocal = useMemo(
+    () => options && createOptionFilter(options),
+    [options],
+  );
+  const localMatches = useMemo(
+    () => filterLocal?.(search, filterOption),
+    [filterLocal, search, filterOption],
+  );
+  // The server already filtered remote pages. Keep local matches first.
   const activeSourceOptions = useMemo(() => {
-    const currentRemoteOptions =
-      remoteOptionsSearch === search ? remoteOptions : [];
-    if (loadOptions && options) {
-      return mergeUniqueOptions(
-        filterSelectOptions(options, search, filterOption),
-        currentRemoteOptions,
-      );
-    }
-    if (loadOptions) return currentRemoteOptions;
-    return options ?? [];
-  }, [
-    loadOptions,
-    options,
-    remoteOptions,
-    remoteOptionsSearch,
-    search,
-    filterOption,
-  ]);
+    if (!loadOptions) return localMatches ?? [];
+    const remote = remoteOptionsSearch === search ? remoteOptions : [];
+    return localMatches ? mergeUniqueOptions(localMatches, remote) : remote;
+  }, [loadOptions, localMatches, remoteOptionsSearch, search, remoteOptions]);
 
   const currentLoadError = loadErrorSearch === search ? loadError : null;
 
@@ -392,17 +386,17 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     return map;
   }, [pinnedOptions, selectedOptions, options, remoteOptions]);
 
-  // Flat list of group headers + options.
-  // When loadOptions is used without local options, server handles search filtering;
-  // we still group by `option.group`. When local options are used, filter locally.
+  // Clearing a local search restores the same group headers and row keys.
+  const unfiltered = useMemo(
+    () => (!loadOptions && options ? buildFlatSelectItems(options) : undefined),
+    [loadOptions, options],
+  );
   const flatItems = useMemo(
     () =>
-      buildFlatSelectItems(
-        activeSourceOptions,
-        loadOptions ? "" : search,
-        filterOption,
-      ),
-    [activeSourceOptions, loadOptions, search, filterOption],
+      unfiltered && activeSourceOptions === options
+        ? unfiltered
+        : buildFlatSelectItems(activeSourceOptions),
+    [activeSourceOptions, unfiltered, options],
   );
 
   // Current selected values
