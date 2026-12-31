@@ -110,6 +110,7 @@ function ChatContent<T extends AutoChatMessage>({
   const composing = useRef(false);
   const editor = useRef<HTMLTextAreaElement>(null);
   const errorId = useId();
+  const historyErrorId = useId();
   const virtualList = useRef<VirtualChatHandle>(null);
   // Destructured so the Compiler sees plain handlers and values here; the
   // element and follow refs only feed ref attributes and the virtual list.
@@ -277,16 +278,12 @@ function ChatContent<T extends AutoChatMessage>({
                 onClick={() => {
                   void loadOlder();
                 }}
+                aria-describedby={loadFailed ? historyErrorId : undefined}
                 disabled={loading || loadingOlder}
               >
                 {loading || loadingOlder ? labels.loading : labels.loadOlder}
               </button>
             </div>
-          )}
-          {loadFailed && (
-            <p className="auto-error" role="alert">
-              {labels.loadError}
-            </p>
           )}
           {!messages.length && (
             <div className="auto-chat-empty">{empty ?? labels.empty}</div>
@@ -309,6 +306,12 @@ function ChatContent<T extends AutoChatMessage>({
             </div>
           )}
         </div>
+        {/* Keep retry feedback out of the anchored scroll content. */}
+        {loadFailed && (
+          <p id={historyErrorId} className="auto-error" role="alert">
+            {labels.loadError}
+          </p>
+        )}
         {showLatest && (
           <div className="auto-chat-latest-bar">
             <button

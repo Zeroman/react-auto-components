@@ -202,9 +202,20 @@ describe("AutoChat", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Earlier messages could not be loaded",
     );
-    expect(
-      screen.getByRole("button", { name: "Load earlier messages" }),
-    ).toBeEnabled();
+    const retry = screen.getByRole("button", { name: "Load earlier messages" });
+    expect(retry).toBeEnabled();
+    expect(retry).toHaveAccessibleDescription(
+      "Earlier messages could not be loaded. Try again.",
+    );
+    expect(screen.getByRole("log")).not.toContainElement(
+      screen.getByRole("alert"),
+    );
+    onLoadOlder.mockResolvedValueOnce(undefined);
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry).toBeEnabled());
+    expect(onLoadOlder).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(retry).not.toHaveAttribute("aria-describedby");
   });
   test("labels use provider translations and explicit overrides, with focus handle", () => {
     const ref = createRef<AutoChatHandle>();

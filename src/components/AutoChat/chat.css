@@ -65,6 +65,12 @@
   gap: var(--auto-chat-gap);
 }
 
+.auto-chat .auto-chat-history-shell > .auto-error {
+  flex-shrink: 0;
+  margin: 0 var(--auto-chat-pad);
+  overflow-wrap: anywhere;
+}
+
 .auto-chat .auto-chat-history-start {
   display: flex;
   justify-content: center;

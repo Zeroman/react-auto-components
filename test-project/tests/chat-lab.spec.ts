@@ -378,3 +378,43 @@ test("late send failure leaves the next draft ready to send", async ({
   await expect(page.getByRole("log")).not.toContainText("Earlier draft");
   await expect(editor).toHaveValue("");
 });
+
+test("failed history loads keep the retry button and reading position visible", async ({
+  page,
+}) => {
+  await openChat(page, "Hooks");
+  const log = page.getByRole("log");
+  const load = log.getByRole("button", { name: "Load earlier messages" });
+  const rows = log.locator("[data-chat-id]");
+  for (let i = 0; i < 6; i++) {
+    await load.click();
+    await expect(rows).toHaveCount(i + 2);
+  }
+  await page
+    .getByRole("checkbox", { name: "Fail next history request" })
+    .check();
+  await log.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await expect(load).toBeInViewport();
+  const id = await rows.first().getAttribute("data-chat-id");
+  const first = log.locator(`[data-chat-id="${id}"]`);
+  const top = async () =>
+    first.evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        el.closest('[role="log"]')!.getBoundingClientRect().top,
+    );
+  const before = await top();
+  await load.click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeInViewport();
+  await expect(load).toBeInViewport({ ratio: 0.95 });
+  expect(Math.abs((await top()) - before)).toBeLessThan(3);
+  await load.click();
+  await expect(rows).toHaveCount(8);
+  await expect(alert).toHaveCount(0);
+  await expect
+    .poll(async () => Math.abs((await top()) - before))
+    .toBeLessThan(3);
+});
