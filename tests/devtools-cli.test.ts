@@ -188,7 +188,7 @@ test("help --json documents commands, flags and workflow", async () => {
   expect(help.protocolVersion).toBe(1);
   expect(help.commands).toMatchObject({
     inspect: expect.any(String),
-    table: expect.any(String),
+    table: expect.stringContaining("state|rows"),
     fill: expect.any(String),
     shot: expect.any(String),
   });
@@ -201,6 +201,8 @@ test("table confirmation requires an explicit row ID and target page", async () 
     ["table", "ref", "confirm-delete", "--page", "page"],
     ["table", "ref", "confirm-delete", "id"],
     ["table", "ref", "save", "unexpected", "--page", "page"],
+    ["table", "ref", "state"],
+    ["table", "ref", "state", "unexpected", "--page", "page"],
   ]) {
     const result = await rac(args);
     expect(result.status).toBe(1);

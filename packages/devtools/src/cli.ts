@@ -18,7 +18,7 @@ const commandHelp = {
   patch:
     "patch <component-ref> <JSON-object> --page ID: fill up to 50 scalar DOM values in order, stopping at the first failure",
   table:
-    "table <table-ref> rows|add|refresh OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
+    "table <table-ref> state|rows|add|refresh OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
   "set-field":
     "set-field <component-ref> <key> <value> --page ID: fill one visible AutoForm or AutoSearch field using its DOM value",
   search:
@@ -141,6 +141,7 @@ async function main() {
   if (
     command === "table" &&
     ![
+      "state",
       "rows",
       "find",
       "wait-for",

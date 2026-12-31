@@ -1,3 +1,4 @@
+import { useTableInspection } from "./useTableInspection";
 import { getQueryPreflight } from "../../internal/queryPreflight";
 import { useAutoText } from "../../core/i18n";
 import { isProductionBuild } from "../../core/env";
@@ -278,6 +279,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     source: typeof remoteSource;
     query: TableQuery;
     message: string;
+    code: string;
   } | null>(null);
   function changeQuery(patch: Partial<TableQuery>) {
     const next = {
@@ -287,7 +289,12 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     if (patch.filter || patch.sort) {
       const error = preflight?.(next);
       if (error) {
-        setRejection({ source: remoteSource, query, message: error.message });
+        setRejection({
+          source: remoteSource,
+          query,
+          message: error.message,
+          code: error.code,
+        });
         return;
       }
     }
@@ -329,6 +336,19 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       ...list.filter((c) => layout.pin[c.key] === "right"),
     ];
   }, [columns, layout]);
+  const currentRejection =
+    rejection && rejection.source === remoteSource && rejection.query === query
+      ? rejection
+      : null;
+  const inspectionRef = useTableInspection(
+    ordered,
+    query,
+    filterRules,
+    !!remoteSource,
+    props.query !== undefined,
+    !!preflight,
+    currentRejection?.code,
+  );
   const definitions = useMemo<ColumnDef<typeof features, T>[]>(
     () =>
       columns.map((c) => ({
@@ -676,6 +696,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
   }
   return (
     <section
+      ref={inspectionRef}
       className="auto-root auto-table"
       data-height={height === "auto" ? "auto" : "fixed"}
       data-virtual={effectiveVirtual}
@@ -924,9 +945,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
           )}
         </div>
       )}
-      {rejection && rejection.source === remoteSource && rejection.query === query && (
+      {currentRejection && (
         <div role="alert" className="auto-error">
-          {tr(rejection.message)}
+          {tr(currentRejection.message)}
           <button
             type="button"
             aria-label={tr("Dismiss message")}

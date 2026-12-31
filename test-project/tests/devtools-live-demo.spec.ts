@@ -195,6 +195,16 @@ test.describe("RAC live demo", () => {
     await expect(dialog).toBeVisible();
     await save(add, "Agent CRUD test");
     const { ref } = await component("AutoTable");
+    const state = await act(ref, "state");
+    expect(state).toMatchObject({
+      loadState: "ready",
+      source: "local",
+      total: 49,
+      capabilities: { preflight: false, logicalOperators: ["and", "or"] },
+      columns: expect.arrayContaining([expect.objectContaining({ key: "name" })]),
+    });
+    expect(JSON.stringify(state)).not.toContain("Agent CRUD test");
+    // A read must not replace the target ref.
     const rows = await act(ref, "rows");
     expect(rows).toMatchObject({ loadState: "ready", pageIndex: 0, total: 49 });
     const matches = await run("table", {

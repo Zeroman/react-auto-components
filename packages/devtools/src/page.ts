@@ -344,6 +344,16 @@ export function createPageDriver(allowEval = false) {
       pageSize: Number(pageSize),
       total: Number(total),
     };
+    if (action === "state") {
+      const keys = ownedControls(root, "th[data-column-key]").map(
+        (cell) => cell.dataset.columnKey,
+      );
+      const detail: { state?: object; keys: typeof keys } = { keys };
+      root.dispatchEvent(new CustomEvent("rac:table-state", { detail }));
+      if (!detail.state)
+        tableError("Table state requires a matching development build of AutoTable.");
+      return { ...state, ...detail.state };
+    }
     if (action === "rows")
       return {
         ...state,
