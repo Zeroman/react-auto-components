@@ -188,7 +188,7 @@ const dataSource = useMemo(
 return <AutoTable id="inventory" rowKey="id" columns={columns} dataSource={dataSource} />;
 ```
 
-The adapter filters before stable multi-column sorting and returns the requested page with the filtered total. Pass the same columns to preserve custom comparators. Work runs on the main thread in batches. Changing the query aborts the old request at a checkpoint. A slow comparator can still delay input. Each source caches one sorted result. For inputs of at least 4,096 rows, sorted queries ending within the first 512 matches can keep just that prefix. The adapter still scans every row for an accurate total. Pages covered by the cache reuse it, even when the page size changes. When paging beyond a cached prefix with at least 65,536 matches, the adapter can grow the sorted portion on demand for requests within the first eighth of the results. It builds a min-heap of source indexes (four bytes per match) and copies the remaining indexes during expansion so cancellation leaves the cache intact. Smaller results and jumps beyond that range use a full sort when the cache cannot serve the page. A direct jump without a cached prefix beyond the first 512 matches also uses a full sort. A new filter can reuse the order if the cached result includes every row. Unsorted requests and filters with object operands such as dates skip result caching. Keep records immutable and comparators deterministic. Recreate the source when records or comparison rules change, including changes to captured values.
+The adapter filters before stable multi-column sorting and returns the requested page with the filtered total. Pass the same columns to preserve custom comparators. Work runs on the main thread in batches. Changing the query aborts the old request at a checkpoint. A slow comparator can still delay input. Each page recomputes the query. Prefer a server for frequent paging or large filtered exports.
 
 Normal `dataSource` rules apply to selection, summaries and export. Use `data` for trees.
 
@@ -198,10 +198,6 @@ Run `pnpm build && node scripts/bench-table.mjs` with Playwright Chromium instal
 The benchmark reports median times for filtering and natural sorting of extracted names (five passes), then measures one virtual table mount, a jump to the last row, and retained JS heap after garbage collection. It renders all matches from 10,000 and 100,000 rows. The million-row case filters to 10,000 matches before building the row model. It does not test scrolling through a million matches.
 
 The first selection or row menu lookup builds an index over the entire source, including hidden descendants. The benchmark excludes that interaction. For large interactive datasets, consider server-side filtering and sorting via `dataSource`.
-
-Run `node scripts/bench-sort.mjs` to compare sorting strategies in isolation. Each strategy runs once per size. The script checks the full local order and the first 50 server IDs. It reports elapsed time and the largest gap between 5 ms timer ticks as a responsiveness indicator. The loopback server sorts in memory on its first request and reuses the result on its second. Real network and database costs will differ.
-
-For fixed labels such as `Item 42`, keep the numeric ID when loading data and use `{ key: "name", sort: (a, b) => a.itemNumber - b.itemNumber }` if that ID defines the desired order. The benchmark also tries extracting unsigned 32-bit keys in chunks and transferring them to a Worker. This requires a known label format. Worker sorting is experimental in this script only. AutoTable's local comparator remains synchronous.
 
 ## Export and settings
 

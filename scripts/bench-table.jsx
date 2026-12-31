@@ -90,8 +90,6 @@ export async function render() {
 
 export async function asyncPage() {
   const load = createAsyncDataSource(rows);
-  // Keep the source alive for the post-query heap sample.
-  window.benchmarkSource = load;
   const start = performance.now();
   let last = start,
     gap = 0;
@@ -106,7 +104,7 @@ export async function asyncPage() {
       {
         filter: emptyQuery,
         sort: [{ id: "name", desc: false }],
-        pageIndex: 0,
+        pageIndex: 1,
         pageSize: 50,
       },
       new AbortController(),
@@ -115,62 +113,14 @@ export async function asyncPage() {
     if (
       result.total !== rows.length ||
       result.rows.length !== 50 ||
-      result.rows.some((row, i) => row.name !== "Item " + i)
+      result.rows.some((row, i) => row.name !== "Item " + (50 + i))
     )
       throw Error("async page");
-    clearInterval(timer);
-    const asyncPageMs = Math.round(last - start);
-    const nextStart = performance.now();
-    const next = await load(
-      {
-        filter: structuredClone(emptyQuery),
-        sort: [{ id: "name", desc: false }],
-        pageIndex: 1,
-        pageSize: 50,
-      },
-      new AbortController(),
-    );
-    const nextPageMs = +(performance.now() - nextStart).toFixed(2);
-    if (
-      next.total !== rows.length ||
-      next.rows.length !== 50 ||
-      next.rows.some((row, i) => row.name !== "Item " + (50 + i))
-    )
-      throw Error("next page");
     return {
-      asyncPageMs,
-      nextPageMs,
+      asyncPageMs: Math.round(last - start),
       maxTickGapMs: Math.round(gap),
     };
   } finally {
     clearInterval(timer);
   }
-}
-
-export async function deepPage(pageIndex = 10) {
-  const start = performance.now();
-  const result = await window.benchmarkSource(
-    {
-      filter: emptyQuery,
-      sort: [{ id: "name", desc: false }],
-      pageIndex,
-      pageSize: 50,
-    },
-    new AbortController(),
-  );
-  if (
-    result.total !== rows.length ||
-    result.rows.length !== 50 ||
-    result.rows.some((row, i) => row.name !== "Item " + (pageIndex * 50 + i))
-  )
-    throw Error("deep page");
-  return +(performance.now() - start).toFixed(2);
-}
-
-export async function scrollPages() {
-  const start = performance.now();
-  let maxPageMs = 0;
-  for (let page = 11; page < 100; page++)
-    maxPageMs = Math.max(maxPageMs, await deepPage(page));
-  return { pages12to100Ms: Math.round(performance.now() - start), maxPageMs };
 }
