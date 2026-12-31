@@ -117,3 +117,97 @@ test("an ordinary timer can cancel a running sort", async () => {
     name: "AbortError",
   });
 });
+
+test("reuse sorted pages and refine a complete order without sorting again", async () => {
+  const rows = Array.from({ length: 50 }, (_, id) => ({ id, name: 50 - id }));
+  const sort = vi.fn(
+    (a: (typeof rows)[number], b: (typeof rows)[number]) => a.name - b.name,
+  );
+  const load = createAsyncDataSource(rows, [{ key: "name", sort }]);
+  const first = await load(query, context());
+  first.rows.length = 0;
+  sort.mockClear();
+  const page = await load(
+    { ...structuredClone(query), pageIndex: 1, pageSize: 5 },
+    context(),
+  );
+  expect(page.rows.map((r) => r.name)).toEqual([6, 7, 8, 9, 10]);
+  const narrowed = await load(
+    {
+      ...query,
+      filter: { kind: "condition", field: "name", operator: "gt", value: 47 },
+    },
+    context(),
+  );
+  expect(narrowed.rows.map((r) => r.name)).toEqual([48, 49, 50]);
+  expect(sort).not.toHaveBeenCalled();
+  const reverse = await load(
+    { ...query, sort: [{ id: "name", desc: true }] },
+    context(),
+  );
+  expect(reverse.rows[0].name).toBe(50);
+  expect(sort).toHaveBeenCalled();
+});
+test("filter snapshots distinguish signed zeros and reference values", async () => {
+  const date = new Date(0);
+  const load = createAsyncDataSource(
+    [0, -0, date, new Date(0)].map((name, id) => ({ name, id })),
+  );
+  const filter = {
+    kind: "condition" as const,
+    field: "name",
+    operator: "eq" as const,
+    value: 0 as number | Date,
+  };
+  for (const [id, value] of [0, -0, date].entries()) {
+    filter.value = value;
+    expect(
+      (await load({ ...query, filter }, context())).rows.map((r) => r.id),
+    ).toEqual([id]);
+  }
+  filter.value = new Date(0);
+  expect((await load({ ...query, filter }, context())).total).toBe(0);
+});
+
+test("late requests cannot evict the latest order, including a cache hit", async () => {
+  const rows = Array.from({ length: 3000 }, (_, id) => ({ name: id }));
+  const sort = vi.fn(
+    (a: (typeof rows)[number], b: (typeof rows)[number]) => a.name - b.name,
+  );
+  const load = createAsyncDataSource(rows, [{ key: "name", sort }]);
+  await load(query, context());
+  const slow = load(
+    { ...query, sort: [{ id: "name", desc: true }] },
+    context(),
+  );
+  const hit = await load(query, context());
+  expect(hit.rows[0].name).toBe(0);
+  expect((await slow).rows[0].name).toBe(2999);
+  sort.mockClear();
+  expect((await load(query, context())).total).toBe(rows.length);
+  expect(sort).not.toHaveBeenCalled();
+  const aborted = context();
+  aborted.abort();
+  await expect(load(query, aborted)).rejects.toMatchObject({
+    name: "AbortError",
+  });
+});
+
+test("widening a partial result restores omitted rows with stable ties", async () => {
+  const rows = [3, 1, 1, 2].map((name, id) => ({ name, id }));
+  const load = createAsyncDataSource(rows);
+  const value = [2];
+  const filter = {
+    kind: "condition" as const,
+    field: "name",
+    operator: "in" as const,
+    value,
+  };
+  expect((await load({ ...query, filter }, context())).total).toBe(1);
+  value.push(1);
+  expect(
+    (await load({ ...query, filter }, context())).rows.map((r) => r.id),
+  ).toEqual([1, 2, 3]);
+  expect((await load(query, context())).total).toBe(4);
+  expect((await load({ ...query, sort: [] }, context())).rows).toEqual(rows);
+});

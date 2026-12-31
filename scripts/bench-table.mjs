@@ -39,6 +39,7 @@ try {
     const render = await page.evaluate(() => bench.render());
     const table = await heap();
     const asyncPage = await page.evaluate(() => bench.asyncPage());
+    const cached = await heap();
     console.log({
       size,
       ...timings,
@@ -46,6 +47,7 @@ try {
       ...asyncPage,
       dataMiB: Math.round(data - base),
       tableMiB: Math.round(table - data),
+      queryHeapMiB: +(cached - table).toFixed(2),
     });
     await page.close();
   }

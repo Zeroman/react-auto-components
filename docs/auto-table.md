@@ -188,7 +188,9 @@ const dataSource = useMemo(
 return <AutoTable id="inventory" rowKey="id" columns={columns} dataSource={dataSource} />;
 ```
 
-The adapter filters before stable multi-column sorting and returns the requested page with the filtered total. Pass the same columns to preserve custom comparators. Work runs on the main thread in batches. Changing the query aborts the old request at a checkpoint. A slow comparator can still delay input. Each page recomputes the query, so prefer a server for frequent paging or large filtered exports. Normal `dataSource` rules apply to selection, summaries and export. Use `data` for trees.
+The adapter filters before stable multi-column sorting and returns the requested page with the filtered total. Pass the same columns to preserve custom comparators. Work runs on the main thread in batches. Changing the query aborts the old request at a checkpoint. A slow comparator can still delay input. Each source retains at most one sorted result (one reference per matching row). With the same filter and sort, changing the page or page size only slices that result. A new filter can reuse the order if the cached result includes every row. Unsorted requests and filters with object operands such as dates skip result caching. Keep records immutable and comparators deterministic. Recreate the source when records or comparison rules change, including changes to captured values.
+
+Normal `dataSource` rules apply to selection, summaries and export. Use `data` for trees.
 
 ### Large local datasets
 

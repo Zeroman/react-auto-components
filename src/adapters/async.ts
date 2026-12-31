@@ -1,6 +1,11 @@
 import { compareValues, sortValue } from "../components/AutoTable/features";
-import type { AutoColumn, DataSource } from "../components/AutoTable/types";
-import { compileQuery } from "../core/query";
+import type {
+  AutoColumn,
+  DataSource,
+  TableSort,
+} from "../components/AutoTable/types";
+import { cloneValue, equal } from "../core/config";
+import { compileQuery, type QueryNode } from "../core/query";
 
 const block = 1024;
 async function pause(signal: AbortSignal) {
@@ -64,14 +69,43 @@ async function sortRows<T>(
   return rows;
 }
 
+// Equality and membership use Object.is. Structural equality is unsafe for
+// object operands (including two distinct Dates at the same instant).
+function cacheable(filter: QueryNode): boolean {
+  if (filter.kind === "group") return filter.children.every(cacheable);
+  const scalar = (v: unknown) =>
+    v === null || (typeof v !== "object" && typeof v !== "function");
+  return Array.isArray(filter.value) &&
+    ["in", "notIn", "between"].includes(filter.operator)
+    ? filter.value.every(scalar)
+    : scalar(filter.value);
+}
+
 /** Cooperatively filter, sort and page a flat, immutable local dataset. */
 export function createAsyncDataSource<T extends object>(
   data: readonly T[],
   columns: readonly Pick<AutoColumn<T>, "key" | "sort">[] = [],
 ): DataSource<T> {
   const custom = new Map(columns.map((c) => [c.key, c.sort]));
+  let latest = 0;
+  let cache: { filter: QueryNode; sort: TableSort[]; rows: T[] } | undefined;
   return async ({ filter, sort, pageIndex, pageSize }, { signal }) => {
     signal.throwIfAborted();
+    const request = ++latest;
+    const offset = pageIndex * pageSize;
+    const page = (rows: T[]) => ({
+      rows: rows.slice(offset, offset + pageSize),
+      total: rows.length,
+    });
+    const previous = cache && equal(cache.sort, sort) ? cache : undefined;
+    const remember = sort.length > 0 && cacheable(filter);
+    if (previous && remember && equal(previous.filter, filter))
+      return page(previous.rows);
+    // Filtering a complete stable order preserves all ties. A partial result
+    // must never become the input for a broader or unrelated filter.
+    const ordered = previous?.rows.length === data.length;
+    const input = ordered ? previous.rows : data;
+    const snapshot = remember ? cloneValue({ filter, sort }) : undefined;
     const matches = compileQuery(filter);
     const fields = sort.map(({ id, desc }) => {
       const key = id as keyof T;
@@ -87,14 +121,13 @@ export function createAsyncDataSource<T extends object>(
       }
       return 0;
     };
-    const offset = pageIndex * pageSize;
     let rows: T[] = [];
     let total = 0;
     let deadline = performance.now() + 6;
-    for (let i = 0; i < data.length; i++) {
-      if (matches(data[i])) {
+    for (let i = 0; i < input.length; i++) {
+      if (matches(input[i])) {
         if (fields.length || (total >= offset && rows.length < pageSize))
-          rows.push(data[i]);
+          rows.push(input[i]);
         total++;
       }
       if (
@@ -106,8 +139,10 @@ export function createAsyncDataSource<T extends object>(
       }
     }
     if (fields.length) {
-      const ordered = await sortRows(rows, compare, signal);
-      rows = ordered.slice(offset, offset + pageSize);
+      if (!ordered) rows = await sortRows(rows, compare, signal);
+      signal.throwIfAborted();
+      if (snapshot && request === latest) cache = { ...snapshot, rows };
+      return page(rows);
     }
     signal.throwIfAborted();
     return { rows, total };

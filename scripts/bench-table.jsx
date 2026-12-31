@@ -90,6 +90,8 @@ export async function render() {
 
 export async function asyncPage() {
   const load = createAsyncDataSource(rows);
+  // Keep the source alive for the post-query heap sample.
+  window.benchmarkSource = load;
   const start = performance.now();
   let last = start,
     gap = 0;
@@ -116,8 +118,28 @@ export async function asyncPage() {
       result.rows.some((row, i) => row.name !== "Item " + (50 + i))
     )
       throw Error("async page");
+    clearInterval(timer);
+    const asyncPageMs = Math.round(last - start);
+    const nextStart = performance.now();
+    const next = await load(
+      {
+        filter: structuredClone(emptyQuery),
+        sort: [{ id: "name", desc: false }],
+        pageIndex: 2,
+        pageSize: 50,
+      },
+      new AbortController(),
+    );
+    const nextPageMs = +(performance.now() - nextStart).toFixed(2);
+    if (
+      next.total !== rows.length ||
+      next.rows.length !== 50 ||
+      next.rows.some((row, i) => row.name !== "Item " + (100 + i))
+    )
+      throw Error("next page");
     return {
-      asyncPageMs: Math.round(last - start),
+      asyncPageMs,
+      nextPageMs,
       maxTickGapMs: Math.round(gap),
     };
   } finally {
