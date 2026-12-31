@@ -56,36 +56,6 @@ pnpm exec rac console --page <pageId>
 
 `AutoNavigationProvider` 在开发模式下自动提供导航能力，无需应用设置全局变量。未使用该 provider 的页面仍可进行 DOM 操作；导航命令会报告能力缺失。存在多个导航 provider 时返回歧义错误，不自动挑选。交互成功仅表示动作已执行，不保证后续数据请求全部结束，应再次检查或等待相关状态。
 
-## 多宽度巡检
-
-```sh
-pnpm exec rac responsive --page <pageId>
-```
-
-使用 `rac open` 创建的托管页面 ID。命令保持原高度，依次将页面宽度调整为 320、375、414、768、1024、1280 和 1440 CSS 像素。每次调整后等待两个动画帧再测量。`data.samples` 返回各宽度的布局结果，包含疑似遮挡，但不提供可操作的引用。
-
-相邻采样点的横向溢出状态不同时，命令会二分查找，在 `data.boundaries` 中返回相差 1 像素的一对宽度。若两个采样点状态相同，中间的问题可能漏检；同一区间内的多次变化也可能漏检。即使检查失败，命令也会尝试恢复原视口。页面自身的尺寸变化处理逻辑仍可能改变应用状态，操作前请重新执行 `inspect`。非托管页面可用 `rac layout`。
-
-## 检查视口布局
-
-```sh
-pnpm exec rac layout --page <pageId>
-```
-
-在要测试的每个视口尺寸下分别运行这条只读命令。它不会滚动、调整窗口大小或点击。`data.viewport` 返回当前视口尺寸，`data.overflowX` 表示文档超出视口的宽度，单位为 CSS 像素。宽表格在自身容器内滚动时，页面可以没有横向溢出。
-
-`data.checked` 统计采样控件数。`data.blocked` 列出疑似被遮挡的控件，包含新引用 `ref`、采样区域 `box` 和中心点命中的元素 `centerHit`。检查在控件可见区域内测试中心和四个靠近角落的点，跳过禁用控件、屏外内容及设置了 `pointer-events: none` 的控件。弹窗可能有意遮挡背景，采样也无法保证实际点击成功。该命令会替换旧引用，不返回文本或输入值。
-
-## 巡检可见表单
-
-```sh
-pnpm exec rac audit --page <pageId>
-```
-
-该只读命令检查所选页面上可见的 AutoForm 和 AutoSearch 主表单，每个搜索面板只计一次。`data.checked` 是实际检查的表单数，`data.unavailable` 列出无法检查的组件。错误数为零时，先核对这两项，确认检查覆盖了目标表单。
-
-`data.errors` 和 `data.warnings` 分别统计错误和警告数。`data.diagnostics` 先列错误，再列警告，不包含输入值。巡检会刷新引用，可在下次检查前将问题的 `component.ref` 传给 `describe`。
-
 ## 读取单个组件
 
 选定页面后，先列出可见组件，再读取目标结构。需要当前值或操作控件时才执行局部检查。
@@ -100,8 +70,6 @@ pnpm exec rac inspect --component <id-or-ref> --page <pageId>
 
 - `components` 在 `data.components` 返回类型、名称、可选 id 和 ref。
 - `describe` 在 `data` 返回可见字段的键、类型、必填标记、标签、可用的原生输入上下限和直接子组件。表格还返回可见列键、可用的字符串行键、加载状态、已渲染行数，以及可用的内置新增、编辑、删除、批量删除或刷新控件。这两个命令都不读取字段值。可见标签可能包含业务信息。
-
-开发模式下，AutoForm 和 AutoSearch 主表单的 `describe` 结果还包含 `data.diagnostics`。每条诊断提供错误码、严重程度、字段名、通过可见性与权限检查后的字段索引（从 0 开始）、问题和修复建议。分析使用当前值和已注册控件，不返回输入值，也不会推断允许查询的键。空数组表示本次检查未发现问题，属性缺失表示诊断不可用。
 - 局部 `inspect` 沿用顶层 elements 和当前值。先按最近所属组件筛选，再应用 300 个控件的上限。嵌套搜索可用 describe 返回的子组件 ref 单独检查。行内控件可带 `rowId`。
 
 结果只反映当前渲染的界面，无法推断未渲染的虚拟行、隐藏字段或服务端权限。控件可操作不代表写入成功。`state` 仍返回导航状态。
@@ -131,7 +99,6 @@ apply 和 reset 各点击一次原有控件。executed 只确认动作已发出�
 ```sh
 pnpm exec rac components --page <pageId>
 pnpm exec rac table <tableRef> state --page <pageId>
-pnpm exec rac table <tableRef> explain '{"sort":[{"id":"name","desc":false}]}' --page <pageId>
 pnpm exec rac table <tableRef> rows --page <pageId>
 pnpm exec rac table <tableRef> get <rowId> --page <pageId>
 pnpm exec rac table <tableRef> edit <rowId> --page <pageId>
@@ -142,9 +109,6 @@ pnpm exec rac table <newDialogRef> save --page <pageId>
 ```
 
 - `state` 保留当前引用，返回加载与分页状态、数据来源、是否受控、可见列及各列的筛选操作符、逻辑组与排序能力、是否启用自动预检，以及生效的排序和筛选树结构。不会返回行数据或筛选值。隐藏或无权访问的字段会被省略。列、排序项、筛选节点各最多 300 个，筛选树最大深度为 32。若省略了查询项或达到限制，`partial` 为真。表格上仍显示预检错误时，`rejectionCode` 表示被拒绝的提案，生效查询保持不变。设置弹窗草稿需单独检查。
-- `explain` 只检查独立的候选设置。传入含 `filter`（QueryNode）或 `sort` 的 JSON 对象，省略项按空处理。只接受可见列、最多 300 个筛选节点和 300 个排序项。请提供完整条件，设置会忽略的空条件会被拒绝。成功时 `checked: "settings"` 表示通过表格规则，`"rest"` 表示还通过了内置 REST 序列化。失败时读取 `supported: false`、`code` 和 `fix`。不会执行自定义序列化函数、发请求、修改表格或更新引用。此检查不能验证服务端行为。命令行可能保留历史，请使用非敏感示例值。
-- `apply <JSON-object>` 用与 `explain` 相同的规则检查后提交一次。仅在获准替换查询时使用。它同时替换筛选和排序，省略项会清空，页码归零，页大小不变。非受控模式沿用表格的设置持久化逻辑，受控模式由父组件决定是否接受。若查询显示不完整、表格弹窗打开或受控表格没有变更回调，返回 `blocked`。校验未通过时返回 `supported: false`。
-- `verify <receipt>` 只读检查最近一次 `apply` 返回的标识。提交返回 `proposed`，回调抛错时为 `unknown`。不得自动重放。查询尚未匹配时返回 `not-applied`（父组件可能仍在处理），标识失效时为 `stale`。查询匹配后返回 `loading`、`error` 或 `ready`。可重复执行验证。`ready` 附带分页信息和总数，仅表示当前查询已有可用结果，不能证明设置已持久化或服务器返回内容正确。
 - `rows` 返回 loadState、从零开始的 pageIndex、pageSize、total 和最多 300 个已渲染的行 ID。`get` 按列键返回单元格显示文本，每格最多 1000 个字符。合并单元格可能缺失。`found: false` 仅说明当前渲染范围内没有这一行。可以先筛选、翻页或滚动。`refresh` 点击原有刷新控件。
 - `add`、`edit <rowId>` 和 `delete <rowId>` 打开原有弹窗。重新检查并核对弹窗的 table.tableId、operation 和 rowId。使用 `table <dialogRef> cancel` 取消。仅在获准删除单条记录时使用 `table <dialogRef> confirm-delete <sameRowId>`。save 无法确认删除。这些命令不处理批量删除。
 - save 和 confirm-delete 返回 outcome。`invalid` 表示校验阻止提交。`rejected` 表示发生异常，可能已部分写入，请检查可见错误提示。`resolved` 表示提交回调已完成且允许关闭弹窗。五秒内未确认则为 `unknown`。不要自动重试写操作。重新检查，等表格就绪再单独核对行和单元格。持久化和 ID 生成由宿主负责。
@@ -227,10 +191,6 @@ pnpm exec rac shot --page <pageId> --out .rac-shots/page.png
 服务每次启动生成令牌，控制请求需验证令牌；令牌只写入限制访问权限的发现文件。所提供的 HTML 不包含任何机密：页面加载同源的 `/__rac/bootstrap.js` 模块，该模块只有在回环、Host 和 Origin 检查通过后才会拿到令牌。即使应用通过局域网地址提供访问，页面标记本身也不会泄露凭据——请保持桥的回环限制不被放松。正常退出时清理发现文件；死进程遗留的文件由 CLI 自动删除，其余不可达条目只作报告、绝不信任。不要分享这些文件。服务关闭时还会拒绝未完成命令并关闭自己启动的浏览器；外部接入的浏览器只断开连接，不关闭其页面。
 
 一个插件实例同一时间只服务一个运行中的开发服务器。把同一个 `reactAutoComponentsDevtools()` 对象挂到第二个正在运行的服务上会被拒绝并报 `RAC-DEVTOOLS-INPUT`；请为每个运行中的服务创建新的插件实例。前一个服务释放后按顺序复用同一实例仍然受支持，包括 Vite 的重启流程。
-
-## 复现表格查询测试
-
-在仓库根目录运行 `RAC_SEEDS=1,14,42 pnpm exec vitest run tests/table-query-exploration.test.tsx`。每个种子生成 24 步受控表格操作。测试在 jsdom 中检查实际渲染的行、回调次数和提交标识，不连接开发服务器。如果模型与表格不一致，测试会缩减出能复现同类问题的操作序列，并打印可加入该测试文件的 Vitest 用例。保留种子便于复查，把缩减后的操作序列用于长期回归。
 
 ## 维护者发布流程
 

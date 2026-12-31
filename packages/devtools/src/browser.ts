@@ -81,11 +81,10 @@ export class BrowserController {
   }
   private async find(
     pageId: string,
-    managedOnly = false,
   ): Promise<{ page?: Page; blocked: boolean }> {
     // A missing Playwright install or unavailable CDP endpoint must not prevent
     // the selected page from offering its own screen-capture fallback.
-    if (!managedOnly && this.endpoint && !this.external?.isConnected()) {
+    if (this.endpoint && !this.external?.isConnected()) {
       try {
         this.external = await (
           await this.chromium()
@@ -97,9 +96,7 @@ export class BrowserController {
     let totalPages = 0;
     let readablePages = 0;
     let failedPages = 0;
-    for (const browser of managedOnly
-      ? [this.owned]
-      : [this.owned, this.external]) {
+    for (const browser of [this.owned, this.external]) {
       if (!browser?.isConnected()) continue;
       for (const context of browser.contexts())
         for (const page of context.pages()) {
@@ -128,55 +125,6 @@ export class BrowserController {
     return {
       blocked: totalPages > 0 && failedPages > 0 && readablePages === 0,
     };
-  }
-  responsive(
-    pageId: string,
-    assertConnection: () => void,
-    measure: () => Promise<{ overflowX: number }>,
-  ) {
-    return this.run(async () => {
-      const { page } = await this.find(pageId, true);
-      const original = page?.viewportSize();
-      if (!page || !original)
-        throw new RacError(
-          "RAC-DEVTOOLS-BROWSER",
-          "Responsive checks require a managed page with a known viewport.",
-          "Select a page created by rac open or use rac layout on the current page.",
-        );
-      const widths = [320, 375, 414, 768, 1024, 1280, 1440];
-      const sample = async (width: number) => {
-        assertConnection();
-        await page.setViewportSize({ width, height: original.height });
-        assertConnection();
-        const result = await measure();
-        assertConnection();
-        return { ...result, width };
-      };
-      try {
-        const samples = [];
-        for (const width of widths) samples.push(await sample(width));
-        const boundaries = [];
-        for (let i = 1; i < samples.length; i++) {
-          let left = samples[i - 1];
-          let right = samples[i];
-          if (left.overflowX > 0 === right.overflowX > 0) continue;
-          while (right.width - left.width > 1) {
-            const mid = await sample(
-              Math.floor((left.width + right.width) / 2),
-            );
-            if (mid.overflowX > 0 === left.overflowX > 0) left = mid;
-            else right = mid;
-          }
-          boundaries.push({
-            left: { width: left.width, overflowX: left.overflowX },
-            right: { width: right.width, overflowX: right.overflowX },
-          });
-        }
-        return { original, samples, boundaries };
-      } finally {
-        await page.setViewportSize(original);
-      }
-    });
   }
   shot(pageId: string, fullPage = false) {
     return this.run(() => this.capture(pageId, fullPage));

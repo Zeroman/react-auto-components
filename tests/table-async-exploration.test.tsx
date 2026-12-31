@@ -1,9 +1,10 @@
 import { act, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   AutoConfigProvider,
   AutoTable,
   createAutoAccess,
+  emptyQuery,
   type DataSource,
 } from "../src";
 
@@ -32,23 +33,6 @@ function requests() {
       });
     });
   return { calls, source };
-}
-beforeEach(() => {
-  vi.stubGlobal("__racPageId", "test-page");
-});
-afterEach(() => vi.unstubAllGlobals());
-
-function command(action: "apply" | "verify", receipt?: string) {
-  const detail = {
-    keys: ["id", "secret"],
-    candidate: { sort: [{ id: "id", desc: true }] },
-    receipt,
-    result: undefined as { receipt?: string; outcome: string } | undefined,
-  };
-  screen
-    .getByTestId("rac-table-async")
-    .dispatchEvent(new CustomEvent("rac:table-" + action, { detail }));
-  return detail.result!;
 }
 function check(status: string, id?: string) {
   const table = screen.getByTestId("rac-table-async");
@@ -79,10 +63,20 @@ test.each(schedules)(
     await act(async () =>
       view.rerender(<AutoTable<Row> {...props} dataSource={other} />),
     );
-    let receipt: string | undefined;
-    await act(async () => {
-      receipt = command("apply").receipt;
-    });
+    await act(async () =>
+      view.rerender(
+        <AutoTable<Row>
+          {...props}
+          dataSource={other}
+          query={{
+            pageIndex: 0,
+            pageSize: 10,
+            filter: emptyQuery,
+            sort: [{ id: "id", desc: true }],
+          }}
+        />,
+      ),
+    );
     expect(calls.map((c) => c.signal.aborted)).toEqual([true, true, false]);
     let status = "loading";
     for (const digit of order) {
@@ -93,7 +87,6 @@ test.each(schedules)(
       check(status, status === "ready" ? "row-2" : undefined);
       if (status === "error")
         expect(screen.getByRole("alert")).toHaveTextContent("failure-row-2");
-      expect(command("verify", receipt).outcome).toBe(status);
     }
     expect(calls).toHaveLength(3);
   },

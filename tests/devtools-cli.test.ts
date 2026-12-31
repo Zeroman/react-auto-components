@@ -202,12 +202,6 @@ test("table confirmation requires an explicit row ID and target page", async () 
     ["table", "ref", "confirm-delete", "id"],
     ["table", "ref", "save", "unexpected", "--page", "page"],
     ["table", "ref", "state"],
-    ["table", "ref", "apply", "{}"],
-    ["table", "ref", "apply", "null", "--page", "page"],
-    ["table", "ref", "verify", "--page", "page"],
-    ["table", "ref", "explain", "--page", "page"],
-    ["table", "ref", "explain", "invalid", "--page", "page"],
-    ["table", "ref", "explain", "[]", "--page", "page"],
     ["table", "ref", "state", "unexpected", "--page", "page"],
   ]) {
     const result = await rac(args);
@@ -587,37 +581,4 @@ test("rac shot does not write an authorization hint to stderr", async () => {
   expect(result.status).toBe(0);
   expect(result.stderr).toBe("");
   expect(existsSync(out)).toBe(true);
-});
-
-test("table query commands send candidates or receipts to the selected page without a row ID", async () => {
-  const dir = tempDir();
-  const serverId = randomUUID();
-  let body = "";
-  const { url } = await fakeServer(
-    { serverId, pages: [{ pageId: "p1", status: "ready" }] },
-    (req, res, pages) => {
-      if (req.url === `${PREFIX}/command`) {
-        req.on("data", (chunk) => (body += chunk));
-        req.on("end", () => res.end(JSON.stringify({ status: "success" })));
-        return true;
-      }
-      return agentRoutes(serverId, req, res, pages);
-    },
-  );
-  writeDiscovery(dir, serverId, url, randomUUID());
-  const candidate = { sort: [{ id: "name", desc: false }] };
-  for (const action of ["explain", "apply", "verify"]) {
-    body = "";
-    const verify = action === "verify";
-    const result = await rac([
-      "table", "ref", action, verify ? "ticket" : JSON.stringify(candidate),
-      "--page", "p1", "--discovery-dir", dir,
-    ]);
-    expect(result.status).toBe(0);
-    expect(json(body)).toEqual({
-      pageId: "p1",
-      cmd: "table",
-      payload: { ref: "ref", action, ...(verify ? { receipt: "ticket" } : { candidate }) },
-    });
-  }
 });

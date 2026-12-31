@@ -1,5 +1,3 @@
-import { analyzeFields } from "../../core/fieldAnalysis";
-import { isProductionBuild } from "../../core/env";
 import { useLatestRef } from "../../internal/useLatestRef";
 import { useAutoText } from "../../core/i18n";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -179,23 +177,6 @@ export function AutoForm<T extends object>({
   const visible = fields.map(
     (f) => !resolve(f.hidden, values, false) && services.canAccess(f),
   );
-  // DevTools reads only the committed schema, on demand, without serializing values.
-  useIsomorphicLayoutEffect(() => {
-    if (isProductionBuild || !node.current) return;
-    const element = node.current;
-    const key = Symbol.for("rac.form.diagnostics");
-    Object.defineProperty(element, key, {
-      configurable: true,
-      value: () =>
-        analyzeFields(fields.filter((_, index) => visible[index]), {
-          components: services.fields,
-          values: value ?? values,
-        }),
-    });
-    return () => {
-      Reflect.deleteProperty(element, key);
-    };
-  });
   const labelVisibility =
     isAutoWidth && labelPosition === "left" ? visible.join(",") : undefined;
   useIsomorphicLayoutEffect(() => {

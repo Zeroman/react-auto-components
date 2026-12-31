@@ -747,17 +747,6 @@ test("managed pages open headless and shot the exact page with its state", async
   const dom = await command(request, managedId, "dom", { ref });
   expect((dom.json.data as { value?: string })?.value).toBe("RAC-SHOT-STATE");
 
-  const before = await command(request, managedId, "layout");
-  const sweep = await command(request, managedId, "responsive");
-  expect(sweep.status, JSON.stringify(sweep.json)).toBe(200);
-  const samples = (sweep.json.data as { samples: Json[] }).samples;
-  expect(samples.map((s) => (s.viewport as Json).width)).toEqual([
-    320, 375, 414, 768, 1024, 1280, 1440,
-  ]);
-  expect(JSON.stringify(samples)).not.toContain("RAC-SHOT-STATE");
-  const after = await command(request, managedId, "layout");
-  expect((after.json.data as Json).viewport).toEqual((before.json.data as Json).viewport);
-
   // Disconnect so the extra ready page cannot leak into later expectations.
   const record = (await pages(request)).find((p) => p.pageId === managedId);
   if (record) await disconnect(request, record);

@@ -3,7 +3,7 @@ import type { DataSource, TableQuery } from "./types";
 import { cloneValue, errorMessage } from "../../core/config";
 import { apiProblemMeta } from "../../core/errors";
 
-export function serializeQueryKey(query: TableQuery): string {
+function serializeQueryKey(query: TableQuery): string {
   return JSON.stringify(
     query,
     function (this: Record<string, unknown>, key, value: unknown) {

@@ -20,9 +20,6 @@ export interface DevtoolsOptions {
 const commands = new Set([
   "inspect",
   "components",
-  "audit",
-  "layout",
-  "responsive",
   "describe",
   "set-field",
   "patch",
@@ -307,7 +304,6 @@ export function reactAutoComponentsDevtools(
               "toolbar.js",
               "demo-client.js",
               "page.js",
-              "layout.js",
               "errors.js",
               "protocol.js",
             ].includes(route)
@@ -586,18 +582,6 @@ export function reactAutoComponentsDevtools(
               input(
                 "timeout must be a number between 1 and 30000 milliseconds.",
               );
-            if (cmd === "responsive") {
-              const check = () => registry.assertConnection(page.pageId, page.connectionId);
-              const result = await browser.responsive(page.pageId, check, async () => {
-                const sample = object(await registry.command(page.pageId, "responsive-sample"));
-                if (typeof sample.overflowX !== "number")
-                  input("Expected a layout measurement from the selected page.");
-                return { ...sample, overflowX: sample.overflowX };
-              });
-              check();
-              json(res, 200, { status: "success", serverId, pageId: page.pageId, data: result });
-              return;
-            }
             const result = await registry.command(
               page.pageId,
               cmd,

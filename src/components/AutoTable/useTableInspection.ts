@@ -1,6 +1,3 @@
-import type { QueryPreflight } from "../../internal/queryPreflight";
-import { serializeQueryKey } from "./useTableData";
-import { prepareTableProposal } from "./explainQuery";
 import { useEffect, useRef } from "react";
 import type { DataSourceCapabilities } from "../../core/capabilities";
 import { isProductionBuild } from "../../core/env";
@@ -10,58 +7,18 @@ import {
   filterOperators,
   sortCapability,
 } from "./filterRules";
-import type { AutoColumn, TableQuery, DataSource } from "./types";
-
-// A controlled parent can rebuild objects in another property order. Keep the
-// order of conditions and sort priorities, but compare only query contract fields.
-function receiptKey({ pageIndex, pageSize, sort, filter }: TableQuery) {
-  function normalize(node: QueryNode): QueryNode {
-    if (node.kind === "group")
-      return {
-        kind: node.kind,
-        operator: node.operator,
-        children: node.children.map(normalize),
-      };
-    const { kind, field, operator, value, ignoreCase } = node;
-    return { kind, field, operator, value, ignoreCase: !!ignoreCase };
-  }
-  return serializeQueryKey({
-    pageIndex,
-    pageSize,
-    sort: sort.map(({ id, desc }) => ({ id, desc })),
-    filter: normalize(filter),
-  });
-}
+import type { AutoColumn, TableQuery } from "./types";
 
 export function useTableInspection<T extends object>(
   ordered: readonly AutoColumn<T>[],
   query: TableQuery,
   rules: DataSourceCapabilities,
-  {
-    source,
-    controlled,
-    preflight,
-    rejectionCode,
-    apply,
-    status,
-  }: {
-    source?: DataSource<T>;
-    controlled: boolean;
-    preflight?: QueryPreflight;
-    rejectionCode?: string;
-    apply?: (next: TableQuery) => void;
-    status: "loading" | "ready" | "error";
-  },
+  remote: boolean,
+  controlled: boolean,
+  preflight: boolean,
+  rejectionCode?: string,
 ) {
   const ref = useRef<HTMLElement>(null);
-  const last = useRef<{
-    receipt: string;
-    key: string;
-    source?: DataSource<T>;
-  } | null>(null);
-  useEffect(() => {
-    last.current = null;
-  }, [source]);
   useEffect(() => {
     const root = ref.current;
     if (isProductionBuild || !root) return;
@@ -104,69 +61,13 @@ export function useTableInspection<T extends object>(
       }
       const sort = query.sort.filter(({ id }) => fields.has(id)).slice(0, 300);
       const mode = sortCapability(rules);
-      const filter = project(query.filter);
-      partial ||= sort.length !== query.sort.length;
-      if (event.type === "rac:table-verify") {
-        const previous = last.current;
-        if (
-          !previous ||
-          previous.receipt !== detail.receipt ||
-          previous.source !== source ||
-          partial
-        ) {
-          detail.result = { outcome: "stale" };
-          return;
-        }
-        const key = receiptKey(query);
-        detail.result = {
-          outcome: key === previous.key ? status : "not-applied",
-        };
-        return;
-      }
-      if (
-        event.type === "rac:table-explain" ||
-        event.type === "rac:table-apply"
-      ) {
-        const plan = prepareTableProposal(
-          detail.candidate,
-          visible,
-          rules,
-          query.pageSize,
-          preflight,
-        );
-        if (!plan.supported) {
-          detail.result = plan;
-          return;
-        }
-        if (event.type === "rac:table-explain") {
-          detail.result = { supported: true, checked: plan.checked };
-          return;
-        }
-        if (!apply || partial) {
-          detail.result = {
-            outcome: "blocked",
-            fix: "Use an editable table with a fully visible query and close open dialogs.",
-          };
-          return;
-        }
-        const receipt = crypto.getRandomValues(new Uint32Array(4)).join("-");
-        last.current = { receipt, key: receiptKey(plan.next), source };
-        try {
-          apply(plan.next);
-          detail.result = { outcome: "proposed", receipt };
-        } catch {
-          // A host callback can throw after partially applying the change.
-          detail.result = { outcome: "unknown", receipt };
-        }
-        return;
-      }
       detail.state = {
-        source: source ? "remote" : "local",
+        source: remote ? "remote" : "local",
         controlled,
         capabilities: {
           sort: mode,
           logicalOperators: [...allowedLogicalOperators(rules)],
-          preflight: !!preflight,
+          preflight,
         },
         columns: visible.map((column) => ({
           key: column.key,
@@ -179,21 +80,13 @@ export function useTableInspection<T extends object>(
               : [...filterOperators(column, rules)],
         })),
         sort: sort.map(({ id, desc }) => ({ id, desc })),
-        filter,
-        partial,
+        filter: project(query.filter),
+        partial: partial || sort.length !== query.sort.length,
         rejectionCode,
       };
     };
-    const events = [
-      "rac:table-state",
-      "rac:table-explain",
-      "rac:table-apply",
-      "rac:table-verify",
-    ];
-    for (const name of events) root.addEventListener(name, read);
-    return () => {
-      for (const name of events) root.removeEventListener(name, read);
-    };
+    root.addEventListener("rac:table-state", read);
+    return () => root.removeEventListener("rac:table-state", read);
   });
   return ref;
 }

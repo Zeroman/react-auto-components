@@ -18,18 +18,15 @@ const commandHelp = {
   patch:
     "patch <component-ref> <JSON-object> --page ID: fill up to 50 scalar DOM values in order, stopping at the first failure",
   table:
-    "table <table-ref> state|rows|add|refresh OR explain|apply <JSON-object> (check or replace filter/sort) OR verify <receipt> OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
+    "table <table-ref> state|rows|add|refresh OR get|edit|delete <row-id> OR find|wait-for <column-key> <display-text> [--timeout MS]. For a table dialog use table <dialog-ref> save|cancel OR confirm-delete <row-id>. Always pass --page ID.",
   "set-field":
     "set-field <component-ref> <key> <value> --page ID: fill one visible AutoForm or AutoSearch field using its DOM value",
   search:
     "search <component-ref> <state|apply|reset> --page ID: read visible search criteria or trigger the normal search controls",
-  responsive: "responsive --page ID: resize a managed page across widths, trace horizontal overflow boundaries and restore its viewport",
-  layout: "layout --page ID: measure horizontal overflow and sample viewport controls for pointer obstruction",
-  audit: "audit --page ID: check visible forms and searches for schema errors and warnings without field values",
   components:
     "components --page ID: list visible RAC components without field values",
   describe:
-    "describe <id-or-ref> --page ID: read rendered field schema, diagnostics and table state without field values",
+    "describe <id-or-ref> --page ID: read rendered field schema and table state without field values",
   inspect:
     "inspect [--page ID] [--component id-or-ref]: discover pages or inspect one page's current refs and capabilities",
   pages:
@@ -119,7 +116,7 @@ async function main() {
     search: 2,
     table: ["find", "wait-for"].includes(args[1])
       ? 4
-      : ["get", "edit", "delete", "confirm-delete", "explain", "apply", "verify"].includes(args[1])
+      : ["get", "edit", "delete", "confirm-delete"].includes(args[1])
         ? 3
         : 2,
     describe: 1,
@@ -145,9 +142,6 @@ async function main() {
     command === "table" &&
     ![
       "state",
-      "explain",
-      "apply",
-      "verify",
       "rows",
       "find",
       "wait-for",
@@ -180,16 +174,14 @@ async function main() {
       "A page ID is required. Run rac inspect, then pass --page <pageId>.",
     );
   let values: unknown;
-  const proposal = command === "table" && ["explain", "apply"].includes(args[1]);
-  if (command === "patch" || proposal) {
-    const action = proposal ? `table ${args[1]}` : "patch";
+  if (command === "patch") {
     try {
-      values = JSON.parse(args[proposal ? 2 : 1]);
+      values = JSON.parse(args[1]);
     } catch {
-      invalid(`${action} requires a JSON object.`);
+      invalid("patch requires a JSON object.");
     }
     if (!values || typeof values !== "object" || Array.isArray(values))
-      invalid(`${action} requires a JSON object.`);
+      invalid("patch requires a JSON object.");
   }
   // Scanning also prunes discovery files whose owning process is gone, so
   // dead files never turn into permanent multi-server noise.
@@ -298,9 +290,7 @@ async function main() {
     }
     if (command === "search" || command === "table") payload.action = args[1];
     if (command === "patch") payload.values = values;
-    if (proposal) payload.candidate = values;
-    else if (command === "table" && args[1] === "verify") payload.receipt = args[2];
-    else if (command === "table" && args.length === 4) {
+    if (command === "table" && args.length === 4) {
       payload.column = args[2];
       payload.text = args[3];
       if (args[1] === "wait-for")
