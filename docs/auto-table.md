@@ -183,6 +183,10 @@ The benchmark reports median times for filtering and natural sorting of extracte
 
 The first selection or row menu lookup builds an index over the entire source, including hidden descendants. The benchmark excludes that interaction. For large interactive datasets, consider server-side filtering and sorting via `dataSource`.
 
+Run `node scripts/bench-sort.mjs` to compare sorting strategies in isolation. Each strategy runs once per size. The script checks the full local order and the first 50 server IDs. It reports elapsed time and the largest gap between 5 ms timer ticks as a responsiveness indicator. The loopback server sorts in memory on its first request and reuses the result on its second. Real network and database costs will differ.
+
+For fixed labels such as `Item 42`, keep the numeric ID when loading data and use `{ key: "name", sort: (a, b) => a.itemNumber - b.itemNumber }` if that ID defines the desired order. The benchmark also tries extracting unsigned 32-bit keys in chunks and transferring them to a Worker. This requires a known label format. Worker sorting is experimental in this script only. AutoTable's local comparator remains synchronous.
+
 ## Export and settings
 
 `handle.export(format, scope)` resolves even when the status shows an error; the error is not rethrown. `scope` `"filtered"` on a remote table walks every page. A changing or invalid total, unexpected page length or duplicate row key across the export triggers `RAC-TABLE-EXPORT-PAGE` and does not download a partial file.
