@@ -1,3 +1,4 @@
+import type { QueryPreflight } from "../../internal/queryPreflight";
 import { useState } from "react";
 import { isProductionBuild } from "../../core/env";
 import type { TipComponent } from "../../core/tip";
@@ -27,6 +28,7 @@ export interface TableDialogsProps<T extends object> {
   columns: readonly AutoColumn<T>[];
   formFields?: readonly Field<T>[];
   tipComponent?: TipComponent;
+  preflight?: QueryPreflight;
   filterRules?: FilterRuleOptions;
   sourceRefresh: () => void;
   // Settings dialog
@@ -59,6 +61,7 @@ export function TableDialogs<T extends object>({
   formFields,
   tipComponent,
   filterRules,
+  preflight,
   sourceRefresh,
   draft,
   setDraft,
@@ -159,16 +162,18 @@ export function TableDialogs<T extends object>({
               sort: replaceActive(draft.sort, sort),
               filter: replaceActive(draft.filter, filter),
             };
-            // Explicit Settings apply saves the full preset catalog in both
-            // modes; in controlled mode the effective table query still only
-            // changes when the parent accepts the proposed `onQueryChange`.
-            saveSettings(nextDraft);
             const next = {
               ...query,
               pageIndex: 0,
               sort,
               filter,
             };
+            const error = preflight?.(next);
+            if (error) throw error;
+            // Explicit Settings apply saves the full preset catalog in both
+            // modes; in controlled mode the effective table query still only
+            // changes when the parent accepts the proposed `onQueryChange`.
+            saveSettings(nextDraft);
             if (!controlled) setLocalQuery(next);
             onQueryChange?.(next);
           }

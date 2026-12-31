@@ -1,3 +1,4 @@
+import { queryPreflight } from "../internal/queryPreflight";
 import { RacError, valueKind } from "../core/errors";
 import type { DataSourceCapabilities } from "../core/capabilities";
 import type { QueryNode } from "../core/query";
@@ -712,7 +713,7 @@ export function createRestDataSource<T extends object = Record<string, unknown>>
         options.response,
       ),
   });
-  return Object.assign(source, {
+  const rest = Object.assign(source, {
     explain(query: TableQuery) {
       try {
         buildRequest(query);
@@ -723,4 +724,12 @@ export function createRestDataSource<T extends object = Record<string, unknown>>
       }
     },
   });
+  if (!options.filter?.serialize && !(options.sort && options.sort.serialize))
+    Object.assign(rest, {
+      [queryPreflight](query: TableQuery) {
+        const plan = rest.explain(query);
+        return plan.supported ? undefined : plan.error;
+      },
+    });
+  return rest;
 }

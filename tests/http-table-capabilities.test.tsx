@@ -457,3 +457,107 @@ describe("AutoTable query capabilities integration", () => {
     expect(await screen.findByRole("checkbox", { name: /2026-01-01/ })).toBeInTheDocument();
   });
 });
+
+test("REST settings keep conflicting filters editable until the user fixes them", async () => {
+  const u = userEvent.setup();
+  const headers = vi.fn(() => ({}));
+  const onQueryChange = vi.fn();
+  const source = createRestDataSource<UserRow>({
+    url: "/users",
+    headers,
+    fetch: async () => Response.json({ rows: sampleRows, total: 2 }),
+  });
+  render(
+    <AutoConfigProvider>
+      <AutoTable
+        id="rest-preflight"
+        rowKey="id"
+        columns={columns}
+        dataSource={source}
+        persistence={false}
+        virtual={false}
+        onQueryChange={onQueryChange}
+      />
+    </AutoConfigProvider>,
+  );
+  await screen.findByText("Alice");
+  const count = headers.mock.calls.length;
+  await u.click(screen.getByText("Settings"));
+  const dialog = within(screen.getByTestId("rac-dialog"));
+  await u.click(dialog.getByRole("button", { name: "Filter" }));
+  for (const [i, value] of ["Alice", "active"].entries()) {
+    await u.click(dialog.getByRole("button", { name: "Add condition" }));
+    await u.type(dialog.getByLabelText(`Filter value ${i + 1}`), value);
+  }
+  await u.click(dialog.getByRole("button", { name: "OK" }));
+  await dialog.findByText(/specified more than once/);
+  expect(onQueryChange).not.toHaveBeenCalled();
+  expect(headers).toHaveBeenCalledTimes(count);
+  expect(dialog.getByLabelText("Filter value 1")).toHaveValue("Alice");
+  await u.selectOptions(dialog.getByLabelText("Filter field 2"), "status");
+  const value = dialog.getByLabelText("Filter value 2");
+  await u.clear(value);
+  await u.type(value, "active");
+  await u.click(dialog.getByRole("button", { name: "OK" }));
+  await waitFor(() => expect(screen.queryByText("Table settings")).toBeNull());
+  expect(onQueryChange).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(headers).toHaveBeenCalledTimes(count + 1));
+});
+
+test("controlled REST header rejects disallowed sort before proposing a change", async () => {
+  const u = userEvent.setup();
+  const onQueryChange = vi.fn();
+  const source = createRestDataSource<UserRow>({
+    url: "/users",
+    allowedFields: ["age"],
+    fetch: async () => Response.json({ rows: sampleRows, total: 2 }),
+  });
+  render(
+    <AutoConfigProvider>
+      <AutoTable
+        id="rest-preflight-controlled"
+        rowKey="id"
+        columns={columns}
+        query={{ pageIndex: 0, pageSize: 10, sort: [], filter: emptyQuery }}
+        dataSource={withDataSourceCapabilities(source, {})}
+        persistence={false}
+        virtual={false}
+        onQueryChange={onQueryChange}
+      />
+    </AutoConfigProvider>,
+  );
+  await screen.findByText("Alice");
+  await u.click(screen.getByRole("button", { name: "Sort Name" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("RAC-QUERY-FIELD");
+  expect(onQueryChange).not.toHaveBeenCalled();
+  expect(screen.getByText("Alice")).toBeInTheDocument();
+  await u.click(screen.getByRole("button", { name: "Sort Age" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(onQueryChange).toHaveBeenCalledTimes(1);
+});
+
+test("automatic checks never double-call custom REST serializers", async () => {
+  const u = userEvent.setup();
+  const serialize = vi.fn(() => "name");
+  const source = createRestDataSource<UserRow>({
+    url: "/users",
+    sort: { serialize },
+    fetch: async () => Response.json({ rows: sampleRows, total: 2 }),
+  });
+  render(
+    <AutoConfigProvider>
+      <AutoTable
+        id="rest-preflight-custom"
+        rowKey="id"
+        columns={columns}
+        dataSource={source}
+        persistence={false}
+        virtual={false}
+      />
+    </AutoConfigProvider>,
+  );
+  await screen.findByText("Alice");
+  serialize.mockClear();
+  await u.click(screen.getByRole("button", { name: "Sort Name" }));
+  await waitFor(() => expect(serialize).toHaveBeenCalledTimes(1));
+});

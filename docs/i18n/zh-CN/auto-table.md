@@ -186,6 +186,7 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 - **筛选操作符与逻辑组**：`FilterEditor` 仅提供数据源声明支持的操作符与匹配逻辑（`and`/`or`），无可用操作符时禁止新增条件；提交不兼容的筛选（如换源后残留的 `or` 分组或不支持的操作符）时在点击确定拦截并报 `RAC-QUERY-UNSUPPORTED`。默认 REST（`createRestDataSource`）的文本筛选与列头单选默认使用 `eq`（支持通过清除按钮或再次点击已选单选项清除），隐藏 `or`，并在配置 `filter.operatorSuffix` 或 `filter.arrayFormat` 后自动解锁对应操作符与多选框。
 - **列头筛选**：支持 `in` 时 `ColumnFilter` 渲染多选复选框（`in`）；仅支持 `eq` 时（含默认 REST 与 `zm_api` 日期／时间列）渲染可清除的单选框（`eq`）；两者均不支持时隐藏列头新建筛选入口。
 - **排序联动**：`sort: "none"`（如 REST `sort: false`）禁用表头排序按钮与设置页“添加排序”；`sort: "single"`（如 REST `sort: { format: "pair" }`）阻止 Shift 多列排序并将设置页排序规则限制为至多 1 条。设置页提交超出能力的排序规则会报 `RAC-QUERY-UNSUPPORTED`。
+- **REST 提交前检查**：使用内置 REST 序列化时，表格会在应用设置、表头排序或筛选、内嵌搜索前检查完整查询。参数冲突等错误会保留原查询，不保存设置，也不调用 `onQueryChange`。设置弹窗保留草稿，其他入口在表格内显示可关闭的错误。传入的受控 `query` 仍由父组件决定。若配置了自定义 `filter.serialize` 或 `sort.serialize`，自动预检会跳过，以免重复调用；可显式调用 `source.explain(query)`。
 - 本地 `data` 表格与 `createJsonDataSource` 保留完整的操作符、逻辑组和多列排序能力；`createZmApiDataSource` 仅额外限制日期／时间列的 `in`/`notIn`。如需精确匹配空字符串，请以编程方式构造查询或使用自定义筛选界面。
 
 内置远程适配器包括 `createHttpDataSource`、`createRestDataSource`（GET）、`createJsonDataSource`（POST 完整查询树）与 `createZmApiDataSource`（见 [AutoSearch](auto-search.md#通用-http-rest-与-json-数据源)）。自定义传输层请在非 2xx 响应时抛出 `await parseApiProblem(response)`，表格即可识别 `invalid_rsql` 并显示 `request_id`。

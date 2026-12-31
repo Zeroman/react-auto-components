@@ -1,3 +1,4 @@
+import { getQueryPreflight } from "../../internal/queryPreflight";
 import { useAutoText } from "../../core/i18n";
 import { isProductionBuild } from "../../core/env";
 import {
@@ -272,11 +273,25 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     }
     return raw;
   }, [props.query, baseQuery, settings.sort, settings.filter, sourceChanged]);
+  const preflight = getQueryPreflight(remoteSource);
+  const [rejection, setRejection] = useState<{
+    source: typeof remoteSource;
+    query: TableQuery;
+    message: string;
+  } | null>(null);
   function changeQuery(patch: Partial<TableQuery>) {
     const next = {
       ...query,
       ...patch,
     };
+    if (patch.filter || patch.sort) {
+      const error = preflight?.(next);
+      if (error) {
+        setRejection({ source: remoteSource, query, message: error.message });
+        return;
+      }
+    }
+    if (rejection) setRejection(null);
     if (props.query !== undefined) {
       // Controlled: propose only. UI/data follow the accepted parent update.
       props.onQueryChange?.(next);
@@ -909,6 +924,18 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
           )}
         </div>
       )}
+      {rejection && rejection.source === remoteSource && rejection.query === query && (
+        <div role="alert" className="auto-error">
+          {tr(rejection.message)}
+          <button
+            type="button"
+            aria-label={tr("Dismiss message")}
+            onClick={() => setRejection(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
       {settingsError && (
         <div role="alert" className="auto-error">
           {tr("Could not save settings: ")}
@@ -1175,6 +1202,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         />
       )}
       <TableDialogs
+        preflight={preflight}
         id={id}
         getId={getId}
         columns={columns}
