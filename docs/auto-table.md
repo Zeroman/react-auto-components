@@ -176,6 +176,13 @@ When switching data sources (`source` or `dataSource` changes), `AutoTable` swit
 
 **Local data exception**: In local controlled mode (`<AutoTable data={rows} />`), row data is managed entirely in caller state. If caller clears state (`setRows([])`) before fetching, `AutoTable` receives an empty array directly. To benefit from smooth in-place SWR transitions, migrate to `dataSource` or `source`.
 
+### Large local datasets
+
+Run `pnpm build && node scripts/bench-table.mjs` with Playwright Chromium installed.
+The benchmark reports median times for filtering and natural sorting of extracted names (five passes), then measures one virtual table mount, a jump to the last row, and retained JS heap after garbage collection. It renders all matches from 10,000 and 100,000 rows. The million-row case filters to 10,000 matches before building the row model. It does not test scrolling through a million matches.
+
+The first selection or row menu lookup builds an index over the entire source, including hidden descendants. The benchmark excludes that interaction. For large interactive datasets, consider server-side filtering and sorting via `dataSource`.
+
 ## Export and settings
 
 `handle.export(format, scope)` resolves even when the status shows an error; the error is not rethrown. `scope` `"filtered"` on a remote table walks every page. A changing or invalid total, unexpected page length or duplicate row key across the export triggers `RAC-TABLE-EXPORT-PAGE` and does not download a partial file.

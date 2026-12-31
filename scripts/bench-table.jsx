@@ -1,0 +1,84 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { AutoTable, compileQuery, emptyQuery } from "../dist/index.js";
+import { defaultSort } from "../src/components/AutoTable/features";
+
+let rows;
+const filter = {
+  kind: "condition",
+  field: "group",
+  operator: "in",
+  value: [0],
+};
+function median(run) {
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    run();
+    return performance.now() - start;
+  });
+  return Math.round(times.sort((a, b) => a - b)[2] * 10) / 10;
+}
+export function prepare(n) {
+  rows = Array.from({ length: n }, (_, id) => ({
+    id,
+    group: id % 100,
+    name: "Item " + ((id * 7919) % n),
+  }));
+  const filterMs = median(() => {
+    if (rows.filter(compileQuery(filter)).length !== n / 100)
+      throw Error("filter");
+  });
+  const sortMs = median(() => {
+    const names = rows.map((r) => r.name).sort(defaultSort.sort);
+    if (names[0] !== "Item 0" || names.at(-1) !== "Item " + (n - 1))
+      throw Error("sort");
+  });
+  return { filterMs, sortMs };
+}
+export async function render() {
+  // Bound row-model memory and stay below Chromium's scroll-height limit.
+  const selective = rows.length > 100000;
+  const matches = selective ? rows.length / 100 : rows.length;
+  const root = createRoot(document.getElementById("root"));
+  const start = performance.now();
+  flushSync(() =>
+    root.render(
+      <AutoTable
+        id="bench"
+        data={rows}
+        rowKey="id"
+        columns={["id", "name", "group"].map((key) => ({ key }))}
+        pagination={false}
+        persistence={false}
+        virtual
+        height={440}
+        query={{
+          filter: selective ? filter : emptyQuery,
+          sort: [],
+          pageIndex: 0,
+          pageSize: 50,
+        }}
+      />,
+    ),
+  );
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  await frame();
+  await frame();
+  const scroll = document.querySelector(".auto-table-scroll");
+  const ready = performance.now();
+  scroll.scrollTop = scroll.scrollHeight;
+  const last = rows.length - (selective ? 100 : 1);
+  while (!document.querySelector(`tr[data-row-id="${last}"]`)) {
+    if (performance.now() - ready > 3000) throw Error("Last row unreachable");
+    await frame();
+  }
+  const domRows = document.querySelectorAll("tr[data-row-id]").length;
+  if (domRows >= matches) throw Error("Virtualization disabled");
+  return {
+    matches,
+    mountMs: Math.round(ready - start),
+    jumpMs: Math.round(performance.now() - ready),
+    domRows,
+  };
+}

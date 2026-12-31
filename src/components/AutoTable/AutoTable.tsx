@@ -405,24 +405,30 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     warnRowKeys(source.rows, rowKey);
   }, [id, services.namespace, source.rows, rowKey]);
   const selectionCache = useRef(new Map<string, T>());
-  const sourceIndex = useMemo(() => {
-    const identify = (row: T) =>
-      typeof rowKey === "function" ? rowKey(row) : String(row[rowKey]);
-    const index = new Map<string, T>();
-    const visit = (items: readonly T[]) => {
-      for (const row of items) {
-        index.set(identify(row), row);
-        const children = props.getChildren?.(row);
-        if (children?.length) visit(children);
-      }
+  const findSourceRow = useMemo(() => {
+    // Filtering can leave only a small fraction of the source on screen.
+    let cached: Map<string, T> | undefined;
+    return (key: string) => {
+      if (cached) return cached.get(key);
+      const identify = (row: T) =>
+        typeof rowKey === "function" ? rowKey(row) : String(row[rowKey]);
+      const index = new Map<string, T>();
+      const visit = (items: readonly T[]) => {
+        for (const row of items) {
+          index.set(identify(row), row);
+          const children = props.getChildren?.(row);
+          if (children?.length) visit(children);
+        }
+      };
+      visit(source.rows);
+      cached = index;
+      return index.get(key);
     };
-    visit(source.rows);
-    return index;
   }, [source.rows, rowKey, props.getChildren]);
   function selectionValues(next: Record<string, true>) {
     return Object.keys(next).flatMap((key) => {
       const row =
-        sourceIndex.get(key) ??
+        findSourceRow(key) ??
         (remoteSource ? selectionCache.current.get(key) : undefined);
       return row ? [row] : [];
     });
@@ -676,7 +682,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       "tr[data-row-id]",
     );
     const id = rowElement?.getAttribute("data-row-id");
-    const row = id ? sourceIndex.get(id) : undefined;
+    const row = id ? findSourceRow(id) : undefined;
     if (!row) {
       event.preventDefault();
       return;

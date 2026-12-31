@@ -250,3 +250,42 @@ test("remote filtered summaries require explicit aggregate values", async () => 
   rerender(<AutoTable {...props} summaryValues={{ amount: 50 }} />);
   expect(container.querySelector("tfoot")).toHaveTextContent("50");
 });
+
+test("selection defers indexing filtered-out subtrees and reuses the index", async () => {
+  const user = userEvent.setup();
+  const hidden = { id: "hidden" };
+  const getChildren = vi.fn((_row: typeof hidden) => undefined);
+  render(
+    <AutoTable
+      id="lazy-index"
+      data={[hidden, { id: "visible" }]}
+      columns={[{ key: "id" }]}
+      rowKey="id"
+      getChildren={getChildren}
+      virtual={false}
+      persistence={false}
+      selection
+      query={{
+        filter: {
+          kind: "condition",
+          field: "id",
+          operator: "in",
+          value: ["visible"],
+        },
+        sort: [],
+        pageIndex: 0,
+        pageSize: 10,
+      }}
+    />,
+  );
+  expect(screen.getByText("visible")).toBeTruthy();
+  expect(getChildren).not.toHaveBeenCalledWith(hidden);
+  const checkbox = screen.getByLabelText("Select row visible");
+  await user.click(checkbox);
+  expect(screen.getByText("1 selected")).toBeVisible();
+  getChildren.mockClear();
+  await user.click(checkbox);
+  await user.click(checkbox);
+  expect(screen.getByText("1 selected")).toBeVisible();
+  expect(getChildren).not.toHaveBeenCalledWith(hidden);
+});
