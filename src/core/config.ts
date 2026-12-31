@@ -1,3 +1,4 @@
+import { duplicateField } from "./fieldAnalysis";
 import { RacError } from "./errors";
 import type { AnyField, Field, Option, StorageAdapter } from "./types";
 export function resolve<V, T>(
@@ -83,12 +84,7 @@ export function defaults<T extends object>(
   for (const f of fields) {
     if (!f.name) continue;
     if (seen.has(f.name))
-      throw new RacError(
-        "AutoForm",
-        "RAC-FIELD-DUPLICATE",
-        `fields contains a duplicate name "${f.name}".`,
-        "Give every named field a unique name. Title, tip, append, and button fields have no name and are skipped.",
-      );
+      throw new RacError("AutoForm", ...duplicateField(f.name));
     seen.add(f.name);
     if (f.defaultValue !== undefined)
       entries.set(f.name, cloneValue(f.defaultValue));

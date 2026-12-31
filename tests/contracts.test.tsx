@@ -10,6 +10,7 @@ import { useAutoDialog } from "../src/components/AutoDialog";
 import { defaults, unsafeField } from "../src/core/config";
 import { serializeRsql, buildQuery } from "../src/core/query";
 import {
+  analyzeFields,
   createJsonDataSource,
   createRestDataSource,
   serializeZmApiRsql,
@@ -343,4 +344,34 @@ test("copyText reports a missing Clipboard API instead of throwing", async () =>
     if (own) Object.defineProperty(navigator, "clipboard", own);
     else delete (navigator as { clipboard?: unknown }).clipboard;
   }
+});
+
+test("static field diagnostics include stable repairs and documentation anchors", () => {
+  const diagnostics = analyzeFields(
+    [
+      { name: "count", type: "integer", min: 5, max: 2 },
+      { name: "user", component: "missing" },
+      { name: "q", search: { searchFields: [] } },
+    ],
+    { components: {} },
+  );
+  expect(diagnostics.map((d) => d.message.split("\n").slice(0, 3))).toEqual([
+    [
+      "[FieldSchema] fields[0] has min 5 greater than max 2.",
+      "Fix: Set min to a value less than or equal to max.",
+      "Code: RAC-FIELD-BOUNDS",
+    ],
+    [
+      '[FieldSchema] fields[1] references unregistered component "missing".',
+      "Fix: Register the component in AutoConfigProvider config.fields or correct the component key.",
+      "Code: RAC-FIELD-COMPONENT",
+    ],
+    [
+      "[FieldSchema] fields[2] has an empty search.searchFields list.",
+      "Fix: Provide at least one query key or omit searchFields to use the field name.",
+      "Code: RAC-FIELD-SEARCH-TARGET",
+    ],
+  ]);
+  for (const entry of diagnostics)
+    expect(entry.message).toMatch("docs/errors.md#" + entry.code.toLowerCase());
 });

@@ -51,6 +51,24 @@ AutoFocus 的 `target` 不是有效的 CSS 选择器。在注册或更新选项�
 
 修复：名字唯一。`title`、`tip`、`append`、`button` 没有名字，不参与检查。
 
+## RAC-FIELD-BOUNDS
+
+`analyzeFields` 发现内置整数、浮点数或百分比字段的数值下限高于上限。
+
+修复：让 `min` 小于或等于 `max`。
+
+## RAC-FIELD-COMPONENT
+
+`analyzeFields` 在提供的 `components` 注册表自身属性中没有找到对应的控件函数。显式指定的 `render` 优先。
+
+修复：更正控件键，或传入包含上层 Provider 注册项的完整注册表。
+
+## RAC-FIELD-SEARCH-TARGET
+
+`analyzeFields` 发现 `search.searchFields` 列表为空，或搜索目标不在提供的 `searchKeys` 中。
+
+修复：提供有效的查询键。省略 `searchFields` 时使用字段名。
+
 ## RAC-FORM-DRAFT-KEY
 
 `AutoForm` 的 `draftKey` 在表单保持挂载时被修改。草稿只在挂载时读取一次，后续编辑仍写入打开时的键。开发环境警告。

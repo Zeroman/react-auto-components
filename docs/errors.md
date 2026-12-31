@@ -51,6 +51,24 @@ Two fields share a `name`. Thrown from `defaults` while the form mounts.
 
 Fix: unique names. `title`, `tip`, `append`, and `button` have no name and are skipped.
 
+## RAC-FIELD-BOUNDS
+
+`analyzeFields` found a numeric minimum above the maximum on a built-in integer, float or percentage field.
+
+Fix: set `min` less than or equal to `max`.
+
+## RAC-FIELD-COMPONENT
+
+`analyzeFields` could not resolve a component to an own function in the supplied `components` registry. An explicit `render` takes precedence.
+
+Fix: correct the key or supply the complete registry including inherited provider registrations.
+
+## RAC-FIELD-SEARCH-TARGET
+
+`analyzeFields` found an empty `search.searchFields` list or a target outside the supplied `searchKeys`.
+
+Fix: provide valid query keys. Omit `searchFields` to target the field name.
+
 ## RAC-FORM-DRAFT-KEY
 
 `AutoForm` `draftKey` changed while the form stayed mounted. The draft is read once on mount, and the opening key keeps receiving edits. Development warning.

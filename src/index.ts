@@ -3,6 +3,12 @@ export * from "./core/registry";
 export * from "./core/testid";
 export * from "./core/errors";
 export * from "./core/config";
+export {
+  analyzeFields,
+  type FieldAnalysisOptions,
+  type FieldDiagnostic,
+  type FieldSchema,
+} from "./core/fieldAnalysis";
 export * from "./core/query";
 export * from "./core/capabilities";
 export {

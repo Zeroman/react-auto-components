@@ -55,7 +55,7 @@ function EditButton() {
 | `closeOnBackdrop` | Default `true`. Set `false` to disable backdrop dismissal. |
 | `closeOnEscape` | Default `true`. Set `false` to disable Escape dismissal. |
 | `preventDataLoss` | Default `false`. Blocks backdrop dismissal and allows Escape only while the internal form is untouched. Explicit close/cancel and programmatic close still run `beforeClose`; content-only dialogs are always untouched. |
-| `draftKey` | Persists the draft at `${namespace}:draft:${draftKey}` until a successful submit removes it. Omit it and nothing is stored. While the dialog stays open, `draftKey` is the record identity: switching to a different key remounts with that record's stored draft or `defaultValue`, and the same key preserves current edits. |
+| `draftKey` | Persists the draft at `${namespace}:draft:${draftKey}` until a successful submit removes it. Cleanup only removes a draft that still matches the one read when the dialog opened. Omit it and nothing is stored. While the dialog stays open, `draftKey` is the record identity: switching to a different key remounts with that record's stored draft or `defaultValue`, and the same key preserves current edits. |
 | `showReset` | Shows the form reset control. |
 | `hideFooter` | Hides the default confirm / cancel row. Use `footer` to draw your own. |
 | `confirmLabel`, `cancelLabel` | Replace the built-in action labels. The defaults are translated through `config.t`. |

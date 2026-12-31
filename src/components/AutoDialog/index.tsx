@@ -13,7 +13,7 @@ import {
 } from "react";
 import { AutoForm, type AutoFormHandle } from "../AutoForm";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
-import { defaults, equal, errorMessage } from "../../core/config";
+import { cloneValue, defaults, equal, errorMessage } from "../../core/config";
 import { RacError } from "../../core/errors";
 import { useLibraryStyles } from "../../core/dev";
 import type { ComponentSize, Field } from "../../core/types";
@@ -244,12 +244,15 @@ function ManagedDialog<T extends object>({
   const key = options.draftKey
     ? `${services.namespace}:draft:${options.draftKey}`
     : undefined;
+  // A second dialog or browser tab may replace this draft before submit
+  // or beforeClose finishes. Only clear the version we opened.
+  const [openingDraft] = useState(() =>
+    key ? cloneValue(services.storage.get(key)) : undefined,
+  );
   const [values, setValues] = useState(() =>
     defaults<T>(
       options.fields ?? [],
-      (key
-        ? (services.storage.get(key) as Partial<T> | undefined)
-        : undefined) ?? options.defaultValue,
+      (openingDraft as Partial<T> | undefined) ?? options.defaultValue,
     ),
   );
   const current = useLatestRef(values);
@@ -297,8 +300,13 @@ function ManagedDialog<T extends object>({
         return false;
       if (!mounted.current) return false;
       if (key) {
-        if (reason === "submit") services.storage.remove(key);
-        else services.storage.set(key, current.current);
+        if (reason === "submit") {
+          if (
+            openingDraft !== undefined &&
+            equal(services.storage.get(key), openingDraft)
+          )
+            services.storage.remove(key);
+        } else services.storage.set(key, current.current);
       }
       remove(reason);
       options.onClose?.(reason, context);

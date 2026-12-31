@@ -1,30 +1,7 @@
 import { useEffect } from "react";
-import { devWarn, resetDevWarnings, valueKind } from "./errors";
+import { devWarn, resetDevWarnings } from "./errors";
 import { isProductionBuild } from "./env";
-import type { ChoiceFieldType } from "./types";
-
-/** The field props dev mode can check without knowing T. */
-interface WarnField {
-  name?: string;
-  type?: string;
-  virtual?: boolean;
-  options?: unknown;
-  loadOptions?: unknown;
-  render?: unknown;
-  component?: string;
-  defaultValue?: unknown;
-  match?: string;
-  search?: { match?: string };
-}
-
-const CHOICE = new Set<ChoiceFieldType>([
-  "select",
-  "select-v2",
-  "virtual-select",
-  "radio",
-  "checkbox",
-  "cascader",
-]);
+import { checkField, type FieldSchema } from "./fieldAnalysis";
 
 let styleChecked = false;
 
@@ -34,84 +11,20 @@ export function resetDevChecks() {
   styleChecked = false;
 }
 
-function isPair(value: unknown): boolean {
-  return Array.isArray(value) && value.length === 2;
-}
-
 /**
  * Warn for field contracts that `AnyField` / `unsafeField` can bypass.
  * `values` is the current form value, so a controlled scalar on a date range is visible.
  */
 export function warnFields(
   component: string,
-  fields: readonly WarnField[] | undefined,
+  fields: readonly FieldSchema[] | undefined,
   values?: object,
 ) {
   if (!fields) return;
   const record = values as Record<string, unknown> | undefined;
-  for (const field of fields) {
-    const name = field.name ?? "(unnamed)";
-    const missingOptions =
-      field.options == null ||
-      (Array.isArray(field.options) && field.options.length === 0);
-    const supportsLoadOptions =
-      field.type === "select" ||
-      field.type === "auto-select" ||
-      field.type === "select-v2" ||
-      field.type === "virtual-select";
-    if (
-      field.type &&
-      missingOptions &&
-      (CHOICE.has(field.type as ChoiceFieldType) ||
-        field.type === "auto-select") &&
-      !(supportsLoadOptions && field.loadOptions)
-    ) {
-      devWarn(
-        component,
-        "RAC-FIELD-OPTIONS",
-        `fields["${name}"] type="${field.type}" has no options.`,
-        "Pass options: Option[] or options(values). autocomplete may omit options; select, select-v2, radio, checkbox, and cascader may not.",
-      );
-    }
-    if (field.type === "custom" && !field.render && !field.component) {
-      devWarn(
-        component,
-        "RAC-FIELD-CUSTOM",
-        `fields["${name}"] type="custom" has neither render nor component.`,
-        "Pass render(context) or component: a key registered on AutoConfigProvider config.fields.",
-      );
-    }
-    // The live value wins over `defaultValue`: a host may patch a scalar into
-    // an uncontrolled form after mount, and that is the value in effect.
-    const live = field.name ? record?.[field.name] : undefined;
-    const sample =
-      live !== undefined
-        ? live
-        : field.defaultValue !== undefined
-          ? field.defaultValue
-          : undefined;
-    if (
-      (field.type === "daterange" || field.type === "datetimerange") &&
-      sample !== undefined &&
-      !isPair(sample)
-    ) {
-      devWarn(
-        component,
-        "RAC-FIELD-RANGE",
-        `fields["${name}"] type="${field.type}" value is ${valueKind(sample)}, not a two-item array.`,
-        'Store [start, end]. dateValue "string" uses YYYY-MM-DD; "timestamp" uses epoch milliseconds. Null is an open end.',
-      );
-    }
-    const match = field.search?.match ?? field.match;
-    if (match === "between" && sample !== undefined && !isPair(sample)) {
-      devWarn(
-        component,
-        "RAC-FIELD-BETWEEN",
-        `fields["${name}"] match="between" value is ${valueKind(sample)}, not a two-item array.`,
-        "Store [from, to] on this field. A scalar never matches a between query.",
-      );
-    }
-  }
+  const report = (code: string, problem: string, fix: string) =>
+    devWarn(component, code, problem, fix);
+  for (const field of fields) checkField(field, record, report);
 }
 
 export function warnRowKeys<T extends object>(
@@ -186,7 +99,7 @@ export function useLibraryStyles() {
 
 export function useFieldWarnings(
   component: string,
-  fields: readonly WarnField[] | undefined,
+  fields: readonly FieldSchema[] | undefined,
   values?: object,
 ) {
   useEffect(() => {

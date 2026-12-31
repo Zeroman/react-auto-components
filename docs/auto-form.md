@@ -44,6 +44,25 @@ const fields: Field<Draft>[] = [
 <AutoForm<Draft> fields={fields} onSubmit={async (value) => save(value)} />;
 ```
 
+### Check field schemas before mounting
+
+Use `analyzeFields(fields, options?)` in Node or the browser. The example flags the misspelled query key `titel` and fails a CI check.
+
+```ts
+import { analyzeFields } from "@zeroman.yang/react-auto-components";
+
+const diagnostics = analyzeFields(
+  [{ name: "keyword", search: { searchFields: ["title", "titel"] } }],
+  { searchKeys: ["title", "owner"] },
+);
+for (const issue of diagnostics) console.log(issue.index, issue.message);
+if (diagnostics.some(issue => issue.severity === "error")) process.exitCode = 1;
+```
+
+The function returns all diagnostics in input order without logging or invoking field callbacks. Each has a zero-based `index`, optional `name`, `severity`, `code`, `problem`, `fix` and formatted `message`. Missing options are warnings. The remaining checks report errors.
+
+Pass `values` to check a sample record against range contracts, `components` for the effective widget registry, and `searchKeys` for the allowed row keys before transport mapping. Omit the registry or key list to skip those lookups. Explicitly empty search targets are always diagnosed. See [field diagnostics](errors.md#rac-field-options). Dynamic dependencies inside functions still require runtime tests. This API expects field descriptors, not arbitrary JSON.
+
 ## Behavior and props
 
 | Prop                        | Behavior                                                                                                                                                                                                                                                     |
@@ -51,7 +70,7 @@ const fields: Field<Draft>[] = [
 | `fields`                    | `readonly Field<T>[]`. Omitted `type` is a text input. Duplicate `name` throws `RAC-FIELD-DUPLICATE` while mounting.                                                                                                                                         |
 | `value`                     | Controlled value. When it differs from internal state the form copies it and clears errors. If the parent ignores `onChange`, the input snaps back.                                                                                                          |
 | `defaultValue`              | Uncontrolled seed and the reset target. Field `defaultValue` fills omitted or `undefined` keys. Mutable data (plain objects, arrays, dates, maps, sets, regular expressions) is copied; `File`, `Blob`, functions and other class instances retain identity. |
-| `draftKey`                  | Restores edits after unmount from `${namespace}:form-draft:${draftKey}`. A saved draft wins over the opening controlled/uncontrolled values. Only edits that differ from the current clean values (opening value, reset or submit target, or a value pushed by a controlled owner) are saved, so a form that was never edited writes nothing. Successful submit, reset, and reverting to clean values remove it. A controlled form reports the restored draft once through `onChange` so `value` catches up. Fix the key for the instance: key the form per record (`key={recordId}`) instead of changing `draftKey` in place (`RAC-FORM-DRAFT-KEY`). |
+| `draftKey`                  | Restores edits after unmount from `${namespace}:form-draft:${draftKey}`. A saved draft wins over the opening controlled/uncontrolled values. Only edits that differ from the current clean values (opening value, reset or submit target, or a value pushed by a controlled owner) are saved, so a form that was never edited writes nothing. Successful submit, reset, and reverting to clean values remove the matching stored draft. A late submission leaves later edits and a different stored draft intact. A controlled form reports the restored draft once through `onChange` so `value` catches up. Fix the key for the instance: key the form per record (`key={recordId}`) instead of changing `draftKey` in place (`RAC-FORM-DRAFT-KEY`). |
 | `draftVersion`              | String or number, default `1`. Change it to invalidate drafts from an older schema or record format. |
 | `draftStorage`              | `"session"` (default) or `"local"` browser storage. Storage denial, quota errors, and corrupt JSON leave the form working in memory. |
 | `onChange`                  | Called after every accepted edit, including patches from a field `onChange`.                                                                                                                                                                                 |
@@ -63,6 +82,12 @@ const fields: Field<Draft>[] = [
 | `actions`                   | Built-in submit and reset. Default `true`. Set `false` when the parent draws the buttons (search and dialog do this).                                                                                                                                        |
 | `submitLabel`, `resetLabel` | Replace the built-in labels. The defaults are translated through `config.t`.                                                                                                                                                                                 |
 | Label props                 | `labelPosition` default `"top"`. `labelWidth` default `"auto"` (measured, capped at 45% of the field). `size` and `density` fall back to `AutoConfigProvider`.                                                                                               |
+
+### Large forms
+
+Keep field definitions and layout objects stable between edits. Replace them when their configuration changes. AutoForm writes changed values, including patches from field callbacks, and still supplies the complete snapshot to `onChange`. Unchanged built-in controls can skip rendering. Custom renderers, registered widgets, actions and dynamic option functions can read other fields, so they receive updated snapshots.
+
+Run `pnpm build && node scripts/bench-form.mjs` with Playwright Chromium installed. The benchmark edits one prefilled field, patches a second and checks a dependent disabled state. It reports five-sample medians after two warmups for 100, 500 and 1,000 fields. `notifyMs` measures time to the change callback, `syncMs` includes the synchronous React commit and layout, and `tipRenders` counts field tip wrapper renders. These timings exclude browser paint and network work.
 
 ## When a callback throws
 

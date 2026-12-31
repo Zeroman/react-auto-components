@@ -1,4 +1,6 @@
-import { AutoTip } from "../../internal/AutoTip";
+import { analyzeFields } from "../../core/fieldAnalysis";
+import { isProductionBuild } from "../../core/env";
+import { useLatestRef } from "../../internal/useLatestRef";
 import { useAutoText } from "../../core/i18n";
 import { useForm, useStore } from "@tanstack/react-form";
 import {
@@ -7,42 +9,42 @@ import {
   useId,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { defaults, equal, resolve, errorMessage } from "../../core/config";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
-import { racTestId } from "../../core/testid";
 import { devWarn } from "../../core/errors";
 import { useFieldWarnings, useLibraryStyles } from "../../core/dev";
-import {
-  isDisplayItem,
-  type Values,
-  type StorageAdapter,
-} from "../../core/types";
+import { type Values } from "../../core/types";
 import { validateFields } from "../../core/validation";
 import type { AutoFormProps } from "./types";
-import { FormField } from "./FormField";
+import { GridField } from "./GridField";
 
-function draftStore(kind: "session" | "local"): StorageAdapter {
+function draftStore(kind: "session" | "local") {
   const storage = kind === "session" ? "sessionStorage" : "localStorage";
   return {
-    get(key) {
+    get(key: string) {
       try {
         const raw = globalThis[storage]?.getItem(key);
-        return raw ? JSON.parse(raw) : undefined;
+        return raw ? { raw, data: JSON.parse(raw) as unknown } : undefined;
       } catch {
         return undefined;
       }
     },
-    set(key, value) {
+    set(key: string, value: object) {
       try {
-        globalThis[storage]?.setItem(key, JSON.stringify(value));
+        const serialized = JSON.stringify(value);
+        globalThis[storage]?.setItem(key, serialized);
+        return serialized;
       } catch {}
     },
-    remove(key) {
+    removeIfUnchanged(key: string, expected: string | undefined) {
+      if (expected === undefined) return;
       try {
-        globalThis[storage]?.removeItem(key);
+        const store = globalThis[storage];
+        if (store?.getItem(key) === expected) store.removeItem(key);
       } catch {}
     },
   };
@@ -123,16 +125,24 @@ export function AutoForm<T extends object>({
     draftStorage === "local" ? localDrafts : sessionDrafts;
   const [boot] = useState(() => {
     const base = defaults<T>(fields, value ?? defaultValue);
-    const saved = savedDraftKey
-      ? readDraft<T>(savedDraftStore.get(savedDraftKey), draftVersion)
+    const entry = savedDraftKey
+      ? savedDraftStore.get(savedDraftKey)
       : undefined;
-    return { base, restored: saved ? defaults<T>(fields, saved) : null };
+    const saved = readDraft<T>(entry?.data, draftVersion);
+    return {
+      base,
+      restored: saved ? defaults<T>(fields, saved) : null,
+      raw: saved ? entry?.raw : undefined,
+    };
   });
   // Values that are not a draft: the opening value, the last reset or submit
   // target, or the last value a controlled owner pushed. Edits are saved only
   // while they differ from it, so a form that was never edited writes nothing
   // and cannot shadow a later `value` / `defaultValue` with stale values.
   const clean = useRef(boot.base);
+  // Keep the exact serialized value written by this form, including JSON
+  // conversions of dates and other non-primitive fields.
+  const writtenDraft = useRef(boot.raw);
   // A restored draft outranks the opening controlled `value` until the owner
   // re-renders with a new one; it is told once through `onChange` below.
   const pendingDraft = useRef(boot.restored);
@@ -166,6 +176,28 @@ export function AutoForm<T extends object>({
     busy = useRef(false);
   const node = useRef<HTMLFormElement>(null);
   const mounted = useRef(true);
+  const visible = fields.map(
+    (f) => !resolve(f.hidden, values, false) && services.canAccess(f),
+  );
+  // DevTools reads only the committed schema, on demand, without serializing values.
+  useIsomorphicLayoutEffect(() => {
+    if (isProductionBuild || !node.current) return;
+    const element = node.current;
+    const key = Symbol.for("rac.form.diagnostics");
+    Object.defineProperty(element, key, {
+      configurable: true,
+      value: () =>
+        analyzeFields(fields.filter((_, index) => visible[index]), {
+          components: services.fields,
+          values: value ?? values,
+        }),
+    });
+    return () => {
+      Reflect.deleteProperty(element, key);
+    };
+  });
+  const labelVisibility =
+    isAutoWidth && labelPosition === "left" ? visible.join(",") : undefined;
   useIsomorphicLayoutEffect(() => {
     if (!isAutoWidth || labelPosition !== "left" || !node.current) {
       return;
@@ -181,24 +213,29 @@ export function AutoForm<T extends object>({
       if (!labels.length) return;
       let max = 0;
       let available = Infinity;
-      labels.forEach((label) => {
-        if (!label.getClientRects().length) return;
-        const range = formEl.ownerDocument.createRange();
-        if (typeof range.getBoundingClientRect !== "function") return;
-        // Measure natural width even when the displayed label wraps.
-        const previousWhiteSpace = label.style.whiteSpace;
-        try {
+      const range = formEl.ownerDocument.createRange();
+      if (typeof range.getBoundingClientRect !== "function") return;
+      // Batch writes before layout reads so wrapped labels require one layout
+      // pass for the whole grid instead of a forced reflow per label.
+      const previous = Array.from(labels, (label) => label.style.whiteSpace);
+      try {
+        labels.forEach((label) => {
           label.style.whiteSpace = "nowrap";
+        });
+        labels.forEach((label) => {
+          if (!label.getClientRects().length) return;
           range.selectNodeContents(label);
           max = Math.max(max, Math.ceil(range.getBoundingClientRect().width));
-        } finally {
-          label.style.whiteSpace = previousWhiteSpace;
-        }
-        available = Math.min(
-          available,
-          label.parentElement!.getBoundingClientRect().width * 0.45,
-        );
-      });
+          available = Math.min(
+            available,
+            label.parentElement!.getBoundingClientRect().width * 0.45,
+          );
+        });
+      } finally {
+        labels.forEach((label, i) => {
+          label.style.whiteSpace = previous[i];
+        });
+      }
       if (max > 0 && available > 0) {
         const width = Math.min(max, Math.floor(available));
         setAutoLabelWidth((prev) => (prev === width ? prev : width));
@@ -214,7 +251,7 @@ export function AutoForm<T extends object>({
     isAutoWidth,
     labelPosition,
     fields,
-    values,
+    labelVisibility,
     size,
     density,
     columns,
@@ -264,8 +301,14 @@ export function AutoForm<T extends object>({
   }, [value, values, form]);
   useEffect(() => {
     if (!savedDraftKey) return;
-    if (equal(values, clean.current)) savedDraftStore.remove(savedDraftKey);
-    else savedDraftStore.set(savedDraftKey, { version: draftVersion, values });
+    if (equal(values, clean.current)) {
+      savedDraftStore.removeIfUnchanged(savedDraftKey, writtenDraft.current);
+      writtenDraft.current = undefined;
+    } else
+      writtenDraft.current = savedDraftStore.set(savedDraftKey, {
+        version: draftVersion,
+        values,
+      });
   }, [savedDraftKey, savedDraftStore, draftVersion, values]);
   function update(name: string, next: unknown) {
     if (disabled || readOnly) return;
@@ -283,8 +326,15 @@ export function AutoForm<T extends object>({
         ...result,
         ...patch,
       };
-    for (const [key, v] of Object.entries(result)) form.setFieldValue(key, v);
+    // Each store write copies the values object. Preserve explicit undefined
+    // and signed zero without rewriting the other prefilled fields.
+    const current = form.state.values;
+    for (const [key, v] of Object.entries(result)) {
+      if (!Object.hasOwn(current, key) || !Object.is(current[key], v))
+        form.setFieldValue(key, v);
+    }
     setErrors((e) => {
+      if (!Object.hasOwn(e, name)) return e;
       const copy = {
         ...e,
       };
@@ -321,7 +371,9 @@ export function AutoForm<T extends object>({
     const target = next ?? defaults<T>(fields, defaultValue);
     clean.current = target;
     pendingDraft.current = null;
-    if (savedDraftKey) savedDraftStore.remove(savedDraftKey);
+    if (savedDraftKey)
+      savedDraftStore.removeIfUnchanged(savedDraftKey, writtenDraft.current);
+    writtenDraft.current = undefined;
     setResetEpoch((epoch) => epoch + 1);
     validation.current++;
     form.reset(target as Values, {
@@ -363,9 +415,18 @@ export function AutoForm<T extends object>({
     try {
       if (await validate()) {
         const submitted = { ...form.state.values } as T;
+        const submittedRevision = revision.current;
+        const draft = writtenDraft.current;
         await onSubmit?.(submitted);
+        if (
+          revision.current !== submittedRevision ||
+          writtenDraft.current !== draft
+        )
+          return;
         clean.current = submitted;
-        if (savedDraftKey) savedDraftStore.remove(savedDraftKey);
+        if (savedDraftKey)
+          savedDraftStore.removeIfUnchanged(savedDraftKey, draft);
+        writtenDraft.current = undefined;
       }
     } catch (e) {
       if (mounted.current) setSubmitError(errorMessage(e));
@@ -374,14 +435,41 @@ export function AutoForm<T extends object>({
       if (mounted.current) setSubmitting(false);
     }
   }
-  const effectiveClassNames = {
-    ...services.form.classNames,
-    ...propsClassNames,
-  };
-  const effectiveStyles = {
-    ...services.form.styles,
-    ...propsStyles,
-  };
+  const updateRef = useLatestRef(update);
+  const effectiveClassNames = useMemo(
+    () => ({ ...services.form.classNames, ...propsClassNames }),
+    [services.form.classNames, propsClassNames],
+  );
+  const effectiveStyles = useMemo(
+    () => ({ ...services.form.styles, ...propsStyles }),
+    [services.form.styles, propsStyles],
+  );
+  const layout = useMemo(
+    () => ({
+      columns,
+      tipComponent,
+      size,
+      density,
+      readOnly,
+      resetEpoch,
+      trackUpload,
+      effectiveClassNames,
+      effectiveStyles,
+      update: (name: string, value: unknown) => updateRef.current(name, value),
+    }),
+    [
+      columns,
+      tipComponent,
+      size,
+      density,
+      readOnly,
+      resetEpoch,
+      trackUpload,
+      effectiveClassNames,
+      effectiveStyles,
+      updateRef,
+    ],
+  );
 
   return (
     <form
@@ -430,168 +518,22 @@ export function AutoForm<T extends object>({
           } as React.CSSProperties
         }
       >
-        {fields.map((f, i) => {
-          if (resolve(f.hidden, values, false) || !services.canAccess(f))
-            return null;
-          const name = f.name;
-          const fieldId = `${id}-${name ?? i}`;
-          const structural = isDisplayItem(f);
-          const hasHelp =
-            !structural && f.tip != null && f.tip !== false && f.tip !== "";
-          const helpId = hasHelp ? `${fieldId}-help` : undefined;
-          const fLabel = "label" in f ? f.label : undefined;
-          const label =
-            !structural && "lang" in f && f.lang
-              ? services.t(f.lang, fLabel)
-              : (fLabel ?? name);
-          const fieldClassNames = f.classNames;
-          const fieldStyles = f.styles;
-
-          const rootClass = [
-            "auto-field",
-            f.className,
-            effectiveClassNames.root,
-            fieldClassNames?.root,
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          const rootStyle = {
-            gridColumn: f.lineBreak
-              ? "1 / -1"
-              : `span ${Math.min(f.span ?? 1, columns)}`,
-            ...effectiveStyles.root,
-            ...fieldStyles?.root,
-            ...f.style,
-          };
-
-          const labelClass =
-            [effectiveClassNames.label, fieldClassNames?.label]
-              .filter(Boolean)
-              .join(" ") || undefined;
-
-          const labelStyle = {
-            ...effectiveStyles.label,
-            ...fieldStyles?.label,
-          };
-
-          const controlClass = [
-            "auto-field-control",
-            effectiveClassNames.control,
-            fieldClassNames?.control,
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          const controlStyle = {
-            ...effectiveStyles.control,
-            ...fieldStyles?.control,
-          };
-
-          const errorClass = [
-            "auto-error",
-            effectiveClassNames.error,
-            fieldClassNames?.error,
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          const errorStyle = {
-            ...effectiveStyles.error,
-            ...fieldStyles?.error,
-          };
-
-          const tipClass = [
-            "auto-tip-marker",
-            effectiveClassNames.tip,
-            fieldClassNames?.tip,
-          ]
-            .filter(Boolean)
-            .join(" ");
-          const tipMarkerStyle = {
-            ...effectiveStyles.tip,
-            ...fieldStyles?.tip,
-          };
-
-          return (
-            <AutoTip
-              key={name ?? i}
-              content={hasHelp ? f.tip : undefined}
-              tipComponent={f.tipComponent ?? tipComponent}
-            >
-              <div
-                data-field={name}
-                data-field-type={
-                  structural ? undefined : ("type" in f && f.type) || "input"
+        {fields.map(
+          (f, i) =>
+            visible[i] && (
+              <GridField
+                key={f.name ?? i}
+                fieldId={`${id}-${f.name ?? i}`}
+                field={f}
+                layout={layout}
+                values={values}
+                error={f.name ? errors[f.name] : undefined}
+                disabled={
+                  disabled || submitting || resolve(f.disabled, values, false)
                 }
-                data-field-required={structural ? undefined : !!f.required}
-                data-testid={name ? racTestId("field", name) : undefined}
-                className={rootClass}
-                style={rootStyle}
-              >
-                {!structural && (
-                  <label
-                    htmlFor={fieldId}
-                    className={labelClass}
-                    style={labelStyle}
-                  >
-                    {label}
-                    {f.required && <span aria-hidden="true"> *</span>}
-                    {hasHelp && (
-                      <span
-                        className={tipClass}
-                        style={tipMarkerStyle}
-                        aria-hidden="true"
-                      >
-                        {" "}
-                        ⓘ
-                      </span>
-                    )}
-                  </label>
-                )}
-                <div className={controlClass} style={controlStyle}>
-                  <FormField
-                    resetEpoch={resetEpoch}
-                    onUploadPending={trackUpload}
-                    field={f}
-                    size={size}
-                    density={density}
-                    classNames={effectiveClassNames}
-                    styles={effectiveStyles}
-                    context={{
-                      id: fieldId,
-                      value: name ? values[name] : undefined,
-                      values,
-                      onChange: (v) => name && update(name, v),
-                      disabled:
-                        disabled ||
-                        submitting ||
-                        resolve(f.disabled, values, false),
-                      error: name ? errors[name] : undefined,
-                      describedBy: helpId,
-                    }}
-                    readOnly={readOnly}
-                  />
-                  {hasHelp && (
-                    <span id={helpId} hidden>
-                      {f.tip}
-                    </span>
-                  )}
-                  {name && errors[name] && (
-                    <span
-                      className={errorClass}
-                      style={errorStyle}
-                      id={`${fieldId}-error`}
-                      role="alert"
-                    >
-                      {errors[name]}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </AutoTip>
-          );
-        })}
+              />
+            ),
+        )}
       </div>
       {children}
       {submitError && (
