@@ -355,11 +355,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       apply: draft || edit || deleting || (props.query && !props.onQueryChange)
         ? undefined
         : commitQuery,
-      status: source.loading
-        ? "loading"
-        : source.failed
-          ? "error"
-          : source.resolved ? "ready" : "loading",
+      status: source.status,
     },
   );
   const definitions = useMemo<ColumnDef<typeof features, T>[]>(
@@ -628,21 +624,13 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     : table.getPrePaginatedRowModel().rows.length;
   const pages = Math.max(1, Math.ceil(total / query.pageSize));
   useEffect(() => {
-    if (!pagination || !source.resolved || source.loading || source.error)
-      return;
+    if (!pagination || source.status !== "ready") return;
     const pageIndex = Math.max(0, Math.min(query.pageIndex, pages - 1));
     if (pageIndex !== query.pageIndex)
       changeQuery({
         pageIndex,
       });
-  }, [
-    pagination,
-    source.resolved,
-    source.loading,
-    source.error,
-    pages,
-    query.pageIndex,
-  ]);
+  }, [pagination, source.status, pages, query.pageIndex]);
   const colCount =
     ordered.length +
     (selection ? 1 : 0) +
@@ -716,9 +704,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       data-page-index={query.pageIndex}
       data-page-size={query.pageSize}
       data-total={total}
-      data-load-state={
-        source.loading ? "loading" : source.error ? "error" : "ready"
-      }
+      data-load-state={source.status}
       data-row-key={typeof rowKey === "function" ? undefined : String(rowKey)}
       data-size={size}
       data-density={density}
@@ -923,7 +909,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
           </div>
         ))}
       {sortTagsLayout === "separate" && sortTags}
-      {source.error && (
+      {source.status === "error" && (
         <div role="alert" className="auto-error">
           {source.error}{" "}
           {source.errorCode === "invalid_rsql" ? (

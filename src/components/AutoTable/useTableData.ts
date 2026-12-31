@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DataSource, TableQuery } from "./types";
 import { cloneValue, errorMessage } from "../../core/config";
 import { apiProblemMeta } from "../../core/errors";
@@ -21,80 +21,79 @@ export function serializeQueryKey(query: TableQuery): string {
   );
 }
 
+const emptyRows: never[] = [];
+
 export function useTableData<T extends object>(
   data: readonly T[] | undefined,
   source: DataSource<T> | undefined,
   query: TableQuery,
 ) {
-  const [remote, setRemote] = useState<{ rows: T[]; total: number }>({
-    rows: [],
-    total: 0,
-  });
-  const [settledQuery, setSettledQuery] = useState<string | null>(null);
-  const [settledSource, setSettledSource] = useState<unknown>(null);
-  const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState<{
-    queryKey: string;
-    source: typeof source;
-    message: string;
-    errorCode?: string;
-  } | null>(null);
   const [version, setVersion] = useState(0);
-  const queryRef = useRef(query);
-  queryRef.current = query;
   const queryKey = serializeQueryKey(query);
-  const enabled = !!source;
+  // A refresh or A → B → A starts a distinct request, even for an identical key.
+  const request = useMemo(
+    () => ({ source, queryKey, version }),
+    [source, queryKey, version],
+  );
+  const [settled, setSettled] = useState<{
+    request: typeof request;
+    rows: T[];
+    total: number;
+    failure?: { message: string; errorCode?: string };
+  } | null>(null);
+  const queryRef = useRef(query);
   useEffect(() => {
-    if (!enabled) return;
+    queryRef.current = query;
+  }, [query]);
+  useEffect(() => {
+    const load = request.source;
+    if (!load) {
+      // A local dataset ends the previous remote retention window.
+      setSettled(null);
+      return;
+    }
     const c = new AbortController();
-    setLoading(true);
-    setFailure(null);
-    // Preserve Date instances and undefined items instead of JSON round-tripping.
     const snapshot = cloneValue(queryRef.current);
-    // The effect re-runs whenever `source` changes, so the closure always
-    // holds the source this fetch belongs to (paired with `c` in the cleanup).
-    Promise.resolve()
-      .then(() => source!(snapshot, { signal: c.signal }))
-      .then((result) => {
-        if (!c.signal.aborted) {
-          setRemote(result);
-          setSettledQuery(queryKey);
-          // The wrapper stores the source itself; passing `source` directly
-          // would make React call it as a state updater.
-          setSettledSource(() => source);
-        }
-      })
-      .catch((e) => {
+    const run = async () => {
+      if (c.signal.aborted) return;
+      try {
+        const result = await load(snapshot, { signal: c.signal });
+        if (c.signal.aborted) return;
+        setSettled({ request, rows: result.rows, total: result.total });
+      } catch (e) {
         if (c.signal.aborted) return;
         const meta = apiProblemMeta(e);
-        if (meta.errorCode === "invalid_rsql") {
-          const base = meta.detail || errorMessage(e);
-          setFailure({
-            queryKey,
-            source,
+        const invalid = meta.errorCode === "invalid_rsql";
+        const base = (invalid && meta.detail) || errorMessage(e);
+        const id = invalid && meta.requestId;
+        setSettled((previous) => ({
+          request,
+          rows: previous?.rows ?? emptyRows,
+          total: previous?.total ?? 0,
+          failure: {
             message:
-              meta.requestId && !base.includes(meta.requestId)
-                ? `${base} (request_id: ${meta.requestId})`
-                : base,
-            errorCode: meta.errorCode,
-          });
-        } else {
-          setFailure({ queryKey, source, message: errorMessage(e) });
-        }
-      })
-      .finally(() => {
-        if (!c.signal.aborted) setLoading(false);
-      });
+              id && !base.includes(id) ? `${base} (request_id: ${id})` : base,
+            errorCode: invalid ? meta.errorCode : undefined,
+          },
+        }));
+      }
+    };
+    void Promise.resolve().then(run);
     return () => c.abort();
-  }, [queryKey, version, enabled, source]);
+  }, [request]);
+  // Retain remote rows while fetching, never a previous request's status.
+  const loading = !!source && settled?.request !== request;
+  const failure =
+    source && settled?.request === request ? settled.failure : undefined;
+  const status: "loading" | "error" | "ready" = loading
+    ? "loading"
+    : failure
+      ? "error"
+      : "ready";
   return {
-    failed:
-      !!failure && failure.source === source && failure.queryKey === queryKey,
-    resolved:
-      data !== undefined ||
-      (settledSource === source && settledQuery === queryKey),
-    rows: data ?? remote.rows,
-    total: data?.length ?? remote.total,
+    status,
+    rows: data ?? settled?.rows ?? emptyRows,
+    total: data?.length ?? settled?.total ?? 0,
     loading,
     error: failure?.message ?? "",
     errorCode: failure?.errorCode,

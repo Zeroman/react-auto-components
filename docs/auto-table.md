@@ -163,6 +163,7 @@ For isolated renders during AI/browser verification, see the [deterministic test
 When switching data sources (`source` or `dataSource` changes), `AutoTable` switches sources **in place** rather than unmounting or recreating the component:
 
 - **Row retention (SWR)**: Previous rows stay visible with an indeterminate loading progress bar and `aria-busy="true"` on the table body to prevent jarring layout shifts or white flashes during in-flight requests.
+- **Request status**: After a refresh or a return to the same remote source, the table and DevTools wait for the current request. Late results and errors from canceled requests are ignored. Switching to local `data` immediately clears remote loading, errors and retained rows. Switching back to remote starts without the earlier cached rows.
 - **Page reset**: `pageIndex` automatically resets to `0` because pagination belongs to the previous request's dataset size.
 - **Selection clear**: Row selections from the previous dataset are cleared.
 - **Empty state timing**: The table only transitions to the empty state (`props.empty` or "No data") after the new request settles with zero rows.
