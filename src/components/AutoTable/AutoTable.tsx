@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAutoConfig } from "../../core/AutoConfigProvider";
-import { emptyQuery, matchesQuery, type QueryNode } from "../../core/query";
+import { compileQuery, emptyQuery, type QueryNode } from "../../core/query";
 import { errorMessage } from "../../core/config";
 import { devWarn } from "../../core/errors";
 import {
@@ -300,7 +300,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     () =>
       remoteSource
         ? Array.from(source.rows)
-        : source.rows.filter((row) => matchesQuery(row, query.filter)),
+        : source.rows.filter(compileQuery(query.filter)),
     [source.rows, remoteSource, query.filter],
   );
   const ordered = useMemo(() => {

@@ -48,6 +48,8 @@ import "@zeroman.yang/react-auto-components/style.css";
 
 ## Query values
 
+For repeated local filtering, use `const test = compileQuery(query)` and `rows.filter(test)`. This builds membership sets once for `in` and `notIn`, preserving `matchesQuery` semantics. Treat the query and its values as immutable and recompile after changes.
+
 | `match`      | Value                                                                                                                                                                                  |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | omitted      | `"between"` for `daterange` / `datetimerange`; otherwise `"eq"` (arrays use `"in"`).                                                                                                   |

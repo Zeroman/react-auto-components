@@ -174,6 +174,40 @@ export function matchesQuery(row: object, q: QueryNode): boolean {
     }
   }
 }
+
+/** Prepare an immutable query for repeated local evaluation. Recompile after edits. */
+export function compileQuery(q: QueryNode): (row: object) => boolean {
+  if (q.kind === "group") {
+    const children = q.children.map(compileQuery);
+    const all = q.operator === "and";
+    if (!children.length) return () => all;
+    if (children.length === 1 && children[0]) return children[0];
+    return all
+      ? (row) => children.every((test) => test(row))
+      : (row) => children.some((test) => test(row));
+  }
+  if (q.operator !== "in" && q.operator !== "notIn")
+    return (row) => matchesQuery(row, q);
+  if (!Array.isArray(q.value)) return () => false;
+
+  // Set treats both zeros alike. Preserve Object.is semantics with a private key.
+  const negativeZero = Symbol();
+  const key = (v: unknown) =>
+    Object.is(v, -0)
+      ? negativeZero
+      : q.ignoreCase && typeof v === "string"
+        ? v.toLocaleLowerCase()
+        : v;
+  const keys = new Set<unknown>();
+  // Like Array.some in matchesQuery, skip holes in sparse lists.
+  q.value.forEach((v) => keys.add(key(v)));
+  const exclude = q.operator === "notIn";
+  return (row) => {
+    const raw = (row as Record<string, unknown>)[q.field];
+    return exclude ? raw != null && !keys.has(key(raw)) : keys.has(key(raw));
+  };
+}
+
 export function serializeRsql(q: QueryNode): string {
   if (q.kind === "group") {
     const parts = q.children.map(serializeRsql).filter(Boolean);

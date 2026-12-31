@@ -48,6 +48,8 @@ import "@zeroman.yang/react-auto-components/style.css";
 
 ## 查询值
 
+重复执行本地筛选时，可用 `const test = compileQuery(query)` 生成谓词，再调用 `rows.filter(test)`。`in` 和 `notIn` 只构建一次集合，匹配语义与 `matchesQuery` 一致。请保持查询及其值不可变，修改后重新编译。
+
 | `match`      | 值                                                                                                                                        |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 省略         | `daterange` / `datetimerange` 为 `"between"`；其他字段为 `"eq"`，数组为 `"in"`。                                                          |
