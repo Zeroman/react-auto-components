@@ -77,9 +77,9 @@ Fix: `pnpm add exceljs`. CSV and JSON do not need it.
 
 ## RAC-TABLE-EXPORT-PAGE
 
-A remote export page was empty before the last page, so the file was not saved.
+Remote export stopped because pagination was inconsistent or a row key was repeated.
 
-Fix: return a stable `total` and the rows for that `pageIndex`. The UI shows the translated "Export data is incomplete. Try again."
+Fix: use a positive integer `pageSize`, a stable nonnegative integer `total`, consistent ordering and unique row keys. Return full pages except for the final remainder. The UI shows the translated "Export data is incomplete. Try again."
 
 ## RAC-TABLE-ROWID
 

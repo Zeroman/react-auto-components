@@ -173,7 +173,7 @@ When switching data sources (`source` or `dataSource` changes), `AutoTable` swit
 
 ## Export and settings
 
-`handle.export(format, scope)` resolves even when the status shows an error; the error is not rethrown. `scope` `"filtered"` on a remote table walks every page. An empty page before the last page throws `RAC-TABLE-EXPORT-PAGE` and does not download a partial file.
+`handle.export(format, scope)` resolves even when the status shows an error; the error is not rethrown. `scope` `"filtered"` on a remote table walks every page. A changing or invalid total, unexpected page length or duplicate row key across the export triggers `RAC-TABLE-EXPORT-PAGE` and does not download a partial file.
 
 Saved layout, sort, filter, and export use `config.storage` (`localStorage` by default) and, when set, `config.settings`. A failed `settings.save` / `load` shows "Could not save settings" and a retry button. The in-memory table keeps working.
 

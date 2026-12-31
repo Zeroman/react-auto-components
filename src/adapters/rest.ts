@@ -2,7 +2,7 @@ import { RacError, valueKind } from "../core/errors";
 import type { DataSourceCapabilities } from "../core/capabilities";
 import type { QueryNode } from "../core/query";
 import type { MatchOperator } from "../core/types";
-import type { DataSource, TableSort } from "../components/AutoTable/types";
+import type { DataSource, TableQuery, TableSort } from "../components/AutoTable/types";
 import {
   buildRequestUrl,
   createHttpDataSource,
@@ -632,6 +632,13 @@ function applyFlatFilter(
   visit(filter);
 }
 
+export type RestDataSource<T extends object> = DataSource<T> & {
+  /** Check request serialization without calling fetch or header factories. */
+  explain(query: TableQuery):
+    | { supported: true }
+    | { supported: false; error: RacError };
+};
+
 /**
  * Build a GET REST `AutoTable` `dataSource` on top of `createHttpDataSource`.
  * Supports configurable pagination base (`0` or `1`), parameter/field mapping,
@@ -640,62 +647,63 @@ function applyFlatFilter(
  */
 export function createRestDataSource<T extends object = Record<string, unknown>>(
   options: RestDataSourceOptions<T>,
-): DataSource<T> {
+): RestDataSource<T> {
   validateBuiltInParams(options);
-  return createHttpDataSource<T>({
+  const buildRequest = (query: TableQuery) => {
+    const requestUrl = buildRequestUrl(options.url, options.params, (params) => {
+      const reservedKeys = new Set<string>();
+      const pagination = options.pagination;
+      if (pagination !== false) {
+        const pageParam = pagination?.pageParam ?? "page";
+        const pageSizeParam = pagination?.pageSizeParam ?? "pageSize";
+        const base = pagination?.base ?? 1;
+        reservedKeys.add(pageParam);
+        reservedKeys.add(pageSizeParam);
+        params.set(pageParam, String(Math.max(0, query.pageIndex) + base));
+        params.set(pageSizeParam, String(query.pageSize));
+      }
+
+      applySortParams(params, query.sort, options, reservedKeys);
+
+      // Keys coming from base URL or `options.params` (excluding pagination/sort keys)
+      // must not be silently overwritten by flat filter parameters.
+      const staticKeys = new Set<string>();
+      params.forEach((_value, key) => {
+        if (!reservedKeys.has(key)) staticKeys.add(key);
+      });
+
+      const serializeFilter = options.filter?.serialize;
+      if (serializeFilter) {
+        const mapField = (field: string) =>
+          mapRestField(field, options, "filter field");
+        const result = serializeFilter(query.filter, { mapField });
+        if (!result) return;
+        if (Array.isArray(result)) {
+          for (const [key, value] of result) params.append(key, value);
+          return;
+        }
+        for (const [key, value] of Object.entries(result)) {
+          if (value == null) continue;
+          if (Array.isArray(value)) {
+            for (const item of value) params.append(key, String(item));
+          } else {
+            params.set(key, String(value));
+          }
+        }
+        return;
+      }
+
+      applyFlatFilter(params, query.filter, options, staticKeys, reservedKeys);
+    });
+    return { url: requestUrl, method: "GET" as const };
+  };
+  const source = createHttpDataSource<T>({
     fetch: options.fetch,
     headers: options.headers,
     signal: options.signal,
     parseError: options.parseError,
     capabilities: deriveRestCapabilities(options),
-    buildRequest: (query) => {
-      const requestUrl = buildRequestUrl(options.url, options.params, (params) => {
-        const reservedKeys = new Set<string>();
-        const pagination = options.pagination;
-        if (pagination !== false) {
-          const pageParam = pagination?.pageParam ?? "page";
-          const pageSizeParam = pagination?.pageSizeParam ?? "pageSize";
-          const base = pagination?.base ?? 1;
-          reservedKeys.add(pageParam);
-          reservedKeys.add(pageSizeParam);
-          params.set(pageParam, String(Math.max(0, query.pageIndex) + base));
-          params.set(pageSizeParam, String(query.pageSize));
-        }
-
-        applySortParams(params, query.sort, options, reservedKeys);
-
-        // Keys coming from base URL or `options.params` (excluding pagination/sort keys)
-        // must not be silently overwritten by flat filter parameters.
-        const staticKeys = new Set<string>();
-        params.forEach((_value, key) => {
-          if (!reservedKeys.has(key)) staticKeys.add(key);
-        });
-
-        const serializeFilter = options.filter?.serialize;
-        if (serializeFilter) {
-          const mapField = (field: string) =>
-            mapRestField(field, options, "filter field");
-          const result = serializeFilter(query.filter, { mapField });
-          if (!result) return;
-          if (Array.isArray(result)) {
-            for (const [key, value] of result) params.append(key, value);
-            return;
-          }
-          for (const [key, value] of Object.entries(result)) {
-            if (value == null) continue;
-            if (Array.isArray(value)) {
-              for (const item of value) params.append(key, String(item));
-            } else {
-              params.set(key, String(value));
-            }
-          }
-          return;
-        }
-
-        applyFlatFilter(params, query.filter, options, staticKeys, reservedKeys);
-      });
-      return { url: requestUrl, method: "GET" };
-    },
+    buildRequest,
     parseResponse: (response, context) =>
       parseMappedResponse<T>(
         response,
@@ -703,5 +711,16 @@ export function createRestDataSource<T extends object = Record<string, unknown>>
         "createRestDataSource",
         options.response,
       ),
+  });
+  return Object.assign(source, {
+    explain(query: TableQuery) {
+      try {
+        buildRequest(query);
+        return { supported: true } as const;
+      } catch (error) {
+        if (!(error instanceof RacError)) throw error;
+        return { supported: false, error } as const;
+      }
+    },
   });
 }

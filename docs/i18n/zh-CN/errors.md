@@ -77,9 +77,9 @@ xlsx 适配器加载不到 `exceljs`。它是 `optionalDependency`，普通安�
 
 ## RAC-TABLE-EXPORT-PAGE
 
-远程导出时，最后一页之前出现了空页，因此没有保存文件。
+远程导出时分页数据不一致或出现重复行键，因此没有保存文件。
 
-修复：`total` 要稳定，并且每一页都返回该 `pageIndex` 的行。界面显示翻译后的 "Export data is incomplete. Try again."。
+修复：使用正整数 `pageSize` 和稳定的非负整数 `total`，保持排序稳定、行键唯一。除末页按剩余行数返回外，每页应返回完整行数。界面显示翻译后的 "Export data is incomplete. Try again."。
 
 ## RAC-TABLE-ROWID
 

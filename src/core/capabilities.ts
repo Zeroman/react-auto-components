@@ -70,7 +70,11 @@ function freezeCapabilities(
 export function withDataSourceCapabilities<
   F extends (...args: any[]) => any,
 >(source: F, capabilities: DataSourceCapabilities): F {
-  const wrapped = ((...args: Parameters<F>) => source(...args)) as F;
+  // Preserve enumerable source methods such as REST request preflight.
+  const wrapped = Object.assign(
+    (...args: Parameters<F>) => source(...args),
+    source,
+  );
   capabilityRegistry.set(wrapped, freezeCapabilities(capabilities));
   return wrapped;
 }

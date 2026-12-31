@@ -473,6 +473,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       : total;
   }
   const { exporting, doExport } = useTableExport({
+    getId,
     remoteSource,
     query,
     scopeRows,

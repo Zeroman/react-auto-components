@@ -67,3 +67,60 @@ test("XLSX adapter round trips unicode text, literal formulas and numbers", asyn
   expect(sheet.getCell("A3").value).toBe("=1+1");
   expect(sheet.getCell("B3").value).toBe(0);
 });
+
+test("remote export checks page sizes, totals and row keys before returning data", async () => {
+  const { fetchExportRows } =
+    await import("../src/components/AutoTable/export");
+  const run = (pages: number[][], totals: number[], pageSize = 2) =>
+    fetchExportRows(
+      async ({ pageIndex }) => ({
+        rows: pages[pageIndex].map((id) => ({ id })),
+        total: totals[pageIndex],
+      }),
+      {
+        pageIndex: 0,
+        pageSize,
+        sort: [],
+        filter: { kind: "group", operator: "and", children: [] },
+      },
+      new AbortController().signal,
+      (row) => String(row.id),
+    );
+  await expect(run([[]], [0])).resolves.toEqual([]);
+  await expect(run([[1, 2], [3]], [3, 3])).resolves.toHaveLength(3);
+  for (const [pages, totals] of [
+    [
+      [[1, 2], [3]],
+      [5, 5],
+    ],
+    [
+      [[1, 2], [3]],
+      [4, 4],
+    ],
+    [
+      [
+        [1, 2],
+        [3, 4],
+      ],
+      [3, 3],
+    ],
+    [
+      [[1, 2], [2]],
+      [3, 3],
+    ],
+    [[[1, 1]], [2]],
+    [
+      [[1, 2], [3]],
+      [3, 4],
+    ],
+    [[[1]], [0]],
+    [[[]], [Infinity]],
+  ] as [number[][], number[]][]) {
+    await expect(run(pages, totals)).rejects.toMatchObject({
+      code: "RAC-TABLE-EXPORT-PAGE",
+    });
+  }
+  await expect(run([], [], 0)).rejects.toMatchObject({
+    code: "RAC-TABLE-EXPORT-PAGE",
+  });
+});

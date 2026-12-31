@@ -994,3 +994,51 @@ describe("createJsonDataSource", () => {
     expect(bodies).toHaveLength(2);
   });
 });
+
+test("REST preflight agrees with serialization without fetching or resolving headers", async () => {
+  const fetch = vi.fn(async () => Response.json({ rows: [], total: 0 }));
+  const headers = vi.fn(() => ({}));
+  const source = createRestDataSource({ url: "/orders", fetch, headers });
+  const base = { pageIndex: 0, pageSize: 10, sort: [], filter: emptyQuery };
+  expect(withDataSourceCapabilities(source, {}).explain(base)).toEqual({
+    supported: true,
+  });
+  expect(headers).not.toHaveBeenCalled();
+  const eq = condition("name", "eq", "A");
+  for (const filter of [
+    group("and", [eq, eq]),
+    group("or", [eq, condition("id", "eq", 2)]),
+    condition("name", "eq", "A", true),
+    condition("page", "eq", 2),
+  ]) {
+    const query = { ...base, filter };
+    const before = headers.mock.calls.length;
+    const plan = source.explain(query);
+    expect(headers).toHaveBeenCalledTimes(before);
+    if (plan.supported) throw new Error("expected unsupported query");
+    expect(plan.error.code).toBe("RAC-QUERY-UNSUPPORTED");
+    await expect(
+      source(query, { signal: new AbortController().signal }),
+    ).rejects.toMatchObject({ message: plan.error.message });
+  }
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("REST preflight propagates unexpected serializer errors", () => {
+  const source = createRestDataSource({
+    url: "/orders",
+    filter: {
+      serialize: () => {
+        throw new Error("custom failure");
+      },
+    },
+  });
+  expect(() =>
+    source.explain({
+      pageIndex: 0,
+      pageSize: 10,
+      sort: [],
+      filter: emptyQuery,
+    }),
+  ).toThrow("custom failure");
+});

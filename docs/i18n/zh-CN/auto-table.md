@@ -173,7 +173,7 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 
 ## 导出与设置
 
-`handle.export(format, scope)` 即使状态行显示错误也会 resolve，错误不会再抛出。远程表的 `scope: "filtered"` 会逐页拉取。最后一页之前出现空页会抛 `RAC-TABLE-EXPORT-PAGE`，不会下载半份文件。
+`handle.export(format, scope)` 即使状态行显示错误也会 resolve，错误不会再抛出。远程表的 `scope: "filtered"` 会逐页拉取。总数无效或变化、分页行数与预期不符、导出范围内出现重复行键时会抛 `RAC-TABLE-EXPORT-PAGE`，不会下载半份文件。
 
 布局、排序、筛选和导出默认进 `config.storage`（即 `localStorage`），也可再走 `config.settings`。`settings.save` / `load` 失败会显示 "Could not save settings" 和重试按钮。内存中的表格继续可用。
 

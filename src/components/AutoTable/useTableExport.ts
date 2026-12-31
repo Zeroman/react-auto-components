@@ -15,6 +15,7 @@ import { active } from "./settings";
 export interface UseTableExportOptions<T extends object> {
   remoteSource: DataSource<T> | undefined;
   query: TableQuery;
+  getId: (row: T) => string;
   scopeRows: (scope: RowScope) => readonly T[];
   columns: readonly AutoColumn<T>[];
   settings: TableSettings;
@@ -29,6 +30,7 @@ export interface UseTableExportOptions<T extends object> {
 export function useTableExport<T extends object>({
   remoteSource,
   query,
+  getId,
   scopeRows,
   columns,
   settings,
@@ -54,7 +56,7 @@ export function useTableExport<T extends object>({
       const config = active(settings.export);
       const exportRows =
         remoteSource && scope === "filtered"
-          ? await fetchExportRows(remoteSource, query, controller.signal)
+          ? await fetchExportRows(remoteSource, query, controller.signal, getId)
           : scopeRows(scope);
       const data = collectExport(exportRows, columns, config.columns);
       const name = config.fileName || title || tr("Export");

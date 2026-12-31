@@ -94,23 +94,46 @@ export async function fetchExportRows<T extends object>(
   source: import("./types").DataSource<T>,
   query: import("./types").TableQuery,
   signal: AbortSignal,
+  getId?: (row: T) => string,
 ): Promise<T[]> {
   const result: T[] = [];
-  let pages = 1;
-  for (let pageIndex = 0; pageIndex < pages; pageIndex++) {
+  const seen = new Set<string>();
+  const incomplete = (problem: string) =>
+    new RacError(
+      "AutoTable",
+      "RAC-TABLE-EXPORT-PAGE",
+      problem,
+      "Use a positive integer pageSize, a stable total and sort order, and return every row exactly once with a unique rowKey.",
+      "Export data is incomplete. Try again.",
+    );
+  const { pageSize } = query;
+  signal.throwIfAborted();
+  if (!Number.isSafeInteger(pageSize) || pageSize <= 0)
+    throw incomplete("invalid export page size.");
+  let total: number | undefined;
+  for (let pageIndex = 0; ; pageIndex++) {
     signal.throwIfAborted();
     const page = await source({ ...query, pageIndex }, { signal });
     signal.throwIfAborted();
-    if (pageIndex === 0) pages = Math.ceil(page.total / query.pageSize);
-    if (!page.rows.length && pageIndex < pages)
-      throw new RacError(
-        "AutoTable",
-        "RAC-TABLE-EXPORT-PAGE",
-        `export page ${pageIndex + 1} of ${pages} returned no rows while total said there were more.`,
-        "Return a stable total and the rows for that pageIndex. An empty page before the last page aborts the export so a partial file is not saved.",
-        "Export data is incomplete. Try again.",
+    if (!Number.isSafeInteger(page.total) || page.total < 0)
+      throw incomplete("invalid export total.");
+    total ??= page.total;
+    if (page.total !== total)
+      throw incomplete(`export total changed from ${total} to ${page.total}.`);
+    const expected = Math.min(pageSize, total - result.length);
+    if (page.rows.length !== expected)
+      throw incomplete(
+        `export page ${pageIndex + 1} returned ${page.rows.length} rows, expected ${expected}.`,
       );
-    result.push(...page.rows);
+    for (const row of page.rows) {
+      if (getId) {
+        const id = getId(row);
+        if (seen.has(id))
+          throw incomplete(`duplicate rowKey on export page ${pageIndex + 1}.`);
+        seen.add(id);
+      }
+      result.push(row);
+    }
+    if (result.length === total) return result;
   }
-  return result;
 }
