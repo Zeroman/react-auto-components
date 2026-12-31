@@ -2,7 +2,7 @@
 
 **English** | [简体中文](i18n/zh-CN/CHANGELOG.md) | [繁體中文](i18n/zh-TW/CHANGELOG.md) | [日本語](i18n/ja/CHANGELOG.md) | [한국어](i18n/ko/CHANGELOG.md) | [Español](i18n/es/CHANGELOG.md) | [Français](i18n/fr/CHANGELOG.md) | [Deutsch](i18n/de/CHANGELOG.md) | [Português (Brasil)](i18n/pt-BR/CHANGELOG.md) | [Русский](i18n/ru/CHANGELOG.md)
 
-## Unreleased
+## 0.11.0 - 2027-01-01
 
 - Primary button labels use `--auto-on-accent`, so they are dark on the dark theme's accent. `--auto-primary-text` still overrides it. If you set your own `--auto-accent`, set a matching `--auto-on-accent`. Hovered primary buttons now keep an accent fill instead of the muted one. The search filter count and the `AutoSelect` option check mark use the same token.
 - The table loading bar follows `--auto-accent`, the date picker's **OK** button is styled as a primary button, and native checkboxes and radios inside library components follow the accent.

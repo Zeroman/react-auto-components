@@ -2,7 +2,7 @@
 
 [English](../../CHANGELOG.md) | **简体中文** | [繁體中文](../zh-TW/CHANGELOG.md) | [日本語](../ja/CHANGELOG.md) | [한국어](../ko/CHANGELOG.md) | [Español](../es/CHANGELOG.md) | [Français](../fr/CHANGELOG.md) | [Deutsch](../de/CHANGELOG.md) | [Português (Brasil)](../pt-BR/CHANGELOG.md) | [Русский](../ru/CHANGELOG.md)
 
-## 未发布
+## 0.11.0 - 2027-01-01
 
 - 主按钮文字改用 `--auto-on-accent`，在深色主题的强调色上显示为深色文字，`--auto-primary-text` 仍可覆盖。自定义 `--auto-accent` 时，请同时设置配套的 `--auto-on-accent`。悬停主按钮时现在保持强调色底色，不再变成浅灰底色。搜索筛选计数和 `AutoSelect` 选项勾选标记使用同一变量。
 - 表格加载条跟随 `--auto-accent`，日期面板的**确定**按钮按主按钮样式显示，组件内的原生复选框和单选框跟随强调色。
