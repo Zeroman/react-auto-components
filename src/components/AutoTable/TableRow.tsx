@@ -20,6 +20,7 @@ export interface TableRowProps<T extends object> {
   setCurrent: (id: string) => void;
   selected: boolean;
   selection?: boolean;
+  actionsDisabled?: boolean;
   effectiveVirtual: boolean;
   renderExpanded?: (row: T) => ReactNode;
   rowClassName?: (row: T) => string | undefined;
@@ -45,6 +46,7 @@ export function TableRow<T extends object>({
   setCurrent,
   selected,
   selection = true,
+  actionsDisabled,
   effectiveVirtual,
   renderExpanded,
   rowClassName,
@@ -77,6 +79,7 @@ export function TableRow<T extends object>({
           <input
             type="checkbox"
             aria-label={tr("Select row {0}", [row.id])}
+            disabled={actionsDisabled}
             checked={selected}
             onChange={row.getToggleSelectedHandler()}
           />
@@ -154,6 +157,7 @@ export function TableRow<T extends object>({
               {onEdit && (
                 <button
                   type="button"
+                  disabled={actionsDisabled}
                   data-testid={racTestId("edit", row.id)}
                   aria-label={tr("Edit row {0}", [row.id])}
                   onClick={() => onEdit(row.original)}
@@ -164,6 +168,7 @@ export function TableRow<T extends object>({
               {onDelete && (
                 <button
                   type="button"
+                  disabled={actionsDisabled}
                   data-testid={racTestId("delete", row.id)}
                   aria-label={tr("Delete row {0}", [row.id])}
                   onClick={() => onDelete(row.original)}

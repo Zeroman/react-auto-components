@@ -1,11 +1,10 @@
 import type { QueryPreflight } from "../../internal/queryPreflight";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { isProductionBuild } from "../../core/env";
 import type { TipComponent } from "../../core/tip";
 import { useAutoText } from "../../core/i18n";
 import { AutoDialog } from "../AutoDialog";
 import { SettingsPanel } from "./SettingsPanel";
-import { deriveFormFields } from "./deriveFormFields";
 import {
   prepareFilterForSubmit,
   prepareSortForSubmit,
@@ -26,7 +25,7 @@ export interface TableDialogsProps<T extends object> {
   id: string;
   getId: (row: T) => string;
   columns: readonly AutoColumn<T>[];
-  formFields?: readonly Field<T>[];
+  formFields: readonly Field<T>[];
   tipComponent?: TipComponent;
   preflight?: QueryPreflight;
   filterRules?: FilterRuleOptions;
@@ -43,7 +42,7 @@ export interface TableDialogsProps<T extends object> {
   onQueryChange?: (query: TableQuery) => void;
   // Edit dialog
   edit: { kind: "add" | "edit"; row?: T } | null;
-  setEdit: (edit: { kind: "add" | "edit"; row?: T } | null) => void;
+  closeEdit: () => void;
   onAdd?: (values: T) => void | Promise<void>;
   onEdit?: (row: T, values: T) => void | Promise<void>;
   // Delete dialog
@@ -72,7 +71,7 @@ export function TableDialogs<T extends object>({
   setLocalQuery,
   onQueryChange,
   edit,
-  setEdit,
+  closeEdit,
   onAdd,
   onEdit,
   deleting,
@@ -81,7 +80,14 @@ export function TableDialogs<T extends object>({
   removeSelection,
 }: TableDialogsProps<T>) {
   const tr = useAutoText();
-  const fields = formFields ?? deriveFormFields(columns);
+  // An old validation or mutation can settle after the dialog was replaced.
+  const activeMutation = useRef<typeof edit | typeof deleting>(null);
+  useLayoutEffect(() => {
+    activeMutation.current = edit ?? deleting;
+    return () => {
+      activeMutation.current = null;
+    };
+  }, [edit, deleting]);
   const [settingsTab, setSettingsTab] = useState<keyof TableSettings>("layout");
   const keys = columns.map((c) => c.key);
   const exportKeys = columns
@@ -195,10 +201,10 @@ export function TableDialogs<T extends object>({
           )
         }
         onOpenChange={(open) => {
-          if (!open) setEdit(null);
+          if (!open) closeEdit();
         }}
         title={edit?.kind === "add" ? tr("Add record") : tr("Edit record")}
-        fields={fields}
+        fields={formFields}
         defaultValue={edit?.row}
         // Only the add form resumes a draft. An edit draft would outlive the
         // record: closing with Cancel kept it, and reopening showed the stale
@@ -206,9 +212,10 @@ export function TableDialogs<T extends object>({
         draftKey={edit?.kind === "add" ? `${id}:add:new` : undefined}
         showReset
         onSubmit={async (values) => {
-          if (edit?.kind === "add") await onAdd?.(values);
-          else if (edit?.row) await onEdit?.(edit.row, values);
-          sourceRefresh();
+          if (!edit || activeMutation.current !== edit) return;
+          if (edit.kind === "add") await onAdd?.(values);
+          else if (edit.row) await onEdit?.(edit.row, values);
+          if (activeMutation.current === edit) sourceRefresh();
         }}
       />
       <AutoDialog
@@ -234,10 +241,10 @@ export function TableDialogs<T extends object>({
         }
         confirmLabel={tr("Delete")}
         onSubmit={async () => {
-          if (deleting) {
-            await onDelete?.(deleting);
-            removeSelection(deleting);
-          }
+          if (!deleting || activeMutation.current !== deleting) return;
+          await onDelete?.(deleting);
+          if (activeMutation.current !== deleting) return;
+          removeSelection(deleting);
           sourceRefresh();
         }}
       />

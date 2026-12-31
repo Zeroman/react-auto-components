@@ -37,6 +37,7 @@ export function useTableData<T extends object>(
   );
   const [settled, setSettled] = useState<{
     request: typeof request;
+    rowsSource: typeof source;
     rows: T[];
     total: number;
     failure?: { message: string; errorCode?: string };
@@ -59,7 +60,12 @@ export function useTableData<T extends object>(
       try {
         const result = await load(snapshot, { signal: c.signal });
         if (c.signal.aborted) return;
-        setSettled({ request, rows: result.rows, total: result.total });
+        setSettled({
+          request,
+          rowsSource: load,
+          rows: result.rows,
+          total: result.total,
+        });
       } catch (e) {
         if (c.signal.aborted) return;
         const meta = apiProblemMeta(e);
@@ -68,6 +74,7 @@ export function useTableData<T extends object>(
         const id = invalid && meta.requestId;
         setSettled((previous) => ({
           request,
+          rowsSource: previous?.rowsSource,
           rows: previous?.rows ?? emptyRows,
           total: previous?.total ?? 0,
           failure: {
@@ -92,6 +99,7 @@ export function useTableData<T extends object>(
       : "ready";
   return {
     status,
+    foreignRows: !!source && !!settled && settled.rowsSource !== source,
     rows: data ?? settled?.rows ?? emptyRows,
     total: data?.length ?? settled?.total ?? 0,
     loading,

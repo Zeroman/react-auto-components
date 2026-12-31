@@ -154,6 +154,7 @@ export function TableHeader<T extends object>({
   indeterminate,
   onSelectAll,
   selection = true,
+  selectionDisabled,
   resizable = true,
   onReorder,
   reorderable = true,
@@ -182,6 +183,7 @@ export function TableHeader<T extends object>({
   indeterminate?: boolean;
   onSelectAll: (value: boolean) => void;
   selection?: boolean;
+  selectionDisabled?: boolean;
   resizable?: boolean;
 }) {
   const tr = useAutoText();
@@ -219,6 +221,7 @@ export function TableHeader<T extends object>({
               ref={checkRef}
               type="checkbox"
               aria-label={tr("Select current page")}
+              disabled={selectionDisabled}
               checked={allSelected}
               onChange={(e) => onSelectAll(e.target.checked)}
             />

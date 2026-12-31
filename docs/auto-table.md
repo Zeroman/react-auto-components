@@ -163,6 +163,8 @@ For isolated renders during AI/browser verification, see the [deterministic test
 When switching data sources (`source` or `dataSource` changes), `AutoTable` switches sources **in place** rather than unmounting or recreating the component:
 
 - **Row retention (SWR)**: Previous rows stay visible with an indeterminate loading progress bar and `aria-busy="true"` on the table body to prevent jarring layout shifts or white flashes during in-flight requests.
+- **Retained row actions**: While rows belong to a different loader, built-in row selection, select-all, edit, delete and row menus are disabled. They stay disabled after a failed switch until fresh rows arrive. Hosts control buttons in custom cells.
+- **Dialogs and permissions**: Switching sources, including replacing a registered loader under the same name, closes add, edit and delete dialogs. Removing the corresponding callback also closes its dialog. Add and edit close when the set of accessible form field names changes. Late completions cannot refresh the successor table or clear its selection. The host still owns writes already dispatched. Use distinct table `id` values for datasets that need separate saved add drafts or settings.
 - **Request status**: After a refresh or a return to the same remote source, the table and DevTools wait for the current request. Late results and errors from canceled requests are ignored. Switching to local `data` immediately clears remote loading, errors and retained rows. Switching back to remote starts without the earlier cached rows.
 - **Page reset**: `pageIndex` automatically resets to `0` because pagination belongs to the previous request's dataset size.
 - **Selection clear**: Row selections from the previous dataset are cleared.

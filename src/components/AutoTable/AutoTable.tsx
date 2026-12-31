@@ -55,6 +55,7 @@ import { formatted, copyText } from "./export";
 import { useTableExport } from "./useTableExport";
 import { TableRow } from "./TableRow";
 import { TablePagination } from "./TablePagination";
+import { deriveFormFields } from "./deriveFormFields";
 import { TableDialogs } from "./TableDialogs";
 import { sortCapability } from "./filterRules";
 import { ExportIcon, JsonIcon, RefreshIcon, SettingsIcon } from "./icons";
@@ -154,11 +155,25 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     [message, setMessage] = useState(""),
     // Bumped by reset() to remount the embedded AutoSearch and clear its inputs.
     [searchEpoch, setSearchEpoch] = useState(0);
-  const sourceIdentity = sourceName ?? dataSource;
-  const prevSourceRef = useRef(sourceIdentity);
-  const sourceChanged = sourceIdentity !== prevSourceRef.current;
+  const [edit, setEdit] = useState<{
+      kind: "add" | "edit";
+      row?: T;
+      fieldsKey: string;
+    } | null>(null),
+    [deleting, setDeleting] = useState<T[] | null>(null),
+    [draft, setDraft] = useState<TableSettings | null>(null);
+  const sourceIdentity = useMemo(
+    () => ({ id, sourceName, remoteSource, namespace: services.namespace }),
+    [id, sourceName, remoteSource, services.namespace],
+  );
+  const [previousSource, setPreviousSource] = useState(sourceIdentity);
+  const sourceChanged = sourceIdentity !== previousSource;
   if (sourceChanged) {
-    prevSourceRef.current = sourceIdentity;
+    setPreviousSource(sourceIdentity);
+    setEdit(null);
+    setDeleting(null);
+    setContextRow(null);
+    setCurrent("");
     if (localQuery.pageIndex !== 0) {
       setLocalQuery((q) => ({ ...q, pageIndex: 0 }));
     }
@@ -199,12 +214,6 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     const timer = setTimeout(() => setMessage(""), 2500);
     return () => clearTimeout(timer);
   }, [message]);
-  const [edit, setEdit] = useState<{
-      kind: "add" | "edit";
-      row?: T;
-    } | null>(null),
-    [deleting, setDeleting] = useState<T[] | null>(null),
-    [draft, setDraft] = useState<TableSettings | null>(null);
   const columns = useMemo(() => {
     const source =
       props.columns ??
@@ -221,6 +230,27 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       .filter((c) => services.canAccess(c))
       .map((column) => resolveColumn(column, services.columns));
   }, [props.columns, props.data, services]);
+  const formFields = useMemo(
+    () => props.formFields ?? deriveFormFields(columns),
+    [props.formFields, columns],
+  );
+  // Compare effective field names, not schema references recreated by a parent.
+  function fieldsKey() {
+    return JSON.stringify(
+      formFields
+        .flatMap((field) =>
+          field.name && services.canAccess(field) ? [field.name] : [],
+        )
+        .sort(),
+    );
+  }
+  if (
+    edit &&
+    (!(edit.kind === "add" ? props.onAdd : props.onEdit) ||
+      edit.fieldsKey !== fieldsKey())
+  )
+    setEdit(null);
+  if (deleting && !props.onDelete) setDeleting(null);
   const keys = columns.map((c) => c.key);
   const filterKeys = columns
     .filter((c) => c.filterable !== false)
@@ -343,21 +373,17 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     rejection && rejection.source === remoteSource && rejection.query === query
       ? rejection
       : null;
-  const inspectionRef = useTableInspection(
-    ordered,
-    query,
-    filterRules,
-    {
-      source: remoteSource,
-      controlled: props.query !== undefined,
-      preflight,
-      rejectionCode: currentRejection?.code,
-      apply: draft || edit || deleting || (props.query && !props.onQueryChange)
+  const inspectionRef = useTableInspection(ordered, query, filterRules, {
+    source: remoteSource,
+    controlled: props.query !== undefined,
+    preflight,
+    rejectionCode: currentRejection?.code,
+    apply:
+      draft || edit || deleting || (props.query && !props.onQueryChange)
         ? undefined
         : commitQuery,
-      status: source.status,
-    },
-  );
+    status: source.status,
+  });
   const definitions = useMemo<ColumnDef<typeof features, T>[]>(
     () =>
       columns.map((c) => ({
@@ -769,6 +795,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                   onClick={() =>
                     setEdit({
                       kind: "add",
+                      fieldsKey: fieldsKey(),
                     })
                   }
                 >
@@ -1012,7 +1039,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
             aria-busy={source.loading}
           >
             <RowContextMenu
-              actions={props.rowActions}
+              actions={source.foreignRows ? undefined : props.rowActions}
               row={contextRow}
               onOpenChange={(open) => {
                 if (!open) setContextRow(null);
@@ -1027,7 +1054,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
             >
               <table
                 onContextMenu={
-                  props.rowActions?.length ? openRowMenu : undefined
+                  !source.foreignRows && props.rowActions?.length
+                    ? openRowMenu
+                    : undefined
                 }
                 style={{
                   minWidth: ordered.reduce(
@@ -1049,6 +1078,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                   style={cellStyle}
                   hasActions={!!(props.onEdit || props.onDelete)}
                   selection={selection}
+                  selectionDisabled={source.foreignRows}
                   resizable={props.resizableColumns ?? true}
                   allSelected={
                     rows.length > 0 && rows.every((r) => selected[r.id])
@@ -1140,6 +1170,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                       setCurrent={setCurrent}
                       selected={!!selected[row.id]}
                       selection={selection}
+                      actionsDisabled={source.foreignRows}
                       effectiveVirtual={effectiveVirtual}
                       renderExpanded={props.renderExpanded}
                       rowClassName={props.rowClassName}
@@ -1151,7 +1182,12 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                       rowLoading={props.rowLoading}
                       onEdit={
                         props.onEdit
-                          ? (row) => setEdit({ kind: "edit", row })
+                          ? (row) =>
+                              setEdit({
+                                kind: "edit",
+                                row,
+                                fieldsKey: fieldsKey(),
+                              })
                           : undefined
                       }
                       onDelete={
@@ -1226,7 +1262,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         id={id}
         getId={getId}
         columns={columns}
-        formFields={props.formFields}
+        formFields={formFields}
         tipComponent={tipComponent}
         filterRules={filterRules}
         sourceRefresh={source.refresh}
@@ -1239,7 +1275,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         setLocalQuery={setLocalQuery}
         onQueryChange={props.onQueryChange}
         edit={edit}
-        setEdit={setEdit}
+        closeEdit={() => setEdit(null)}
         onAdd={props.onAdd}
         onEdit={props.onEdit}
         deleting={deleting}
