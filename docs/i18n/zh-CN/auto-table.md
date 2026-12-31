@@ -38,6 +38,8 @@ import "@zeroman.yang/react-auto-components/style.css";
 
 排序标签仅在多列排序（至少两个排序字段）时显示，默认与标题同行（`sortTagsLayout="inline"`）。设置 `sortTagsLayout="separate"` 可让标签在标题工具栏下方独占一行。没有排序条件或仅单列排序时，两种布局都不会为标签预留空间；已排序的列表头会高亮显示方向标志。
 
+本地表格按原始值排序。升序时，数字、布尔值（`false` 为 0，`true` 为 1）和 `Date`（毫秒时间戳）按数值排列，其次是文本，最后是 `null`、`NaN` 和无效日期。文本使用固定的英文自然排序，忽略大小写、区分重音，`item2` 排在 `item10` 之前。日期字符串按文本处理。并列时依次比较后续排序列，仍相同时保持输入顺序。可用列的 `sort(a, b)` 自定义比较规则。远程表格保留服务端行序。
+
 `exportXlsx` 来自 `@zeroman.yang/react-auto-components/xlsx`，不是主入口。`exceljs` 是可选依赖，缺失时为 `RAC-XLSX-DEP`。
 
 ## JSON 驱动的表格（零函数属性）

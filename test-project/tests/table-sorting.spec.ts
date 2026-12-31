@@ -4,6 +4,11 @@ for (const mode of ["local", "remote"] as const) {
   test(`${mode} sorting hides single-column tags and applies multi-column priority`, async ({
     page,
   }) => {
+    const missingComparators: string[] = [];
+    page.on("console", (message) => {
+      if (/sortFn .* is not registered/.test(message.text()))
+        missingComparators.push(message.text());
+    });
     // Keep the entire ten-row page mounted while checking its order.
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/");
@@ -96,6 +101,7 @@ for (const mode of ["local", "remote"] as const) {
     await expect
       .poll(visibleIds)
       .toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+    expect(missingComparators).toEqual([]);
   });
 }
 

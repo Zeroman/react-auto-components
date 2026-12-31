@@ -38,6 +38,8 @@ import "@zeroman.yang/react-auto-components/style.css";
 
 Sort tags appear only for multi-column sorting (two or more active sort fields) and share the title row by default (`sortTagsLayout="inline"`). Set `sortTagsLayout="separate"` to display them on a separate row below the toolbar. With zero or one sort field, neither layout reserves space for tags; sorted column headers show a highlighted direction indicator.
 
+Local tables sort raw values. In ascending order, numbers, booleans (`false` as 0 and `true` as 1) and `Date` objects (milliseconds) sort numerically, followed by text, then `null`, `NaN` and invalid dates. Text uses English natural ordering, ignoring case but respecting accents, so `item2` precedes `item10`. Date strings remain text. Ties use subsequent sort columns and finally input order. Override the comparison with the column’s `sort(a, b)`. Remote tables preserve server order.
+
 `exportXlsx` is imported from `@zeroman.yang/react-auto-components/xlsx`, not the main entry. `exceljs` is an optional dependency (`RAC-XLSX-DEP` if it is missing).
 
 ## JSON-driven table (zero function props)

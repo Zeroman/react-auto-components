@@ -31,7 +31,7 @@ import {
 import { AutoSearch } from "../AutoSearch";
 import { DefaultTip } from "../../internal/AutoTip";
 import { TableHeader } from "./TableHeader";
-import { features } from "./features";
+import { defaultSort, features } from "./features";
 import {
   getDataSourceCapabilities,
   type DataSourceCapabilities,
@@ -391,18 +391,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         accessorFn: (row: T) => row[c.key],
         header: c.label ?? c.key,
         enableSorting: sortMode !== "none" && (c.sortable ?? true),
-        ...(c.sort
-          ? {
-              sortFn: (
-                a: {
-                  original: T;
-                },
-                b: {
-                  original: T;
-                },
-              ) => c.sort!(a.original, b.original),
-            }
-          : {}),
+        sortFn: c.sort
+          ? (a, b) => c.sort!(a.original, b.original)
+          : defaultSort,
       })),
     [columns, sortMode],
   );
