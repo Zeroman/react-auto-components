@@ -176,6 +176,20 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 
 **本地 data 模式例外**：若使用本地受控模式（`<AutoTable data={rows} />`），数据全由调用方状态管理。若调用方在请求前自行清空状态（`setRows([])`），组件将直接接收空数组并渲染空态。若需享受无白屏原地 SWR 平滑刷新体验，请迁移至 `dataSource` 或 `source` 模式。
 
+### 分批执行本地查询
+
+对于内存中的平铺数据，可从包根入口导入 `createAsyncDataSource`。渲染之间请保持数据源引用稳定，记录发生变化时替换输入数组。
+
+```tsx
+const dataSource = useMemo(
+  () => createAsyncDataSource(rows, columns),
+  [rows, columns],
+);
+return <AutoTable id="inventory" rowKey="id" columns={columns} dataSource={dataSource} />;
+```
+
+适配器先筛选，再做稳定的多列排序，返回当前页和筛选后的总数。传入相同列配置可保留自定义比较器。计算在主线程分批执行，查询变化时旧请求在检查点取消。单次比较过慢仍可能延迟输入。每次翻页都会重新计算，频繁翻页或大批量导出筛选结果时优先使用服务端。选择、汇总和导出遵循 `dataSource` 规则。树形数据请使用 `data`。
+
 ### 大型本地数据集
 
 安装 Playwright Chromium 后运行 `pnpm build && node scripts/bench-table.mjs`。

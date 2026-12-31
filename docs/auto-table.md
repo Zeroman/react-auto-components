@@ -176,6 +176,20 @@ When switching data sources (`source` or `dataSource` changes), `AutoTable` swit
 
 **Local data exception**: In local controlled mode (`<AutoTable data={rows} />`), row data is managed entirely in caller state. If caller clears state (`setRows([])`) before fetching, `AutoTable` receives an empty array directly. To benefit from smooth in-place SWR transitions, migrate to `dataSource` or `source`.
 
+### Cooperative local queries
+
+For flat in-memory rows, import `createAsyncDataSource` from the package root. Keep the source stable between renders and replace the input array when records change.
+
+```tsx
+const dataSource = useMemo(
+  () => createAsyncDataSource(rows, columns),
+  [rows, columns],
+);
+return <AutoTable id="inventory" rowKey="id" columns={columns} dataSource={dataSource} />;
+```
+
+The adapter filters before stable multi-column sorting and returns the requested page with the filtered total. Pass the same columns to preserve custom comparators. Work runs on the main thread in batches. Changing the query aborts the old request at a checkpoint. A slow comparator can still delay input. Each page recomputes the query, so prefer a server for frequent paging or large filtered exports. Normal `dataSource` rules apply to selection, summaries and export. Use `data` for trees.
+
 ### Large local datasets
 
 Run `pnpm build && node scripts/bench-table.mjs` with Playwright Chromium installed.

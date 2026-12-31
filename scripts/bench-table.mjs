@@ -38,10 +38,12 @@ try {
     const data = await heap();
     const render = await page.evaluate(() => bench.render());
     const table = await heap();
+    const asyncPage = await page.evaluate(() => bench.asyncPage());
     console.log({
       size,
       ...timings,
       ...render,
+      ...asyncPage,
       dataMiB: Math.round(data - base),
       tableMiB: Math.round(table - data),
     });

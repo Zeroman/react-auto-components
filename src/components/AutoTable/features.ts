@@ -26,7 +26,7 @@ const natural = new Intl.Collator("en", {
   sensitivity: "accent",
 });
 
-function sortValue(value: unknown): string | number | null {
+export function sortValue(value: unknown): string | number | null {
   if (value == null) return null;
   if (value instanceof Date || typeof value === "boolean")
     value = Number(value);
@@ -34,15 +34,19 @@ function sortValue(value: unknown): string | number | null {
   return String(value);
 }
 
+export function compareValues(
+  a: ReturnType<typeof sortValue>,
+  b: ReturnType<typeof sortValue>,
+) {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  if (typeof a === "number" && typeof b === "number") return a < b ? -1 : 1;
+  if (typeof a === "number") return -1;
+  if (typeof b === "number") return 1;
+  return natural.compare(a, b);
+}
 export const defaultSort = constructSortFn({
   resolveDataValue: sortValue,
-  sort(a: ReturnType<typeof sortValue>, b: ReturnType<typeof sortValue>) {
-    if (a === b) return 0;
-    if (a === null) return 1;
-    if (b === null) return -1;
-    if (typeof a === "number" && typeof b === "number") return a < b ? -1 : 1;
-    if (typeof a === "number") return -1;
-    if (typeof b === "number") return 1;
-    return natural.compare(a, b);
-  },
+  sort: compareValues,
 });

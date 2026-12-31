@@ -1,7 +1,12 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { AutoTable, compileQuery, emptyQuery } from "../dist/index.js";
+import {
+  AutoTable,
+  createAsyncDataSource,
+  compileQuery,
+  emptyQuery,
+} from "../dist/index.js";
 import { defaultSort } from "../src/components/AutoTable/features";
 
 let rows;
@@ -81,4 +86,41 @@ export async function render() {
     jumpMs: Math.round(performance.now() - ready),
     domRows,
   };
+}
+
+export async function asyncPage() {
+  const load = createAsyncDataSource(rows);
+  const start = performance.now();
+  let last = start,
+    gap = 0;
+  function sample() {
+    const now = performance.now();
+    gap = Math.max(gap, now - last);
+    last = now;
+  }
+  const timer = setInterval(sample, 5);
+  try {
+    const result = await load(
+      {
+        filter: emptyQuery,
+        sort: [{ id: "name", desc: false }],
+        pageIndex: 1,
+        pageSize: 50,
+      },
+      new AbortController(),
+    );
+    sample();
+    if (
+      result.total !== rows.length ||
+      result.rows.length !== 50 ||
+      result.rows.some((row, i) => row.name !== "Item " + (50 + i))
+    )
+      throw Error("async page");
+    return {
+      asyncPageMs: Math.round(last - start),
+      maxTickGapMs: Math.round(gap),
+    };
+  } finally {
+    clearInterval(timer);
+  }
 }

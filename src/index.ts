@@ -14,6 +14,7 @@ export {
   type ResponseMappingOptions,
 } from "./adapters/http";
 export * from "./adapters/rest";
+export { createAsyncDataSource } from "./adapters/async";
 export * from "./adapters/json";
 export * from "./adapters/zmApi";
 export * from "./core/AutoConfigProvider";
