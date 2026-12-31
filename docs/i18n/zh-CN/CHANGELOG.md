@@ -18,6 +18,11 @@
 - `{ type: "select", loadOptions }` 现在可以不写 `options` 并通过类型检查，`Option` 接受 `description`。有两个类型层面的情况变严格了：按 `type === "select"` 收窄后，`options` 可能是 `undefined`；计算得出的 `type` 如果混合了 `"select"` 和没有 `options` 属性的类型（例如 `cond ? "select" : "switch"`），传入 `options` 时不再通过类型检查。改法见[组件接入指南](migration.md#0100-之后的-select-类型变化)。
 - 弃用字段类型 `auto-select`、`select-v2` 与 `virtual-select`，请改用 `select`。它们仍可使用，`analyzeFields` 和开发警告会报告 `RAC-FIELD-DEPRECATED`，下一个次版本移除。
 - 弃用 `AutoTable` 的 `toolbar` 属性，请改用 `actions`。下一个次版本移除。
+- 新增 `analyzeFields(fields, options?)`，无需挂载即可在 Node 或浏览器中检查字段配置，例如用于 CI。它新增诊断码 `RAC-FIELD-BOUNDS`、`RAC-FIELD-COMPONENT` 与 `RAC-FIELD-SEARCH-TARGET`。见 [AutoForm](auto-form.md#挂载前检查字段配置)。
+- 编辑时，`AutoForm` 可以跳过未变化的内置控件的渲染。请保持字段定义和布局对象稳定；配置变化时替换它们，不要原地修改。自定义渲染器、已注册组件、操作和动态选项函数仍会收到更新后的值。
+- 修复较晚完成的操作删掉较新草稿的问题。`onSubmit` 进行期间做出的编辑，`AutoForm` 现在会保留其草稿。`AutoForm` 和 `AutoDialog` 只删除自己写入或读取后未被替换过的草稿（例如被另一个标签页替换过的草稿会保留）。
+- 本地列表达到 1,024 项时，`AutoSelect` 会在首次搜索时缓存转为小写的标签和组名。标签、组名或选项增减时请传入新的 `options` 数组，原地修改大数组不会生效。自定义 `filterOption` 不使用该缓存。
+- `AutoChat` 把加载更早历史失败的提示显示在滚动区域下方，不再放进锚定的消息区域内，并把它作为加载更早历史按钮的无障碍说明，便于重试。
 
 ## 0.10.0 - 2026-12-25
 

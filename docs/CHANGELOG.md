@@ -18,6 +18,11 @@
 - `{ type: "select", loadOptions }` now compiles without `options`, and `Option` accepts `description`. Two type-level cases tighten: after narrowing on `type === "select"`, `options` may be `undefined`; and a computed `type` that mixes `"select"` with a type that has no `options` (for example `cond ? "select" : "switch"`) no longer compiles when `options` is passed. See [the integration guide](migration.md#select-typing-changes-after-0100).
 - Deprecate the field types `auto-select`, `select-v2` and `virtual-select` in favour of `select`. They keep working, `analyzeFields` and development warnings report `RAC-FIELD-DEPRECATED`, and they are removed in the next minor release.
 - Deprecate the `AutoTable` `toolbar` prop in favour of `actions`. It is removed in the next minor release.
+- Add `analyzeFields(fields, options?)`, which checks field schemas in Node or the browser without mounting them, for example in CI. It adds the diagnostic codes `RAC-FIELD-BOUNDS`, `RAC-FIELD-COMPONENT` and `RAC-FIELD-SEARCH-TARGET`. See [AutoForm](auto-form.md#check-field-schemas-before-mounting).
+- `AutoForm` can skip rendering unchanged built-in controls while you edit. Keep field definitions and layout objects stable, and replace them instead of mutating them when the configuration changes. Custom renderers, registered widgets, actions and dynamic option functions still receive updated values.
+- Fix late completions removing newer drafts. `AutoForm` now keeps the draft of edits made while `onSubmit` is pending. `AutoForm` and `AutoDialog` only remove a stored draft that nothing else has replaced since they wrote or read it, such as a second tab.
+- `AutoSelect` caches lowercase labels and group names on the first search of a local list with 1,024 or more options. Pass a new `options` array when labels, group names or membership change, because changing a large array in place is not picked up. A custom `filterOption` bypasses the cache.
+- `AutoChat` shows the earlier-history load error below the scroll area, outside the anchored messages, and describes the **Load earlier messages** button with it for retry.
 
 ## 0.10.0 - 2026-12-25
 
