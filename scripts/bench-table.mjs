@@ -40,13 +40,23 @@ try {
     const table = await heap();
     const asyncPage = await page.evaluate(() => bench.asyncPage());
     const cached = await heap();
+    const before = await session.send("Runtime.getHeapUsage");
     const deepPageMs = await page.evaluate(() => bench.deepPage());
+    const sequence = await page.evaluate(() => bench.scrollPages());
+    const expanded = await heap();
+    const after = await session.send("Runtime.getHeapUsage");
     console.log({
       size,
       ...timings,
       ...render,
       ...asyncPage,
       deepPageMs,
+      ...sequence,
+      expandedMiB: +(expanded - table).toFixed(2),
+      expansionStorageMiB: +(
+        (after.backingStorageSize - before.backingStorageSize) /
+        2 ** 20
+      ).toFixed(2),
       dataMiB: Math.round(data - base),
       tableMiB: Math.round(table - data),
       queryHeapMiB: +(cached - table).toFixed(2),

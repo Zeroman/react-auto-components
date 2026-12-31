@@ -147,13 +147,13 @@ export async function asyncPage() {
   }
 }
 
-export async function deepPage() {
+export async function deepPage(pageIndex = 10) {
   const start = performance.now();
   const result = await window.benchmarkSource(
     {
       filter: emptyQuery,
       sort: [{ id: "name", desc: false }],
-      pageIndex: 10,
+      pageIndex,
       pageSize: 50,
     },
     new AbortController(),
@@ -161,8 +161,16 @@ export async function deepPage() {
   if (
     result.total !== rows.length ||
     result.rows.length !== 50 ||
-    result.rows.some((row, i) => row.name !== "Item " + (500 + i))
+    result.rows.some((row, i) => row.name !== "Item " + (pageIndex * 50 + i))
   )
     throw Error("deep page");
   return +(performance.now() - start).toFixed(2);
+}
+
+export async function scrollPages() {
+  const start = performance.now();
+  let maxPageMs = 0;
+  for (let page = 11; page < 100; page++)
+    maxPageMs = Math.max(maxPageMs, await deepPage(page));
+  return { pages12to100Ms: Math.round(performance.now() - start), maxPageMs };
 }

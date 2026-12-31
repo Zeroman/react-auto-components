@@ -70,6 +70,60 @@ async function sortRows<T>(
   return rows;
 }
 
+// The heap stores source positions so equal keys retain their original order.
+// Extend a private copy: a cancelled or concurrent read must not consume entries.
+async function growPrefix<T extends object>(
+  data: readonly T[],
+  matches: (row: object) => boolean,
+  compare: (a: T, b: T) => number,
+  previous: { rows: T[]; total: number; remaining?: Uint32Array },
+  end: number,
+  signal: AbortSignal,
+) {
+  const { total, remaining } = previous;
+  const heap = remaining?.slice() ?? new Uint32Array(total);
+  const rows = remaining ? previous.rows.slice() : [];
+  let size = heap.length;
+  function less(a: number, b: number) {
+    return (compare(data[a], data[b]) || a - b) < 0;
+  }
+  function sift(i: number, value: number) {
+    while (2 * i + 1 < size) {
+      let child = 2 * i + 1;
+      if (child + 1 < size && less(heap[child + 1], heap[child])) child++;
+      if (!less(heap[child], value)) break;
+      heap[i] = heap[child];
+      i = child;
+    }
+    heap[i] = value;
+  }
+  let deadline = performance.now() + 6;
+  async function checkpoint() {
+    await pause(signal);
+    deadline = performance.now() + 6;
+  }
+  if (!remaining) {
+    let count = 0;
+    for (let i = 0; i < data.length; i++) {
+      if (matches(data[i])) heap[count++] = i;
+      if (i % block === 0 && performance.now() >= deadline) await checkpoint();
+    }
+    for (let i = Math.floor(size / 2) - 1; i >= 0; i--) {
+      sift(i, heap[i]);
+      if (i % block === 0 && performance.now() >= deadline) await checkpoint();
+    }
+  }
+  const target = Math.max(end, 2 * previous.rows.length);
+  while (rows.length < target) {
+    rows.push(data[heap[0]]);
+    sift(0, heap[--size]);
+    if (rows.length % 128 === 0 && performance.now() >= deadline)
+      await checkpoint();
+  }
+  signal.throwIfAborted();
+  return { rows, remaining: heap.subarray(0, size) };
+}
+
 // Equality and membership use Object.is. Structural equality is unsafe for
 // object operands (including two distinct Dates at the same instant).
 function cacheable(filter: QueryNode): boolean {
@@ -90,7 +144,13 @@ export function createAsyncDataSource<T extends object>(
   const custom = new Map(columns.map((c) => [c.key, c.sort]));
   let latest = 0;
   let cache:
-    | { filter: QueryNode; sort: TableSort[]; rows: T[]; total: number }
+    | {
+        filter: QueryNode;
+        sort: TableSort[];
+        rows: T[];
+        total: number;
+        remaining?: Uint32Array;
+      }
     | undefined;
   return async ({ filter, sort, pageIndex, pageSize }, { signal }) => {
     signal.throwIfAborted();
@@ -102,14 +162,18 @@ export function createAsyncDataSource<T extends object>(
     });
     const previous = cache && equal(cache.sort, sort) ? cache : undefined;
     const remember = sort.length > 0 && cacheable(filter);
+    const same =
+      previous && remember && equal(previous.filter, filter)
+        ? previous
+        : undefined;
+    const end = offset + pageSize;
     if (
-      previous &&
-      remember &&
-      equal(previous.filter, filter) &&
-      (previous.rows.length === previous.total ||
-        offset + pageSize <= previous.rows.length)
+      same &&
+      (same.rows.length === same.total ||
+        end <= same.rows.length ||
+        offset >= same.total)
     )
-      return page(previous.rows, previous.total);
+      return page(same.rows, same.total);
     // Filtering a complete stable order preserves all ties. A partial result
     // must never become the input for a broader or unrelated filter.
     const ordered = previous?.rows.length === data.length;
@@ -130,8 +194,21 @@ export function createAsyncDataSource<T extends object>(
       }
       return 0;
     };
+    // Deep jumps and smaller results favor the full merge sort.
+    if (same && same.total >= 64 * block && end <= same.total / 8) {
+      const expanded = await growPrefix(
+        data,
+        matches,
+        compare,
+        same,
+        end,
+        signal,
+      );
+      signal.throwIfAborted();
+      if (request === latest) cache = { ...same, ...expanded };
+      return page(expanded.rows, same.total);
+    }
     // Stable sort a bounded buffer. Later ties cannot displace earlier rows.
-    // Once a page crosses the prefix, build the full order for subsequent pages.
     const bounded =
       fields.length > 0 &&
       !ordered &&

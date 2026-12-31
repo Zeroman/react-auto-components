@@ -291,3 +291,86 @@ test.each(["ascending", "descending", "ties", "shuffled"])(
     }
   },
 );
+
+test("large filtered orders grow stably across page boundaries without rescanning", async () => {
+  const rows = Array.from({ length: 100000 }, (_, id) => ({
+    id,
+    name: (id * 7919) % 89,
+    group: id % 5,
+  }));
+  let calls = 0;
+  const load = createAsyncDataSource(rows, [
+    {
+      key: "name",
+      sort: (a, b) => {
+        calls++;
+        return a.name - b.name;
+      },
+    },
+  ]);
+  const q: TableQuery = {
+    ...query,
+    filter: { kind: "condition", field: "group", operator: "gt", value: 0 },
+    sort: [
+      { id: "name", desc: true },
+      { id: "group", desc: false },
+    ],
+    pageSize: 50,
+  };
+  const expected = rows
+    .filter((r) => r.group > 0)
+    .sort((a, b) => b.name - a.name || a.group - b.group);
+  async function check(pageIndex: number) {
+    const page = await load({ ...q, pageIndex }, context());
+    expect(page.total).toBe(expected.length);
+    expect(page.rows).toEqual(
+      expected.slice(pageIndex * 50, pageIndex * 50 + 50),
+    );
+  }
+  await check(0);
+  calls = 0;
+  await check(10);
+  expect(calls).toBeLessThan(expected.length * 4);
+  calls = 0;
+  await check(21);
+  expect(calls).toBeLessThan(expected.length);
+  await check(90);
+  await check(2);
+  await check(1599);
+  await check(10);
+});
+
+test("aborting expansion leaves the heap intact for later pages", async () => {
+  const rows = Array.from({ length: 65536 }, (_, id) => ({
+    name: (id * 7919) % 65536,
+  }));
+  let cancel: AbortController | undefined;
+  let calls = 0;
+  const load = createAsyncDataSource(rows, [
+    {
+      key: "name",
+      sort: (a, b) => {
+        calls++;
+        if (cancel && calls === 30) cancel.abort();
+        return a.name - b.name;
+      },
+    },
+  ]);
+  const page = (pageIndex: number, controller = context()) =>
+    load({ ...query, pageIndex, pageSize: 256 }, controller);
+  await page(0);
+  await page(2);
+  cancel = context();
+  calls = 0;
+  await expect(page(4, cancel)).rejects.toMatchObject({ name: "AbortError" });
+  cancel = undefined;
+  calls = 0;
+  const hit = await page(3);
+  expect(calls).toBe(0);
+  expect(hit.rows[0].name).toBe(768);
+  const retry = await page(4);
+  expect(retry.rows.map((r) => r.name)).toEqual(
+    Array.from({ length: 256 }, (_, i) => 1024 + i),
+  );
+  expect(calls).toBeLessThan(rows.length);
+});
