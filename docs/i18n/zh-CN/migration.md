@@ -85,6 +85,33 @@ const dataSource: DataSource<User> = async (query, { signal }) => {
 
 本地更改会立即生效；远程保存按串行方式执行，失败后可选择重试。当更改持久化设置的格式时，请使用新的表格 id 或版本号，以避免加载不兼容的设置。
 
+## 0.10.0 之后的 `select` 类型变化
+
+`select` 字段现在可以只用 `loadOptions` 而不写 `options`。因此，两类在 0.10.0 下能编译的 TypeScript 代码需要修改。运行时行为不变。
+
+- 把字段收窄到 `type: "select"` 之后，`options` 不再保证存在。读取时请给默认值：
+
+```ts
+if ("type" in field && field.type === "select") {
+  const options: readonly Option[] =
+    typeof field.options === "function"
+      ? field.options(values)
+      : (field.options ?? []);
+}
+```
+
+- 计算得出的 `type` 如果混合了 `"select"` 和没有 `options` 属性的类型（例如 `switch`、`textarea`、`integer`、`date`、`upload` 或 `custom`），TypeScript 不再接受同时传入 `options`。`Field<T>` 和列的 `formField` 都是如此。请为每种类型单独写一个对象：
+
+```ts
+// 修改前
+const before: Field<User> = { name: "note", type: hasPresets ? "select" : "textarea", options: presets };
+
+// 修改后
+const after: Field<User> = hasPresets
+  ? { name: "note", type: "select", options: presets }
+  : { name: "note", type: "textarea" };
+```
+
 ## 已弃用，下一个次版本移除
 
 - 主入口的 `createZmApiDataSource`、`serializeZmApiRsql`、`ZmApiDataSourceOptions`、`ZmApiRsqlOptions` 与 `ZmApiRsqlFieldType`：请从 `@zeroman.yang/react-auto-components/zm-api` 导入。

@@ -85,6 +85,33 @@ A field's `upload(files, signal)` returns the field value after the application 
 
 Local changes apply immediately; remote saves run serially, with a retry option after failures. When changing persisted settings formats, use a new table id or version to avoid loading incompatible settings.
 
+## `select` typing changes after 0.10.0
+
+A `select` field can now use `loadOptions` without `options`. Because of that, two kinds of TypeScript code that compiled with 0.10.0 need a change. Runtime behaviour is the same.
+
+- Narrowing a field to `type: "select"` no longer guarantees `options`. Add a default where you read it:
+
+```ts
+if ("type" in field && field.type === "select") {
+  const options: readonly Option[] =
+    typeof field.options === "function"
+      ? field.options(values)
+      : (field.options ?? []);
+}
+```
+
+- TypeScript rejects `options` on a computed `type` that mixes `"select"` with a type that has no `options` property, such as `switch`, `textarea`, `integer`, `date`, `upload` or `custom`. This applies to `Field<T>` and to a column's `formField`. Write one object per type:
+
+```ts
+// Before
+const before: Field<User> = { name: "note", type: hasPresets ? "select" : "textarea", options: presets };
+
+// After
+const after: Field<User> = hasPresets
+  ? { name: "note", type: "select", options: presets }
+  : { name: "note", type: "textarea" };
+```
+
 ## Deprecated, removed in the next minor release
 
 - `createZmApiDataSource`, `serializeZmApiRsql`, `ZmApiDataSourceOptions`, `ZmApiRsqlOptions` and `ZmApiRsqlFieldType` from the main entry: import them from `@zeroman.yang/react-auto-components/zm-api`.

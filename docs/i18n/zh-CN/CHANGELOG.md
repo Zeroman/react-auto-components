@@ -15,7 +15,7 @@
 - 修复 `AutoDialog` 和原生 `<dialog>` 元素内的 `AutoDatePicker` 日历无法操作的问题。日历此前挂载在 `<body>` 上，模态弹窗会在那里屏蔽指针事件并收回焦点，点击会穿过日历落到下面的弹窗或遮罩上。现在日历挂载在所在的弹窗内部。
 - 新增入口 `@zeroman.yang/react-auto-components/zm-api`，提供 `createZmApiDataSource`、`serializeZmApiRsql` 及其类型。从主入口导出它们已弃用，下一个次版本移除。
 - 任何数据源都可以用带 `invalidQuery: true` 的错误 reject，让表格显示**清除筛选**而不是重试。`ApiProblemError` 接受该字段，`apiProblemMeta` 返回该字段，`createZmApiDataSource` 会在 `invalid_rsql` 响应上设置它。把错误码 `invalid_rsql` 当作该标记的行为已弃用，下一个次版本移除。
-- `{ type: "select", loadOptions }` 现在可以不写 `options` 并通过类型检查，`Option` 接受 `description`。有一个类型层面的边界情况变严格了：计算得出的 `type` 如果混合了 `"select"` 和没有 `options` 属性的类型（例如 `cond ? "select" : "switch"`），传入 `options` 时不再通过类型检查。
+- `{ type: "select", loadOptions }` 现在可以不写 `options` 并通过类型检查，`Option` 接受 `description`。有两个类型层面的情况变严格了：按 `type === "select"` 收窄后，`options` 可能是 `undefined`；计算得出的 `type` 如果混合了 `"select"` 和没有 `options` 属性的类型（例如 `cond ? "select" : "switch"`），传入 `options` 时不再通过类型检查。改法见[组件接入指南](migration.md#0100-之后的-select-类型变化)。
 - 弃用字段类型 `auto-select`、`select-v2` 与 `virtual-select`，请改用 `select`。它们仍可使用，`analyzeFields` 和开发警告会报告 `RAC-FIELD-DEPRECATED`，下一个次版本移除。
 - 弃用 `AutoTable` 的 `toolbar` 属性，请改用 `actions`。下一个次版本移除。
 
