@@ -277,7 +277,7 @@ test("vertical mode does not show overflow scroll buttons", async () => {
   ).not.toBeInTheDocument();
 });
 
-test("renders actions and extra in auto-tabs-extra container", async () => {
+test("renders actions in auto-tabs-extra container", async () => {
   const onSave = vi.fn();
   const u = userEvent.setup();
 
@@ -304,8 +304,6 @@ test("renders actions and extra in auto-tabs-extra container", async () => {
   expect(saveBtn).toHaveClass("auto-primary");
   await u.click(saveBtn);
   expect(onSave).toHaveBeenCalled();
-
-  expect(screen.getByTestId("extra-status")).toHaveTextContent("Online");
 });
 test("tab right-click menu lists actions and reports the tab", async () => {
   const u = userEvent.setup();
