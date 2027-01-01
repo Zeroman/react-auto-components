@@ -2,6 +2,21 @@
 
 [English](../../CHANGELOG.md) | **简体中文** | [繁體中文](../zh-TW/CHANGELOG.md) | [日本語](../ja/CHANGELOG.md) | [한국어](../ko/CHANGELOG.md) | [Español](../es/CHANGELOG.md) | [Français](../fr/CHANGELOG.md) | [Deutsch](../de/CHANGELOG.md) | [Português (Brasil)](../pt-BR/CHANGELOG.md) | [Русский](../ru/CHANGELOG.md)
 
+## 0.12.0 - 2027-01-01
+
+- 破坏性变更：组件库现在只为自身渲染的按钮和带 `auto-primary` 类名的按钮设置样式。通过 `headerExtra`、`actions`、`toolbar`、`batchActions`、`extraActions`、`footer`、`render`、`children` 或弹窗 `content` 传入的按钮保留你自己的样式，因此使用 Tailwind CSS 等工具类宿主时不再被覆盖边框、内边距和悬停态。需要保留主按钮外观的宿主按钮请加 `className="auto-primary"`。
+- 新增 `@zeroman.yang/react-auto-components/layer.css` 入口，供 Tailwind CSS 4 使用。它把 `style.css` 载入 `rac` 级联层：先声明 `@layer theme, base, rac, components, utilities;`，再 `@import "tailwindcss"` 和 `@import "@zeroman.yang/react-auto-components/layer.css"`，并移除 JS 中的 `style.css` 导入。该层内的 `!important` 规则（如表格表头背景）仍会压过 Tailwind 的 `!` 工具类，因为 `!important` 按相反的层顺序解析；覆盖样式请优先使用 `--auto-*` 变量。
+- `AutoTable` 新增 `columnSizing="content"`。它测量已渲染的表头和单元格，保证每列至少容纳不可断开的内容，再分配剩余空间，放不下时在表内横向滚动。已保存的手动宽度优先，其次是列的 `width`，最后才是测量结果。金额和编号列可设 `nowrap: true`，并用 `minWidth` 设置下限。虚拟滚动只测量已挂载的行，滚动过程中列宽可能变化。
+- `AutoTable` 新增 `onRowClick(row, event)`。点击落在链接、按钮、表单控件、标签、嵌套表格、可编辑区域、ARIA 按钮／链接／复选框、标记了 `data-rac-no-row-click` 的元素、已被 `preventDefault` 的事件，以及从上一个数据源保留的行上时不会触发。请为键盘用户保留显式的链接或按钮。
+- `AutoTable` 新增 `scrollRef`（指向滚动容器，回调 ref 可以返回清理函数）、`recordCount`（在 `pagination={false}` 时替换或隐藏记录数），以及 `classNames`/`styles` 插槽 `root`、`toolbar`、`scroll`、`header`、`row`、`cell`。可设置 `--auto-table-header-bg` 和 `--auto-table-cell-padding` 调整表头与单元格间距。`sortable: false` 的列现在显示静态标题，不再是禁用的排序按钮。
+- `config.table.toolbarActions` 可设置 Provider 默认值，如 `{ json: false }`。单表对象按键覆盖，单表传 `true` 或 `false` 会整体替换内置按钮，只有单表可以添加 `extra`。未设置的键现在继承 Provider 配置，而不是始终显示按钮。
+- 修复 `AutoTable` 在 `selection={false}` 时把第一列强制压到 44px 的问题。现在只有选择列保持该宽度。
+- `AutoForm` 和 `AutoSearch` 新增 `beforeFields` 与 `afterFields`，`AutoTable` 的 `searchLayout` 也支持：它们是主网格字段前后的 React 节点，每个直接子元素占一个网格单元，不参与校验、重置和查询生成。
+- `AutoChat` 新增 `loadOlderThreshold`。传入像素距离后，读者滚动到距顶部该范围时请求历史，每次进入该区域只请求一次。加载进行中或失败后忽略请求（失败后用历史按钮重试），内容不足一屏时不会触发。`AutoChat` 还新增 `classNames`/`styles` 插槽 `root`、`header`、`history`、`message`、`body`、`composer`、`footer`。
+- `AutoTabs` 新增 `classNames`/`styles` 插槽 `root`、`heading`、`list`、`tab`、`panel`。`AutoDialog` 选项新增 `root`、`header`、`body`、`footer`；自定义 footer 的外层已提供内边距和右对齐布局，需要两端铺开时给内容容器设置 `width: 100%`。
+- `AutoSelect` 在根元素上写入 `data-multiple` 和 `data-selected-count`，供宿主工具读取。
+- DevTools：`rac components --page <pageId>` 列出独立 `AutoSelect` 的名称、是否多选、选中总数和最多 50 个可见选中标签。收起的标签只计入总数，表单内的选择器仍由表单管理。`rac table <tableRef> layout --page <pageId>` 返回当前渲染的首行 ID、各列表头／单元格／内容矩形（视口 CSS 像素）和溢出标记。空表没有内容矩形。
+
 ## 0.11.0 - 2027-01-01
 
 - 主按钮文字改用 `--auto-on-accent`，在深色主题的强调色上显示为深色文字，`--auto-primary-text` 仍可覆盖。自定义 `--auto-accent` 时，请同时设置配套的 `--auto-on-accent`。悬停主按钮时现在保持强调色底色，不再变成浅灰底色。搜索筛选计数和 `AutoSelect` 选项勾选标记使用同一变量。
