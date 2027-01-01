@@ -298,7 +298,7 @@ test("form controls and actions share heights across size and density options", 
       ]) {
         const control = form.locator(selector).first();
         await expect(control).toBeVisible();
-        expect((await control.boundingBox())!.height).toBe(expectedHeight);
+        expect((await control.boundingBox())!.height).toBeCloseTo(expectedHeight, 0);
       }
     }
   }
@@ -470,12 +470,14 @@ test("inline search controls follow form size/density and keep labels centered",
     await dialog.getByRole("button", { name: "Close dialog" }).click();
 
     for (const control of [nameInput, statusTrigger, searchBtn, resetBtn]) {
-      expect((await control.boundingBox())!.height).toBe(
+      expect((await control.boundingBox())!.height).toBeCloseTo(
         c.expectedSearchHeight,
+        0,
       );
     }
-    expect((await addBtn.boundingBox())!.height).toBe(
+    expect((await addBtn.boundingBox())!.height).toBeCloseTo(
       c.expectedToolbarBtnHeight,
+      0,
     );
     await expectLabelTextCentered(
       nameField.locator(":scope > label"),

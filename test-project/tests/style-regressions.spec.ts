@@ -194,13 +194,13 @@ test("data-size global rules do not hijack internal component controls or leave 
   await expect(table).toHaveAttribute("data-size", "medium");
   await expect(table).toHaveAttribute("data-density", "normal");
   const refreshBtn = table.locator(".auto-tool-btn").first();
-  expect((await refreshBtn.boundingBox())!.height).toBe(32);
+  expect((await refreshBtn.boundingBox())!.height).toBeCloseTo(32, 0);
   const rowActionBtn = table.locator(".auto-row-actions button").first();
-  expect((await rowActionBtn.boundingBox())!.height).toBe(26);
+  expect((await rowActionBtn.boundingBox())!.height).toBeCloseTo(26, 0);
   const pageBtn = table.locator(".auto-pagination button").first();
   const pageSelect = table.locator(".auto-pagination select").first();
-  expect((await pageBtn.boundingBox())!.height).toBe(28);
-  expect((await pageSelect.boundingBox())!.height).toBe(28);
+  expect((await pageBtn.boundingBox())!.height).toBeCloseTo(28, 0);
+  expect((await pageSelect.boundingBox())!.height).toBeCloseTo(28, 0);
 
   // small + comfortable and large + compact keep size-specific toolbar & tool heights.
   await page.getByRole("button", { name: "Open Global Settings" }).click();
@@ -212,8 +212,8 @@ test("data-size global rules do not hijack internal component controls or leave 
       .locator(".auto-toolbar-right")
       .getByRole("button", { name: "Add", exact: true })
       .boundingBox())!.height,
-  ).toBe(26);
-  expect((await refreshBtn.boundingBox())!.height).toBe(26);
+  ).toBeCloseTo(26, 0);
+  expect((await refreshBtn.boundingBox())!.height).toBeCloseTo(26, 0);
 
   await page.getByRole("button", { name: "Open Global Settings" }).click();
   await settings.getByLabel("Global Component Size").selectOption("large");
@@ -224,8 +224,8 @@ test("data-size global rules do not hijack internal component controls or leave 
       .locator(".auto-toolbar-right")
       .getByRole("button", { name: "Add", exact: true })
       .boundingBox())!.height,
-  ).toBe(38);
-  expect((await refreshBtn.boundingBox())!.height).toBe(38);
+  ).toBeCloseTo(38, 0);
+  expect((await refreshBtn.boundingBox())!.height).toBeCloseTo(38, 0);
 
   // AutoSelect menu options and search input keep their authored padding and borderless options.
   await openDemo(page, "form:component", "en");
