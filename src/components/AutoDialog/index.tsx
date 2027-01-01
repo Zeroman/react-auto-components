@@ -1,3 +1,5 @@
+import { part } from "../../internal/parts";
+import type { PartStyles } from "../../internal/parts";
 import type { TipConfig } from "../../core/tip";
 import { useLatestRef } from "../../internal/useLatestRef";
 import { isComposingKey } from "../../internal/escapeLayer";
@@ -34,7 +36,8 @@ export interface CloseContext {
  * `beforeClose` returning `false` cancels the close. Throwing also cancels it and shows the message.
  * `draftKey` persists the draft at `${namespace}:draft:${draftKey}` until a successful submit clears it.
  */
-export interface DialogOptions<T extends object> extends TipConfig {
+export interface DialogOptions<T extends object>
+  extends TipConfig, PartStyles<"root" | "header" | "body" | "footer"> {
   title: string;
   description?: string;
   content?: ReactNode;
@@ -68,6 +71,7 @@ export interface DialogOptions<T extends object> extends TipConfig {
     busy: boolean;
   }) => ReactNode;
   header?: ReactNode;
+  /** Non-fullscreen width in pixels. Defaults to 560 and can be overridden by `styles.root.width`. */
   width?: number;
   fullscreen?: boolean;
   draggable?: boolean;
@@ -378,11 +382,14 @@ function ManagedDialog<T extends object>({
             dialog.current = node;
             copyPortalTheme(node, declaredAt.current);
           }}
-          className={`auto-root auto-overlay ${full ? "auto-dialog-full" : ""}`}
+          className={`auto-root auto-overlay ${full ? "auto-dialog-full" : ""} ${options.classNames?.root ?? ""}`.trim()}
           data-testid="rac-dialog"
           data-size={size}
           style={{
-            width: full ? undefined : (options.width ?? 560),
+            ...options.styles?.root,
+            width: full
+              ? undefined
+              : (options.styles?.root?.width ?? options.width ?? 560),
             transform: full
               ? undefined
               : `translate(calc(-50% + ${position.x}px),calc(-50% + ${position.y}px))`,
@@ -409,7 +416,7 @@ function ManagedDialog<T extends object>({
           }}
         >
           <header
-            className="auto-dialog-header"
+            {...part(options, "header", "auto-dialog-header")}
             onPointerDown={(e) => {
               if (
                 !options.draggable ||
@@ -450,6 +457,7 @@ function ManagedDialog<T extends object>({
             <Dialog.Title>{options.header ?? options.title}</Dialog.Title>
             <div className="auto-actions">
               <button
+                data-rac-button=""
                 type="button"
                 aria-label={tr("Toggle fullscreen")}
                 onClick={() => setFull(!full)}
@@ -457,6 +465,7 @@ function ManagedDialog<T extends object>({
                 ⛶
               </button>
               <button
+                data-rac-button=""
                 type="button"
                 data-testid="rac-dialog-close"
                 aria-label={tr("Close dialog")}
@@ -470,7 +479,7 @@ function ManagedDialog<T extends object>({
           {options.description && (
             <Dialog.Description>{options.description}</Dialog.Description>
           )}
-          <div className="auto-dialog-body">
+          <div {...part(options, "body", "auto-dialog-body")}>
             {options.fields ? (
               <AutoForm
                 tipComponent={options.tipComponent}
@@ -494,7 +503,9 @@ function ManagedDialog<T extends object>({
             )}
           </div>
           {!options.hideFooter && (
-            <footer className="auto-actions auto-dialog-footer">
+            <footer
+              {...part(options, "footer", "auto-actions auto-dialog-footer")}
+            >
               {options.footer ? (
                 <DialogFooter
                   footer={options.footer}
@@ -506,6 +517,7 @@ function ManagedDialog<T extends object>({
                 <>
                   {options.showReset && (
                     <button
+                      data-rac-button=""
                       type="button"
                       data-testid="rac-dialog-reset"
                       disabled={busy}
@@ -516,6 +528,7 @@ function ManagedDialog<T extends object>({
                   )}
                   {options.extraActions}
                   <button
+                    data-rac-button=""
                     type="button"
                     data-testid="rac-cancel"
                     disabled={busy}
@@ -524,6 +537,7 @@ function ManagedDialog<T extends object>({
                     {options.cancelLabel ?? tr("Cancel")}
                   </button>
                   <button
+                    data-rac-button=""
                     type="button"
                     className="auto-primary"
                     data-testid="rac-ok"

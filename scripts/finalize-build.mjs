@@ -75,5 +75,6 @@ const isMain = (() => {
 
 if (isMain) {
   const changed = finalizeDeclarations();
+  writeFileSync(join(defaultDist(), "layer.css"), '@import "./style.css" layer(rac);\n');
   console.log(`declaration imports finalized in ${changed} files`);
 }

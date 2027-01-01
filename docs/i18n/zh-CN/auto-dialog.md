@@ -9,6 +9,8 @@
 
 优先级为：单项／字段／列参数 → 所属组件参数 → Provider 的组件默认配置（`config.tabs`、`config.form`、`config.table` 或 `config.menu`）→ 全局 `AutoConfigProvider.config.tipComponent` → 内置 `DefaultTip`。自定义组件接收 `{ content, children, placement }`（`AutoTipProps`），需保留触发元素的事件、ref 和无障碍属性。提示通过内部机制渲染；`DefaultTip` 已导出作为内置浮动兜底实现（通过 portal 显示，支持 Escape 关闭，触发元素位置不变）。
 
+可用 `classNames` 追加类名，用 `styles` 传入各部位的 React 行内样式。可用键为 `root`, `header`, `body`, `footer`。 自定义 footer 的外层已提供内边距和右对齐布局。需要两端对齐时给内容容器设置 `width: 100%`。
+
 ## 用法
 
 ```tsx
@@ -59,9 +61,9 @@ function EditButton() {
 | `showReset` | 显示表单重置。 |
 | `hideFooter` | 隐藏默认的确认/取消。用 `footer` 自己画。 |
 | `confirmLabel`, `cancelLabel` | 替换内置的操作按钮文本。默认文本通过 `config.t` 翻译。 |
-| `draggable` | 拖标题栏。全屏时忽略。 |
-| `width` | 像素。默认 `560`。 |
-| `fullscreen` | 初始全屏。标题栏按钮可切换。 |
+| `draggable` | 可在窗口模式下拖动标题栏。居中和拖动使用弹窗自身管理的 `transform`。 |
+| `width` | 窗口模式下的宽度，单位为像素，默认 `560`。`styles.root.width` 优先。 |
+| `fullscreen` | 初始全屏。标题栏按钮可在距视口边缘留白的全屏布局与原窗口位置和宽度之间切换。 |
 | `size` | 回落到 provider 的尺寸。默认 `"medium"`。 |
 
 `useAutoDialog().open()` 返回的 `close()` 在 `beforeClose` 拦住时 resolve `false`。

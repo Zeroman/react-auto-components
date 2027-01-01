@@ -124,6 +124,7 @@ export function TableRow<T extends object>({
             <div className="auto-cell">
               {ci === 0 && row.getCanExpand() && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-expand"
                   style={{
@@ -156,6 +157,7 @@ export function TableRow<T extends object>({
             <div className="auto-actions auto-row-actions">
               {onEdit && (
                 <button
+                  data-rac-button=""
                   type="button"
                   disabled={actionsDisabled}
                   data-testid={racTestId("edit", row.id)}
@@ -167,6 +169,7 @@ export function TableRow<T extends object>({
               )}
               {onDelete && (
                 <button
+                  data-rac-button=""
                   type="button"
                   disabled={actionsDisabled}
                   data-testid={racTestId("delete", row.id)}

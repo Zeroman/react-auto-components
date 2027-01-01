@@ -22,6 +22,8 @@ function AppTip(props: AutoTipProps) {
 </AutoConfigProvider>
 ```
 
+Use `classNames` to append classes and `styles` for inline React styles. Supported keys are `root`, `heading`, `list`, `tab`, `panel`.
+
 ## Usage
 
 ```tsx

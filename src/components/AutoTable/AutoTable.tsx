@@ -657,6 +657,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     <div className="auto-actions auto-sort-tags">
       {query.sort.map((s) => (
         <button
+          data-rac-button=""
           type="button"
           key={s.id}
           onClick={() =>
@@ -781,6 +782,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
               {props.toolbar}
               {props.onAdd && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-primary"
                   data-testid="rac-add"
@@ -814,6 +816,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
             <div className="auto-actions auto-tools">
               {showToolbarAction(toolbarActions, "refresh") && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-tool-btn"
                   data-testid="rac-refresh"
@@ -832,6 +835,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
               )}
               {showToolbarAction(toolbarActions, "settings") && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-tool-btn"
                   data-testid="rac-settings"
@@ -859,6 +863,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
               )}
               {showToolbarAction(toolbarActions, "export") && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-tool-btn"
                   data-testid="rac-export"
@@ -875,6 +880,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
               )}
               {showToolbarAction(toolbarActions, "json") && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-tool-btn"
                   aria-label={tr("JSON")}
@@ -905,6 +911,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                 {tr("{0} selected", [selectedRows.length])}
               </span>
               <button
+                data-rac-button=""
                 type="button"
                 className="auto-selection-clear"
                 onClick={() => changeSelection({})}
@@ -916,6 +923,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
               {props.batchActions?.(selectedRows)}
               {props.onDelete && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-danger"
                   data-testid="rac-delete-selected"
@@ -933,6 +941,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
           {source.error}{" "}
           {source.invalidQuery ? (
             <button
+              data-rac-button=""
               type="button"
               data-testid="rac-clear-filters"
               onClick={() => {
@@ -954,6 +963,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
             </button>
           ) : (
             <button
+              data-rac-button=""
               type="button"
               data-testid="rac-retry"
               onClick={source.refresh}
@@ -967,6 +977,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         <div role="alert" className="auto-error">
           {tr(currentRejection.message)}
           <button
+            data-rac-button=""
             type="button"
             aria-label={tr("Dismiss message")}
             onClick={() => setRejection(null)}
@@ -979,7 +990,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         <div role="alert" className="auto-error">
           {tr("Could not save settings: ")}
           {settingsError}
-          <button type="button" onClick={retry}>
+          <button data-rac-button="" type="button" onClick={retry}>
             {tr("Retry save")}
           </button>
         </div>
@@ -988,6 +999,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         <div role="status" className="auto-notice">
           {message}
           <button
+            data-rac-button=""
             type="button"
             aria-label={tr("Dismiss message")}
             onClick={() => setMessage("")}
@@ -999,6 +1011,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
       {json && showToolbarAction(toolbarActions, "json") ? (
         <div className="auto-json">
           <button
+            data-rac-button=""
             type="button"
             onClick={() =>
               copyText(JSON.stringify(scopeRows("page"), null, 2))

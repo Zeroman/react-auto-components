@@ -9,6 +9,8 @@ Dialog options accept `tipComponent` and pass it to the inner form, including di
 
 Resolution order is the item/field/column parameter, the owning component parameter, provider component defaults (`config.tabs`, `config.form`, `config.table`, or `config.menu`), shared `AutoConfigProvider.config.tipComponent`, then built-in `DefaultTip`. Custom components receive `{ content, children, placement }` (`AutoTipProps`) and must preserve the trigger events, ref and accessibility props. Tooltips are rendered through internal integration; `DefaultTip` is exported as the built-in floating fallback (uses a portal, supports Escape, and keeps the trigger in place).
 
+Use `classNames` to append classes and `styles` for inline React styles. Supported keys are `root`, `header`, `body`, `footer`. The custom footer already has a padded, end-aligned wrapper. Give your inner container `width: 100%` to spread actions across it.
+
 ## Usage
 
 ```tsx
@@ -59,9 +61,9 @@ function EditButton() {
 | `showReset` | Shows the form reset control. |
 | `hideFooter` | Hides the default confirm / cancel row. Use `footer` to draw your own. |
 | `confirmLabel`, `cancelLabel` | Replace the built-in action labels. The defaults are translated through `config.t`. |
-| `draggable` | Drag the header. Ignored while fullscreen. |
-| `width` | Pixels. Default `560`. |
-| `fullscreen` | Initial fullscreen. The header button toggles it. |
+| `draggable` | Drag the header in windowed mode. The dialog manages its own `transform` for centering and dragging. |
+| `width` | Windowed width in pixels. Defaults to `560`. `styles.root.width` takes precedence. |
+| `fullscreen` | Initial fullscreen. The header button toggles between the viewport inset and the previous windowed position and width. |
 | `size` | Falls back to the provider size. Default `"medium"`. |
 
 `handle.close()` from `useAutoDialog().open()` resolves `false` when `beforeClose` blocks the close.

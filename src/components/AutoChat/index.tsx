@@ -274,6 +274,7 @@ function ChatContent<T extends AutoChatMessage>({
           {hasMore && onLoadOlder && (
             <div className="auto-chat-history-start">
               <button
+                data-rac-button=""
                 type="button"
                 onClick={() => {
                   void loadOlder();
@@ -315,6 +316,7 @@ function ChatContent<T extends AutoChatMessage>({
         {showLatest && (
           <div className="auto-chat-latest-bar">
             <button
+              data-rac-button=""
               type="button"
               className="auto-chat-latest"
               onClick={scrollToBottom}
@@ -377,11 +379,12 @@ function ChatContent<T extends AutoChatMessage>({
           <div className="auto-chat-composer-actions">
             <div>{composerExtra}</div>
             {generating && onStop ? (
-              <button type="button" onClick={onStop} disabled={disabled}>
+              <button data-rac-button="" type="button" onClick={onStop} disabled={disabled}>
                 {labels.stop}
               </button>
             ) : (
               <button
+                data-rac-button=""
                 type="submit"
                 className="auto-primary"
                 disabled={disabled || sending || generating || !draft.trim()}

@@ -18,10 +18,7 @@ function defaultValueForOperator(operator: string): unknown {
   return "";
 }
 
-function formatConditionValue(
-  operator: string,
-  value: unknown,
-): string {
+function formatConditionValue(operator: string, value: unknown): string {
   if (Array.isArray(value)) {
     if (
       operator === "between" &&
@@ -131,6 +128,7 @@ export function FilterEditor<T extends object>({
           </label>
         </div>
         <button
+          data-rac-button=""
           type="button"
           disabled={selectableColumns.length === 0}
           onClick={() => {
@@ -173,6 +171,7 @@ export function FilterEditor<T extends object>({
                   {tr("Nested group (edit it in advanced mode)")}
                 </span>
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-settings-danger-btn"
                   onClick={() => {
@@ -330,6 +329,7 @@ export function FilterEditor<T extends object>({
                   <span className="auto-setting-value-spacer" />
                 )}
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-settings-danger-btn"
                   onClick={() => {

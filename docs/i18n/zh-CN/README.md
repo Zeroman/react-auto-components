@@ -20,7 +20,15 @@
 
 使用 `pnpm add @zeroman.yang/react-auto-components` 安装（npm、yarn 同样可用）。peer dependency 为 React 19 与 react-dom 19。在入口引入一次样式：`import "@zeroman.yang/react-auto-components/style.css"`。
 
-在应用入口引入一次 `import "@zeroman.yang/react-auto-components/style.css"`。缺少样式时，开发模式警告 `RAC-CSS-MISSING`。
+使用 Tailwind CSS 4 时，在应用 CSS 中声明层顺序并改用以下入口。移除 JS 中重复的 `style.css` 导入。业务按钮由宿主设置样式。
+
+```css
+@layer theme, base, rac, components, utilities;
+@import "tailwindcss";
+@import "@zeroman.yang/react-auto-components/layer.css";
+```
+
+缺少样式时，开发模式警告 `RAC-CSS-MISSING`。
 
 XLSX 导出缺少 `exportXlsx` 适配器时为 `RAC-TABLE-XLSX`；无法加载可选依赖 `exceljs` 时为 `RAC-XLSX-DEP`。从 `@zeroman.yang/react-auto-components/xlsx` 导入并传入适配器，按需运行 `pnpm add exceljs`。CSV 和 JSON 不需要它。
 

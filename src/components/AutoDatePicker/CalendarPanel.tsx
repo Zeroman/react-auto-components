@@ -6,13 +6,7 @@ import {
   shift,
   useFloating,
 } from "@floating-ui/react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useAutoText } from "../../core/i18n";
 import { useEscapeLayer } from "../../internal/escapeLayer";
 import { copyPortalTheme } from "../../internal/portalTheme";
@@ -211,7 +205,8 @@ export function CalendarPanel({
     }
     const aKey = toDayKey(draftStart.year, draftStart.month, draftStart.day);
     const bKey = toDayKey(picked.year, picked.month, picked.day);
-    const [first, second] = aKey <= bKey ? [draftStart, picked] : [picked, draftStart];
+    const [first, second] =
+      aKey <= bKey ? [draftStart, picked] : [picked, draftStart];
     setDraftStart(first);
     setDraftEnd(second);
     setPickingEnd(false);
@@ -261,6 +256,7 @@ export function CalendarPanel({
             <div className="auto-date-shortcuts">
               {shortcuts.map((s) => (
                 <button
+                  data-rac-button=""
                   key={s.label}
                   type="button"
                   className="auto-date-shortcut-btn"
@@ -278,6 +274,7 @@ export function CalendarPanel({
           <div className="auto-date-calendar">
             <div className="auto-date-header">
               <button
+                data-rac-button=""
                 type="button"
                 aria-label={tr("Previous year")}
                 className="auto-date-nav"
@@ -289,6 +286,7 @@ export function CalendarPanel({
               </button>
               {viewMode === "day" && (
                 <button
+                  data-rac-button=""
                   type="button"
                   aria-label={tr("Previous month")}
                   className="auto-date-nav"
@@ -299,6 +297,7 @@ export function CalendarPanel({
               )}
               <div className="auto-date-title">
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-date-title-btn"
                   onClick={() =>
@@ -311,6 +310,7 @@ export function CalendarPanel({
                 </button>
                 {viewMode === "day" && (
                   <button
+                    data-rac-button=""
                     type="button"
                     className="auto-date-title-btn"
                     onClick={() => setViewMode("month")}
@@ -321,6 +321,7 @@ export function CalendarPanel({
               </div>
               {viewMode === "day" && (
                 <button
+                  data-rac-button=""
                   type="button"
                   aria-label={tr("Next month")}
                   className="auto-date-nav"
@@ -330,6 +331,7 @@ export function CalendarPanel({
                 </button>
               )}
               <button
+                data-rac-button=""
                 type="button"
                 aria-label={tr("Next year")}
                 className="auto-date-nav"
@@ -360,7 +362,8 @@ export function CalendarPanel({
                     const isToday = cell.key === todayKey;
                     const isStart = startKey === cell.key;
                     const isEnd =
-                      range && (endKey === cell.key || previewEndKey === cell.key);
+                      range &&
+                      (endKey === cell.key || previewEndKey === cell.key);
                     const isSelected = isStart || isEnd;
                     const inRange =
                       range &&
@@ -370,6 +373,7 @@ export function CalendarPanel({
                       cell.key < rangeMaxKey;
                     return (
                       <button
+                        data-rac-button=""
                         key={cell.key}
                         type="button"
                         role="gridcell"
@@ -406,6 +410,7 @@ export function CalendarPanel({
                   const m = idx + 1;
                   return (
                     <button
+                      data-rac-button=""
                       key={m}
                       type="button"
                       className={[
@@ -432,6 +437,7 @@ export function CalendarPanel({
                   const y = decadeStart - 1 + idx;
                   return (
                     <button
+                      data-rac-button=""
                       key={y}
                       type="button"
                       className={[
@@ -486,6 +492,7 @@ export function CalendarPanel({
                 </div>
               ) : (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-date-today-btn"
                   disabled={isCellDisabled(today.year, today.month, today.day)}
@@ -498,6 +505,7 @@ export function CalendarPanel({
               )}
               {showTime && (
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-primary auto-date-ok-btn"
                   onClick={onClose}

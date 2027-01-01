@@ -20,6 +20,14 @@ For live page debugging, start with [Agent DevTools](#agent-developer-tools). Fo
 
 Install with `pnpm add @zeroman.yang/react-auto-components` (npm and yarn work the same way). React 19 and react-dom 19 are peer dependencies. Import the stylesheet once: `import "@zeroman.yang/react-auto-components/style.css"`.
 
+With Tailwind CSS 4, declare the layer order in your app stylesheet and use the following imports. Remove the duplicate JS import of `style.css`. Style application buttons in the host.
+
+```css
+@layer theme, base, rac, components, utilities;
+@import "tailwindcss";
+@import "@zeroman.yang/react-auto-components/layer.css";
+```
+
 - [Live Demo (GitHub Pages)](https://zeroman.github.io/react-auto-components/)
 - [Contributing](https://github.com/Zeroman/react-auto-components/blob/main/.github/CONTRIBUTING.md)
 - [Changelog](https://github.com/Zeroman/react-auto-components/blob/main/docs/CHANGELOG.md)

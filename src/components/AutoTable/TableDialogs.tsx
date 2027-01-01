@@ -113,6 +113,7 @@ export function TableDialogs<T extends object>({
         extraActions={
           <div className="auto-settings-footer-left">
             <button
+              data-rac-button=""
               type="button"
               className="auto-settings-link-btn"
               data-testid="rac-settings-reset-tab"

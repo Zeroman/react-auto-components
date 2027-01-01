@@ -185,7 +185,10 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
       return;
     }
 
-    const parsed = parseDateValue(text, dateValue === "timestamp" ? "string" : dateValue);
+    const parsed = parseDateValue(
+      text,
+      dateValue === "timestamp" ? "string" : dateValue,
+    );
     if (!parsed) return;
     const serialized = serializeParts(parsed, dateValue, showTime);
     if (!range) {
@@ -243,7 +246,9 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
           className="auto-date-input"
           disabled={disabled}
           readOnly={readOnly}
-          placeholder={range ? (startPlaceholder ?? tr("Start date")) : defaultPlaceholder}
+          placeholder={
+            range ? (startPlaceholder ?? tr("Start date")) : defaultPlaceholder
+          }
           aria-label={range ? `${baseLabel} ${tr("start")}` : ariaLabel}
           aria-labelledby={!range ? ariaLabelledBy : undefined}
           aria-describedby={ariaDescribedBy}
@@ -278,6 +283,7 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
         <span className="auto-date-suffix">
           {clearable && hasValue && !disabled && !readOnly && (
             <button
+              data-rac-button=""
               type="button"
               className="auto-date-clear"
               aria-label={tr("Clear")}
@@ -287,6 +293,7 @@ export function AutoDatePicker(props: AutoDatePickerProps) {
             </button>
           )}
           <button
+            data-rac-button=""
             type="button"
             className="auto-date-icon-btn"
             aria-label={tr("Open calendar")}

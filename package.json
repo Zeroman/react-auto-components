@@ -41,6 +41,7 @@
       "import": "./dist/index.js"
     },
     "./style.css": "./dist/style.css",
+    "./layer.css": "./dist/layer.css",
     "./xlsx": {
       "types": "./dist/adapters/xlsx.d.ts",
       "import": "./dist/xlsx.js"

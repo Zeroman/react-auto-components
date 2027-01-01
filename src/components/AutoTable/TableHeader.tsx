@@ -91,6 +91,7 @@ function ColumnFilter<T extends object>({
         />
       )}
       <button
+        data-rac-button=""
         type="button"
         onClick={() => onChange(updateColumnFilter(query, column.key, []))}
       >
@@ -363,6 +364,7 @@ export function TableHeader<T extends object>({
                 )}
                 {c.header ?? (
                   <button
+                    data-rac-button=""
                     type="button"
                     className={activeSort ? "auto-sort-active" : undefined}
                     aria-label={tr("Sort {0}", [c.label ?? c.key])}
@@ -403,6 +405,7 @@ export function TableHeader<T extends object>({
                     tipComponent={c.tipComponent ?? tipComponent}
                   >
                     <button
+                      data-rac-button=""
                       type="button"
                       className="auto-tip-trigger"
                       aria-label={c.label ?? c.key}
@@ -424,6 +427,7 @@ export function TableHeader<T extends object>({
                     }
                   >
                     <button
+                      data-rac-button=""
                       type="button"
                       className={isFiltered ? "auto-filter-active" : undefined}
                       aria-label={tr("Filter {0}", [c.label ?? c.key])}

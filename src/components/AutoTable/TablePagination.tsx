@@ -44,6 +44,7 @@ export function TablePagination({
           ))}
         </select>
         <button
+          data-rac-button=""
           type="button"
           aria-label={tr("Previous page")}
           disabled={pageIndex === 0}
@@ -56,6 +57,7 @@ export function TablePagination({
           ←
         </button>
         <button
+          data-rac-button=""
           type="button"
           aria-label={tr("Next page")}
           disabled={pageIndex + 1 >= pages}

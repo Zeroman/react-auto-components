@@ -358,6 +358,7 @@ export function AutoSearch<T extends object>({
           style={styles?.actions}
         >
           <button
+            data-rac-button=""
             type="submit"
             className={[
               "auto-primary",
@@ -373,6 +374,7 @@ export function AutoSearch<T extends object>({
             {searchLabel ?? tr("Search")}
           </button>
           <button
+            data-rac-button=""
             type="button"
             className={[classNames?.resetButton, classNames?.reset]
               .filter(Boolean)
@@ -418,6 +420,7 @@ export function AutoSearch<T extends object>({
                         )}
                       </div>
                       <button
+                        data-rac-button=""
                         type="button"
                         className="auto-search-popover-close"
                         onClick={() => setPopoverOpen(false)}
@@ -443,6 +446,7 @@ export function AutoSearch<T extends object>({
                     </div>
                     <div className="auto-actions auto-search-popover-actions">
                       <button
+                        data-rac-button=""
                         type="button"
                         disabled={disabled}
                         onClick={() => {
@@ -479,6 +483,7 @@ export function AutoSearch<T extends object>({
                         {resetLabel ?? tr("Reset")}
                       </button>
                       <button
+                        data-rac-button=""
                         type="button"
                         className="auto-primary"
                         disabled={disabled}
@@ -498,6 +503,7 @@ export function AutoSearch<T extends object>({
                 }
               >
                 <button
+                  data-rac-button=""
                   type="button"
                   className={[
                     classNames?.moreButton,
@@ -520,6 +526,7 @@ export function AutoSearch<T extends object>({
               </Popover>
             ) : (
               <button
+                data-rac-button=""
                 type="button"
                 className={classNames?.moreButton}
                 style={styles?.moreButton}
@@ -531,7 +538,7 @@ export function AutoSearch<T extends object>({
               </button>
             ))}
           {sortTags?.map((t) => (
-            <button key={t.id} type="button" onClick={t.onRemove}>
+            <button data-rac-button="" key={t.id} type="button" onClick={t.onRemove}>
               {t.label} ×
             </button>
           ))}

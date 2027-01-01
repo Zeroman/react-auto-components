@@ -75,8 +75,7 @@ export function AutoSwitch(props: AutoSwitchProps) {
   const isChecked = isControlled ? Boolean(controlledChecked) : localChecked;
   const isDisabled = disabled || loading;
   const resolvedSize = size ?? services.size ?? "medium";
-  const hasLabels =
-    checkedLabel !== undefined || uncheckedLabel !== undefined;
+  const hasLabels = checkedLabel !== undefined || uncheckedLabel !== undefined;
 
   const toggle = useCallback(() => {
     if (isDisabled) return;
@@ -89,6 +88,7 @@ export function AutoSwitch(props: AutoSwitchProps) {
 
   const button = (
     <button
+      data-rac-button=""
       id={controlId}
       type="button"
       role="switch"

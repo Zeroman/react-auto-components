@@ -96,9 +96,9 @@
 .auto-popover * {
   box-sizing: border-box;
 }
-.auto-root button,
-.auto-overlay button,
-.auto-popover button {
+.auto-root button:where([data-rac-button], .auto-primary),
+.auto-overlay button:where([data-rac-button], .auto-primary),
+.auto-popover button:where([data-rac-button], .auto-primary) {
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--auto-border);
@@ -107,14 +107,14 @@
   color: inherit;
   padding: 7px 12px;
 }
-.auto-root button:hover,
-.auto-overlay button:hover,
-.auto-popover button:hover {
+.auto-root button:where([data-rac-button], .auto-primary):hover,
+.auto-overlay button:where([data-rac-button], .auto-primary):hover,
+.auto-popover button:where([data-rac-button], .auto-primary):hover {
   background: var(--auto-muted);
 }
-.auto-root button:disabled,
-.auto-overlay button:disabled,
-.auto-popover button:disabled {
+.auto-root button:where([data-rac-button], .auto-primary):disabled,
+.auto-overlay button:where([data-rac-button], .auto-primary):disabled,
+.auto-popover button:where([data-rac-button], .auto-primary):disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -314,7 +314,7 @@
   margin-top: 22px;
 }
 .auto-form-actions
-  button:where(
+  button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -396,7 +396,7 @@
   justify-content: flex-end;
 }
 .auto-dialog-footer
-  button:where(
+  button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -559,7 +559,7 @@
   overflow-wrap: anywhere;
 }
 .auto-tabs-extra
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -826,7 +826,7 @@
 }
 .auto-toolbar
   > :where(.auto-toolbar-left, .auto-toolbar-right)
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -953,7 +953,7 @@
   font-size: 13px;
 }
 .auto-selection-bar
-  button:not(.auto-selection-clear):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-selection-clear):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -1272,7 +1272,7 @@ th.auto-drop-after {
 .auto-settings
   input:not([type="checkbox"]):not([type="radio"]):not([type="number"]),
 .auto-settings
-  button:not(.auto-settings-tab):not(.auto-settings-link-btn):not(
+  button:where([data-rac-button], .auto-primary):not(.auto-settings-tab):not(.auto-settings-link-btn):not(
     .auto-setting-icon-btn
   ):not(.auto-select-segment-item):where(
     :not(
@@ -1384,7 +1384,7 @@ th.auto-drop-after {
 }
 .auto-overlay:has(.auto-settings)
   > .auto-dialog-footer
-  button:not(.auto-settings-link-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-settings-link-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2543,7 +2543,7 @@ th.auto-drop-after {
   --auto-compact-control-font: 15px;
 }
 .auto-root[data-size]
-  button:where(
+  button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-tab-list button,
       .auto-tabs-scroll-btn,
@@ -2572,7 +2572,7 @@ th.auto-drop-after {
     )
   ),
 .auto-overlay[data-size]
-  button:where(
+  button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-tab-list button,
       .auto-tabs-scroll-btn,
@@ -2698,7 +2698,7 @@ th.auto-drop-after {
 }
 .auto-form[data-size="small"]
   .auto-form-actions
-  button:where(
+  button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2709,7 +2709,7 @@ th.auto-drop-after {
 .auto-table[data-size="small"]
   .auto-toolbar
   > :where(.auto-toolbar-left, .auto-toolbar-right)
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2719,7 +2719,7 @@ th.auto-drop-after {
   ),
 .auto-tabs[data-size="small"]
   .auto-tabs-extra
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2822,7 +2822,7 @@ th.auto-drop-after {
 }
 .auto-form[data-size="large"]
   .auto-form-actions
-  button:where(
+  button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2838,7 +2838,7 @@ th.auto-drop-after {
 .auto-table[data-size="large"]
   .auto-toolbar
   > :where(.auto-toolbar-left, .auto-toolbar-right)
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2848,7 +2848,7 @@ th.auto-drop-after {
   ),
 .auto-tabs[data-size="large"]
   .auto-tabs-extra
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2923,7 +2923,7 @@ th.auto-drop-after {
 }
 .auto-form[data-density="compact"]
   > .auto-form-actions
-  > button:where(
+  > button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2941,7 +2941,7 @@ th.auto-drop-after {
   )
   .auto-toolbar
   > :where(.auto-toolbar-left, .auto-toolbar-right)
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2953,7 +2953,7 @@ th.auto-drop-after {
     :not([data-size="small"], [data-size="large"])
   )
   .auto-tabs-extra
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2968,7 +2968,7 @@ th.auto-drop-after {
 }
 .auto-form[data-size="small"][data-density="compact"]
   > .auto-form-actions
-  > button:where(
+  > button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -2983,7 +2983,7 @@ th.auto-drop-after {
 }
 .auto-form[data-size="large"][data-density="compact"]
   > .auto-form-actions
-  > button:where(
+  > button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -3052,7 +3052,7 @@ th.auto-drop-after {
 }
 .auto-form[data-density="comfortable"]
   > .auto-form-actions
-  > button:where(
+  > button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -3065,7 +3065,7 @@ th.auto-drop-after {
   )
   .auto-toolbar
   > :where(.auto-toolbar-left, .auto-toolbar-right)
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -3077,7 +3077,7 @@ th.auto-drop-after {
     :not([data-size="small"], [data-size="large"])
   )
   .auto-tabs-extra
-  button:not(.auto-tool-btn):where(
+  button:where([data-rac-button], .auto-primary):not(.auto-tool-btn):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -3092,7 +3092,7 @@ th.auto-drop-after {
 }
 .auto-form[data-size="small"][data-density="comfortable"]
   > .auto-form-actions
-  > button:where(
+  > button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,
@@ -3107,7 +3107,7 @@ th.auto-drop-after {
 }
 .auto-form[data-size="large"][data-density="comfortable"]
   > .auto-form-actions
-  > button:where(
+  > button:where([data-rac-button], .auto-primary):where(
     :not(
       .auto-select button,
       .auto-date button,

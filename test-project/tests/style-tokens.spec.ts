@@ -82,7 +82,7 @@ for (const theme of ["light", "dark"] as const) {
 test("radius overrides propagate and clamp at zero", async ({ page }) => {
   const radii = await page.evaluate(() => {
     return ["", "small", "medium", "large", "settings"].map((size) => {
-      document.body.innerHTML = `<div class="auto-root ${size === "settings" ? "auto-overlay" : ""}" data-size="${size === "settings" ? "medium" : size}"><div class="${size === "settings" ? "auto-settings" : ""}"><button>Go</button><input type="text"><select></select><textarea></textarea></div></div>`;
+      document.body.innerHTML = `<div class="auto-root ${size === "settings" ? "auto-overlay" : ""}" data-size="${size === "settings" ? "medium" : size}"><div class="${size === "settings" ? "auto-settings" : ""}"><button data-rac-button>Go</button><input type="text"><select></select><textarea></textarea></div></div>`;
       return ["", "12px", "0px"].map((value) => {
         document.documentElement.style.setProperty("--auto-radius", value);
         return Array.from(

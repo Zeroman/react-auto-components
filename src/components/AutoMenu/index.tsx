@@ -189,6 +189,7 @@ function MenuItem({
   const nextPath = [...path, item];
   const button = (
     <button
+      data-rac-button=""
       type="button"
       data-auto-menu-item=""
       className={active ? "active" : undefined}
@@ -596,6 +597,7 @@ export function AutoMenu({
       />
       {collapsible && (
         <button
+          data-rac-button=""
           type="button"
           className="auto-menu-collapse-btn"
           aria-label={isCollapsed ? tr("Expand menu") : tr("Collapse menu")}

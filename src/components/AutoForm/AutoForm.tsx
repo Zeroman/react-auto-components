@@ -533,6 +533,7 @@ export function AutoForm<T extends object>({
           style={effectiveStyles.actions}
         >
           <button
+            data-rac-button=""
             className={["auto-primary", effectiveClassNames.submit]
               .filter(Boolean)
               .join(" ")}
@@ -544,6 +545,7 @@ export function AutoForm<T extends object>({
             {submitting ? tr("Submitting…") : (submitLabel ?? tr("Submit"))}
           </button>
           <button
+            data-rac-button=""
             type="button"
             className={effectiveClassNames.reset}
             data-testid="rac-reset"

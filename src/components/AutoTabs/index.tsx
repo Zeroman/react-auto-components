@@ -1,3 +1,5 @@
+import { part } from "../../internal/parts";
+import type { PartStyles } from "../../internal/parts";
 import { AutoTip } from "../../internal/AutoTip";
 import type { TipConfig } from "../../core/tip";
 import { ActionContextMenu } from "../../internal/ActionContextMenu";
@@ -82,7 +84,8 @@ export interface TabAction {
  * `onChange` and `onRefresh` are not caught. A throw leaves the previously selected tab in place only if you never committed the change.
  * Disabled tabs are skipped when choosing the default selection. Hidden tabs and failed `canAccess` are removed.
  */
-export interface AutoTabsProps extends TipConfig {
+export interface AutoTabsProps
+  extends TipConfig, PartStyles<"root" | "heading" | "list" | "tab" | "panel"> {
   /** Accessible name for the tab list. Defaults to the translated `Tabs`. */
   "aria-label"?: string;
   /** Local tab items. Pass exactly one of `items` and `source`. */
@@ -142,6 +145,8 @@ export interface AutoTabsProps extends TipConfig {
   density?: ComponentDensity;
 }
 export function AutoTabs({
+  classNames,
+  styles,
   "aria-label": ariaLabel,
   items,
   source,
@@ -391,6 +396,8 @@ export function AutoTabs({
             tipComponent={i.tipComponent ?? tipComponent}
           >
             <Tabs.Trigger
+              data-rac-button=""
+              {...part({ classNames, styles }, "tab", "auto-tab-trigger")}
               value={i.id}
               disabled={i.disabled}
               // Radix always points aria-controls at the content id it would
@@ -420,6 +427,7 @@ export function AutoTabs({
           </AutoTip>
           {i.closable && onClose && (
             <button
+              data-rac-button=""
               type="button"
               className="auto-tab-close"
               aria-label={i.closeLabel ?? tr("Close {0}", [i.label])}
@@ -444,14 +452,18 @@ export function AutoTabs({
     return (
       <div className="auto-error" role="alert">
         {tabs.error}{" "}
-        <button type="button" onClick={tabs.retry}>
+        <button data-rac-button="" type="button" onClick={tabs.retry}>
           {tr("Retry")}
         </button>
       </div>
     );
   return (
     <Tabs.Root
-      className={`auto-root auto-tabs auto-tabs-${mode}`}
+      {...part(
+        { classNames, styles },
+        "root",
+        `auto-root auto-tabs auto-tabs-${mode}`,
+      )}
       data-size={size}
       data-density={density}
       data-tab-layout={mode === "horizontal" ? tabLayout : undefined}
@@ -463,13 +475,14 @@ export function AutoTabs({
       }}
       orientation={mode === "horizontal" ? "horizontal" : "vertical"}
     >
-      <div className="auto-tabs-heading">
+      <div {...part({ classNames, styles }, "heading", "auto-tabs-heading")}>
         {headerExtra != null && (
           <div className="auto-tabs-extra auto-tabs-leading">{headerExtra}</div>
         )}
         <div ref={navRef} className="auto-tabs-nav" data-overflow={overflowed}>
           {overflowed && (
             <button
+              data-rac-button=""
               type="button"
               className="auto-tabs-scroll-btn auto-tabs-scroll-prev"
               disabled={!canScrollLeft}
@@ -501,12 +514,17 @@ export function AutoTabs({
                 {fixedVisible.map(renderTab)}
               </div>
             )}
-            <div ref={listRef} className="auto-tab-list" onScroll={checkScroll}>
+            <div
+              ref={listRef}
+              {...part({ classNames, styles }, "list", "auto-tab-list")}
+              onScroll={checkScroll}
+            >
               {scrollVisible.map(renderTab)}
             </div>
           </Tabs.List>
           {overflowed && (
             <button
+              data-rac-button=""
               type="button"
               className="auto-tabs-scroll-btn auto-tabs-scroll-next"
               disabled={!canScrollRight}
@@ -531,9 +549,7 @@ export function AutoTabs({
           )}
         </div>
         {actions != null && (
-          <div className="auto-tabs-extra auto-actions">
-            {actions}
-          </div>
+          <div className="auto-tabs-extra auto-actions">{actions}</div>
         )}
       </div>
       {renderPanels &&
@@ -546,7 +562,7 @@ export function AutoTabs({
           const panelContent = (
             <>
               {i.onRefresh && (
-                <button type="button" onClick={i.onRefresh}>
+                <button data-rac-button="" type="button" onClick={i.onRefresh}>
                   {tr("Refresh {0}", [i.label])}
                 </button>
               )}
@@ -593,7 +609,7 @@ export function AutoTabs({
                 value={i.id}
                 forceMount={keepMounted ? true : undefined}
                 hidden={!effectiveActive}
-                className="auto-tab-content"
+                {...part({ classNames, styles }, "panel", "auto-tab-content")}
               >
                 <AutoTabActiveContext value={effectiveActive}>
                   <RouteActiveContext value={effectiveActive}>

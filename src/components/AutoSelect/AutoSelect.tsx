@@ -900,6 +900,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     const active = index === activeIndex;
     return (
       <button
+        data-rac-button=""
         key={item.key}
         id={`${controlId}-opt-${index}`}
         type="button"
@@ -990,6 +991,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
     >
       <span>{currentLoadError}</span>
       <button
+        data-rac-button=""
         type="button"
         disabled={disabled}
         className="auto-select-retry"
@@ -1031,6 +1033,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
           <>
             <span>{currentLoadError}</span>
             <button
+              data-rac-button=""
               type="button"
               disabled={disabled}
               className="auto-select-retry"
@@ -1100,6 +1103,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
             )}
             {showClearButton && (
               <button
+                data-rac-button=""
                 type="button"
                 aria-label={tr("Clear")}
                 className="auto-select-inline-clear"
@@ -1154,6 +1158,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
               if (selectType === "segment") {
                 return (
                   <button
+                    data-rac-button=""
                     key={item.key}
                     type="button"
                     role={isMultiple ? "checkbox" : "radio"}
@@ -1232,6 +1237,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
               <div className="auto-select-segment-row">
                 {inlineControl}
                 <button
+                  data-rac-button=""
                   type="button"
                   aria-label={tr("Clear")}
                   className="auto-select-inline-clear"
@@ -1256,6 +1262,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
                 style={styles?.status}
               >
                 <button
+                  data-rac-button=""
                   type="button"
                   disabled={disabled}
                   className="auto-select-retry"
@@ -1301,6 +1308,7 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         ))}
 
       <button
+        data-rac-button=""
         id={controlId}
         ref={mergedTriggerRef}
         type="button"

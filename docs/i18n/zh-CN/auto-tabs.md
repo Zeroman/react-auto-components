@@ -22,6 +22,8 @@ function AppTip(props: AutoTipProps) {
 </AutoConfigProvider>
 ```
 
+可用 `classNames` 追加类名，用 `styles` 传入各部位的 React 行内样式。可用键为 `root`, `heading`, `list`, `tab`, `panel`。
+
 ## 用法
 
 ```tsx

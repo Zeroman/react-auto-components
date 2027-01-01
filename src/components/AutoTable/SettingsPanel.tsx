@@ -230,6 +230,7 @@ export function SettingsPanel<T extends object>({
       >
         {tabs.map((item) => (
           <button
+            data-rac-button=""
             key={item.key}
             type="button"
             className="auto-settings-tab"
@@ -277,6 +278,7 @@ export function SettingsPanel<T extends object>({
             <span className="auto-preset-scope">{tr("Current tab only")}</span>
           </div>
           <button
+            data-rac-button=""
             type="button"
             className="auto-settings-link-btn auto-preset-toggle"
             aria-expanded={presetOpen}
@@ -294,6 +296,7 @@ export function SettingsPanel<T extends object>({
               onChange={(e) => setName(e.target.value)}
             />
             <button
+              data-rac-button=""
               type="button"
               disabled={!name.trim()}
               onClick={() => {
@@ -316,6 +319,7 @@ export function SettingsPanel<T extends object>({
               {tr("Save as new preset")}
             </button>
             <button
+              data-rac-button=""
               type="button"
               disabled={!name.trim()}
               onClick={() => {
@@ -336,6 +340,7 @@ export function SettingsPanel<T extends object>({
               {tr("Rename")}
             </button>
             <button
+              data-rac-button=""
               type="button"
               className="auto-settings-danger-btn"
               disabled={group.presets.length === 1}
@@ -388,6 +393,7 @@ export function SettingsPanel<T extends object>({
                   {tr("{0} / {1} visible", [visibleCount, totalCount])}
                 </span>
                 <button
+                  data-rac-button=""
                   type="button"
                   className="auto-settings-link-btn"
                   disabled={visibleCount === totalCount}
@@ -507,6 +513,7 @@ export function SettingsPanel<T extends object>({
                       aria-label={tr("Pin {0}", [label])}
                     >
                       <button
+                        data-rac-button=""
                         type="button"
                         className="auto-setting-icon-btn auto-setting-pin-btn"
                         aria-label={tr("Pin {0} left", [label])}
@@ -525,6 +532,7 @@ export function SettingsPanel<T extends object>({
                         <PinLeftIcon />
                       </button>
                       <button
+                        data-rac-button=""
                         type="button"
                         className="auto-setting-icon-btn auto-setting-pin-btn"
                         aria-label={tr("Pin {0} right", [label])}
@@ -545,6 +553,7 @@ export function SettingsPanel<T extends object>({
                     </div>
                     <div className="auto-setting-order">
                       <button
+                        data-rac-button=""
                         type="button"
                         className="auto-setting-icon-btn"
                         aria-label={tr("Move {0} up", [label])}
@@ -554,6 +563,7 @@ export function SettingsPanel<T extends object>({
                         <ChevronUpIcon />
                       </button>
                       <button
+                        data-rac-button=""
                         type="button"
                         className="auto-setting-icon-btn"
                         aria-label={tr("Move {0} down", [label])}
@@ -577,6 +587,7 @@ export function SettingsPanel<T extends object>({
                 {tr("Sort rules")}
               </span>
               <button
+                data-rac-button=""
                 type="button"
                 disabled={!canAddSort}
                 onClick={() => {
@@ -662,6 +673,7 @@ export function SettingsPanel<T extends object>({
                       <option value="true">{tr("Descending")}</option>
                     </select>
                     <button
+                      data-rac-button=""
                       type="button"
                       className="auto-settings-danger-btn"
                       onClick={() => setSort(sort.filter((_, j) => j !== i))}
@@ -712,6 +724,7 @@ export function SettingsPanel<T extends object>({
                     <span />
                   )}
                   <button
+                    data-rac-button=""
                     type="button"
                     onClick={() => {
                       try {
@@ -832,6 +845,7 @@ export function SettingsPanel<T extends object>({
                 </span>
                 <div className="auto-settings-meta-actions">
                   <button
+                    data-rac-button=""
                     type="button"
                     className="auto-settings-link-btn"
                     disabled={selectedExportCount === exportableColumns.length}
@@ -848,6 +862,7 @@ export function SettingsPanel<T extends object>({
                     {tr("Select all")}
                   </button>
                   <button
+                    data-rac-button=""
                     type="button"
                     className="auto-settings-link-btn"
                     disabled={selectedExportCount === 0}

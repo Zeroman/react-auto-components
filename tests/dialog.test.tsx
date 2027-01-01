@@ -1,11 +1,55 @@
 import { test, expect, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  AutoDialog,
   AutoDialogProvider,
   useAutoDialog,
   type DialogHandle,
 } from "../src/components/AutoDialog";
+
+test("root width and drag position are restored after fullscreen", () => {
+  const view = (width?: number, rootWidth?: string) => (
+    <AutoDialog
+      open
+      onOpenChange={vi.fn()}
+      title="Editor"
+      description="Dialog layout test"
+      draggable
+      width={width}
+      styles={{ root: { width: rootWidth, transform: "scale(2)" } }}
+    />
+  );
+  const { rerender } = render(view());
+  const dialog = screen.getByRole("dialog");
+  expect(dialog.style.width).toBe("560px");
+  rerender(view(640));
+  expect(dialog.style.width).toBe("640px");
+  rerender(view(640, "70vw"));
+  expect(dialog.style.width).toBe("70vw");
+  expect(dialog.style.transform).toBe(
+    "translate(calc(-50% + 0px),calc(-50% + 0px))",
+  );
+
+  const header = screen.getByRole("heading", { name: "Editor" }).parentElement!;
+  header.setPointerCapture = vi.fn();
+  fireEvent.pointerDown(header, { pointerId: 1, clientX: 10, clientY: 10 });
+  fireEvent.pointerMove(header, { pointerId: 1, clientX: 30, clientY: 40 });
+  fireEvent.pointerUp(header, { pointerId: 1 });
+  const dragged = "translate(calc(-50% + 20px),calc(-50% + 30px))";
+  expect(dialog.style.transform).toBe(dragged);
+
+  const toggle = screen.getByRole("button", { name: "Toggle fullscreen" });
+  fireEvent.click(toggle);
+  expect(dialog).toHaveClass("auto-dialog-full");
+  expect(dialog.style.width).toBe("");
+  expect(dialog.style.transform).toBe("");
+  fireEvent.click(toggle);
+  expect(dialog).not.toHaveClass("auto-dialog-full");
+  expect(dialog.style.width).toBe("70vw");
+  expect(dialog.style.transform).toBe(dragged);
+});
+
 function Launcher({
   submit,
 }: {

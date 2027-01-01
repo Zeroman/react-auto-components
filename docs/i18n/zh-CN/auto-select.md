@@ -22,6 +22,13 @@ const options = [
 
 在 `AutoForm` 和 `AutoSearch` 的 schema 中使用 `type: "select"`。它渲染本组件，接受 `options`、`loadOptions` 或两者。字段类型 `auto-select`、`select-v2` 与 `virtual-select` 是已弃用别名，下一个次版本移除。
 
+横排筛选时，标签按内容分配宽度，控件所在列允许收缩。窄屏改为每行一组。
+
+```css
+.filters { display: grid; grid-template-columns: repeat(2, max-content minmax(0, 1fr)); gap: 8px; align-items: center; }
+@media (max-width: 640px) { .filters { grid-template-columns: max-content minmax(0, 1fr); } }
+```
+
 ## 行为与属性
 
 | 属性 | 行为 |

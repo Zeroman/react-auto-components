@@ -22,6 +22,13 @@ const options = [
 
 In `AutoForm` and `AutoSearch` schemas, use `type: "select"`. It renders this component and takes `options`, `loadOptions`, or both. The field types `auto-select`, `select-v2`, and `virtual-select` are deprecated aliases, removed in the next minor release.
 
+For two filters in a row, reserve space for each label and let the control column shrink. Stack the pairs on narrow screens.
+
+```css
+.filters { display: grid; grid-template-columns: repeat(2, max-content minmax(0, 1fr)); gap: 8px; align-items: center; }
+@media (max-width: 640px) { .filters { grid-template-columns: max-content minmax(0, 1fr); } }
+```
+
 ## Behavior and props
 
 | Prop | Behavior |

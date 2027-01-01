@@ -105,18 +105,18 @@ export function FormField<T extends object>({
     const labelByValue =
       Array.isArray(value) && value.length > 0
         ? (() => {
-          const map = new Map<unknown, string>();
-          for (const o of options) {
-            const val = o.value;
-            if (!map.has(val)) map.set(val, o.label);
-          }
-          for (const o of selectedOptions) {
-            const val = o.value;
-            if (!map.has(val)) map.set(val, o.label);
-          }
-          return map;
-        })()
-      : null;
+            const map = new Map<unknown, string>();
+            for (const o of options) {
+              const val = o.value;
+              if (!map.has(val)) map.set(val, o.label);
+            }
+            for (const o of selectedOptions) {
+              const val = o.value;
+              if (!map.has(val)) map.set(val, o.label);
+            }
+            return map;
+          })()
+        : null;
 
     const resolveReadOnlyLabel = (item: unknown): string => {
       if (labelByValue) {
@@ -206,6 +206,7 @@ export function FormField<T extends object>({
   if (type === "button")
     return (
       <button
+        data-rac-button=""
         id={id}
         type="button"
         disabled={disabled}
