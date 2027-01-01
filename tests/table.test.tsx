@@ -69,6 +69,61 @@ test("one row menu acts on the row that was opened", async () => {
   expect(onClick).toHaveBeenCalledWith({ id: "2", name: "B" });
 });
 
+test("row clicks skip editors and controls but allow read-only content", () => {
+  const onRowClick = vi.fn();
+  render(
+    <AutoTable
+      id="row-click-controls"
+      data={[data[0]]}
+      rowKey="id"
+      virtual={false}
+      onRowClick={onRowClick}
+      columns={[
+        {
+          key: "name",
+          label: "Name",
+          render: () => (
+            <>
+              <div contentEditable suppressContentEditableWarning>
+                <span>Editable child</span>
+                <span contentEditable={false}>Read-only child</span>
+              </div>
+              <span contentEditable="plaintext-only">Plain text editor</span>
+              <span contentEditable={false}>Static content</span>
+              <span role="switch" aria-checked={false}>
+                <span>Custom switch</span>
+              </span>
+              <span role="slider" aria-valuenow={10}>
+                Custom slider
+              </span>
+              <button type="button">Native button</button>
+              <span data-rac-no-row-click>Custom opt-out</span>
+            </>
+          ),
+        },
+      ]}
+    />,
+  );
+  for (const label of [
+    "Editable child",
+    "Plain text editor",
+    "Custom switch",
+    "Custom slider",
+    "Native button",
+    "Custom opt-out",
+  ]) {
+    fireEvent.click(screen.getByText(label));
+  }
+  expect(onRowClick).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Read-only child"));
+  fireEvent.click(screen.getByText("Static content"));
+  expect(onRowClick).toHaveBeenCalledTimes(2);
+  expect(onRowClick).toHaveBeenLastCalledWith(
+    data[0],
+    expect.objectContaining({ type: "click" }),
+  );
+});
+
 test("toolbar buttons can be hidden and the JSON label is translated", () => {
   const t = (key: string, fallback?: string) =>
     key === "JSON" ? "Datos" : (fallback ?? key);
@@ -843,4 +898,82 @@ test("persistence can be disabled while table interactions keep working", async 
   expect(storage.set).not.toHaveBeenCalled();
   expect(settings.load).not.toHaveBeenCalled();
   expect(settings.save).not.toHaveBeenCalled();
+});
+
+test("table toolbar defaults allow per-button and whole-table overrides", () => {
+  const view = (toolbarActions?: boolean | TableToolbarActions) => (
+    <AutoConfigProvider config={{ table: { toolbarActions: { json: false } } }}>
+      <AutoConfigProvider
+        config={{ table: { toolbarActions: { export: false } } }}
+      >
+        <AutoTable
+          id="defaults"
+          data={data}
+          rowKey="id"
+          columns={[{ key: "name", label: "Name" }]}
+          toolbarActions={toolbarActions}
+        />
+      </AutoConfigProvider>
+    </AutoConfigProvider>
+  );
+  const { rerender } = render(view());
+  const button = (name: string) => screen.queryByRole("button", { name });
+  expect(button("JSON")).toBeNull();
+  expect(button("Export")).toBeNull();
+  expect(button("Refresh")).toBeInTheDocument();
+  rerender(view({ export: true }));
+  expect(button("Export")).toBeInTheDocument();
+  expect(button("JSON")).toBeNull();
+  rerender(view(true));
+  expect(button("JSON")).toBeInTheDocument();
+  rerender(view(false));
+  expect(button("Refresh")).toBeNull();
+});
+
+test("table exposes its scroll area and places custom controls around search fields", () => {
+  const scrollRef = { current: null as HTMLDivElement | null };
+  const { container, unmount } = render(
+    <AutoTable
+      id="controls"
+      data={data}
+      rowKey="id"
+      scrollRef={scrollRef}
+      columns={[{ key: "name", label: "Name" }]}
+      searchFields={[{ name: "name", type: "text", label: "Name" }]}
+      searchLayout={{
+        beforeFields: <span>Before</span>,
+        afterFields: <span>After</span>,
+      }}
+    />,
+  );
+  expect(scrollRef.current).toBeInstanceOf(HTMLDivElement);
+  expect(scrollRef.current).toBe(container.querySelector(".auto-table-scroll"));
+  const grid = container.querySelector(".auto-form-grid")!;
+  expect(grid.firstElementChild).toHaveTextContent("Before");
+  expect(grid.lastElementChild).toHaveTextContent("After");
+  unmount();
+  expect(scrollRef.current).toBeNull();
+});
+
+test("scroll callbacks clean up when replaced or unmounted", () => {
+  const cleanup = vi.fn();
+  const attach = vi.fn(() => cleanup);
+  const replacement = vi.fn();
+  const view = (scrollRef: (node: HTMLDivElement | null) => void) => (
+    <AutoTable
+      id="observe-scroll"
+      data={data}
+      rowKey="id"
+      columns={[{ key: "name", label: "Name" }]}
+      scrollRef={scrollRef}
+    />
+  );
+  const { rerender, unmount } = render(view(attach));
+  rerender(view(attach));
+  expect(attach).toHaveBeenCalledOnce();
+  rerender(view(replacement));
+  expect(cleanup).toHaveBeenCalledOnce();
+  expect(replacement).toHaveBeenCalledWith(expect.any(HTMLDivElement));
+  unmount();
+  expect(replacement).toHaveBeenLastCalledWith(null);
 });

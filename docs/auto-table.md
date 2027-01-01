@@ -10,6 +10,12 @@ Columns accept `tip: ReactNode`, shown through a help button beside the header. 
 
 Resolution order is the item/field/column parameter, the owning component parameter, provider component defaults (`config.tabs`, `config.form`, `config.table`, or `config.menu`), shared `AutoConfigProvider.config.tipComponent`, then built-in `DefaultTip`. Custom components receive `{ content, children, placement }` (`AutoTipProps`) and must preserve the trigger events, ref and accessibility props. Tooltips are rendered through internal integration; `DefaultTip` is exported as the built-in floating fallback (uses a portal, supports Escape, and keeps the trigger in place).
 
+Use `classNames` to append classes and `styles` for inline React styles. Supported keys are `root`, `toolbar`, `scroll`, `header`, `row`, `cell`.
+
+`header` targets the thead and `cell` targets the body cell's content wrapper. Set `--auto-table-header-bg` and `--auto-table-cell-padding` for table colors and spacing. Fixed widths remain the default. With `columnSizing="content"`, the table measures minimum and single-line widths of rendered headers and cells, shares the available space and scrolls horizontally when necessary. Saved manual widths take precedence over column `width`, then automatic sizing. Use `nowrap: true` for amounts or identifiers and `minWidth` for a lower bound. Virtual tables measure mounted rows only, so widths may change as you scroll.
+
+With external pagination, local `data` sorts only the supplied page. Use server sorting for global order or set `sortable: false` for a static heading. With `pagination={false}`, use `recordCount={false}` to hide the count or supply a custom total label. `onRowClick(row, event)` skips links, buttons, form controls, labels, editable content, nested tables, controls with interactive ARIA roles such as `switch`, and events with default prevented. Mark custom interactive regions with `data-rac-no-row-click`. Keep an explicit link or button for keyboard users.
+
 ## Usage
 
 ```tsx
@@ -158,7 +164,10 @@ For isolated renders during AI/browser verification, see the [deterministic test
 | `selection`                     | Default `true`. Set `false` for display-only tables: selection cells, selection state exposure, and the batch selection bar are omitted; pinned-column offsets adjust automatically. |
 | `resizableColumns`              | Default `true`. Set `false` to omit all column resize handles. |
 | `persistence`                   | Default `true`. Set `false` to keep layout, sort, and filter interactions in memory without reading or writing `config.storage` or `config.settings`. |
-| `toolbarActions`                | Refresh, settings, export, and JSON. Default all shown in compact icon mode (`mode: "icon"`). Set `mode: "text"` or `"both"` to customize button appearance. `false` hides the four buttons. An object hides only the buttons set to `false`. `extra` appends custom tools. `handle.refresh()` and `handle.export()` stay available.                             |
+| `config.table.toolbarActions` | Set provider defaults such as `{ json: false }`. Local objects override individual keys. Local `true` shows all built-ins and `false` hides them. Only local settings support `extra`. |
+| `scrollRef` | React ref to the scrolling div. Use a callback ref to observe width changes and clean up when detached. |
+| `searchLayout.beforeFields`, `searchLayout.afterFields` | Place custom controls at either end of the main search grid. These controls are outside the query schema. |
+| `toolbarActions`                | Refresh, settings, export, and JSON. Default all shown in compact icon mode (`mode: "icon"`). Set `mode: "text"` or `"both"` to customize button appearance. `false` hides the four buttons. Omitted keys inherit the provider settings. `extra` appends custom tools. `handle.refresh()` and `handle.export()` stay available.                             |
 
 ### Data source stability and in-place switching
 

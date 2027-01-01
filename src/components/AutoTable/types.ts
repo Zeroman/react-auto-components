@@ -1,3 +1,4 @@
+import type { PartStyles } from "../../internal/parts";
 import type { TipConfig } from "../../core/tip";
 import type { AutoSearchProps } from "../AutoSearch";
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -38,7 +39,7 @@ export type DataSource<T> = (
 /** `"page"` is the current page. `"filtered"` is every local match, or every remote page when exporting. `"selected"` is the selection. */
 export type RowScope = "page" | "filtered" | "selected";
 
-/** Which built-in toolbar buttons stay visible. Omitted keys stay on. */
+/** Which built-in toolbar buttons stay visible. Omitted keys inherit provider defaults, then stay on. */
 export interface TableToolbarActions {
   /**
    * Display mode for system tools:
@@ -67,6 +68,8 @@ export interface AutoColumn<T extends object> extends Access, TipConfig {
   header?: ReactNode;
   type?: "text" | "number" | "date" | "datetime" | "percentage" | "progress";
   width?: number;
+  /** Keep content on one line in content sizing mode. */
+  nowrap?: boolean;
   minWidth?: number;
   hidden?: boolean;
   pin?: "left" | "right";
@@ -136,7 +139,10 @@ export interface AutoTableHandle<T> {
  * `id` is required: settings are stored at `${namespace}:table:${id}`. An empty id warns in dev (`RAC-TABLE-ID`).
  * `rowKey` must be unique per loaded row. Duplicates warn in dev (`RAC-TABLE-ROWID`).
  */
-export interface TableBaseProps<T extends object> extends TipConfig {
+export interface TableBaseProps<T extends object>
+  extends
+    TipConfig,
+    PartStyles<"root" | "toolbar" | "scroll" | "header" | "row" | "cell"> {
   /** Stable id. Becomes the localStorage / settings key together with `namespace`. */
   id: string;
   columns?: readonly AutoColumn<T>[];
@@ -181,6 +187,8 @@ export interface TableBaseProps<T extends object> extends TipConfig {
     | "size"
     | "tipComponent"
     | "moreLayout"
+    | "beforeFields"
+    | "afterFields"
   >;
   formFields?: readonly Field<T>[];
   onAdd?: (values: T) => void | Promise<void>;
@@ -229,6 +237,13 @@ export interface TableBaseProps<T extends object> extends TipConfig {
    */
   reorderableColumns?: boolean;
   rowActions?: readonly RowAction<T>[];
+  columnSizing?: "fixed" | "content";
+  /** Replaces the built-in count when pagination is off. Pass false to hide. */
+  recordCount?: ReactNode;
+  onRowClick?: (
+    row: T,
+    event: import("react").MouseEvent<HTMLTableRowElement>,
+  ) => void;
   rowClassName?: (row: T) => string;
   rowStyle?: (row: T) => CSSProperties;
   rowLoading?: (row: T) => boolean;
@@ -248,6 +263,8 @@ export interface TableBaseProps<T extends object> extends TipConfig {
     options: { fileName: string },
   ) => Promise<ArrayBuffer | Uint8Array>;
   empty?: ReactNode;
+  /** Native scroll viewport, detached while the viewport is absent. */
+  scrollRef?: Ref<HTMLDivElement>;
   ref?: Ref<AutoTableHandle<T>>;
 }
 /**

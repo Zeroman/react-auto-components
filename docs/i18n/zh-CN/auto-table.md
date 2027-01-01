@@ -10,6 +10,12 @@
 
 优先级为：单项／字段／列参数 → 所属组件参数 → Provider 的组件默认配置（`config.tabs`、`config.form`、`config.table` 或 `config.menu`）→ 全局 `AutoConfigProvider.config.tipComponent` → 内置 `DefaultTip`。自定义组件接收 `{ content, children, placement }`（`AutoTipProps`），需保留触发元素的事件、ref 和无障碍属性。提示通过内部机制渲染；`DefaultTip` 已导出作为内置浮动兜底实现（通过 portal 显示，支持 Escape 关闭，触发元素位置不变）。
 
+可用 `classNames` 追加类名，用 `styles` 传入各部位的 React 行内样式。可用键为 `root`, `toolbar`, `scroll`, `header`, `row`, `cell`。
+
+`header` 对应 thead，`cell` 对应正文单元格的内容容器。可设置 `--auto-table-header-bg` 和 `--auto-table-cell-padding`。默认沿用固定列宽。启用 `columnSizing="content"` 后按当前渲染的表头和单元格测量最小宽度与单行宽度，并在可用空间内分配列宽。空间不足时在表内横向滚动。拖动保存的宽度优先于列的 `width`，二者都优先于自动测量。金额和编号可设 `nowrap: true`，并用 `minWidth` 设置下限。虚拟滚动只测量已挂载行，切换窗口时列宽可能变化。
+
+使用外部分页时，传给 `data` 的一页数据只能在该页内排序。需要全局排序时交给服务端，或设置 `sortable: false` 显示静态标题。设置 `pagination={false}` 后可用 `recordCount={false}` 隐藏计数，或传入自定义总数文案。`onRowClick(row, event)` 跳过链接、按钮、表单控件、标签、可编辑内容、嵌套表格、带有 `switch` 等交互式 ARIA 角色的控件，以及取消默认行为的事件。自定义交互区域可加 `data-rac-no-row-click`。为键盘用户保留显式链接或按钮。
+
 ## 用法
 
 ```tsx
@@ -158,7 +164,10 @@ AI/浏览器验证下的隔离渲染，见[确定性测试配方](../../llms.txt
 | `selection`                     | 默认 `true`。纯展示表格设为 `false`：不渲染选择单元格、不暴露选择状态或批量选择条，固定列偏移会自动调整。 |
 | `resizableColumns`              | 默认 `true`。设为 `false` 时不渲染任何列宽调整手柄。 |
 | `persistence`                   | 默认 `true`。设为 `false` 时布局、排序和筛选交互仍在内存中工作，但不读取或写入 `config.storage` 与 `config.settings`。 |
-| `toolbarActions`                | 刷新、设置、导出和 JSON。默认均在紧凑图标模式下展示（`mode: "icon"`）。可配置 `mode: "text"` 或 `"both"`。`false` 隐藏这四个按钮。对象只关掉设为 `false` 的按钮。`extra` 追加自定义工具。`handle.refresh()` 和 `handle.export()` 仍然可用。                                                                                                                            |
+| `config.table.toolbarActions` | 可在 Provider 中设置默认值，如 `{ json: false }`。单表对象按键覆盖，单表 `true` 显示全部内置按钮，`false` 隐藏全部。仅单表支持 `extra`。 |
+| `scrollRef` | 指向滚动容器 div 的 React 引用。可用回调引用监听宽度变化，并在分离时清理监听。 |
+| `searchLayout.beforeFields`, `searchLayout.afterFields` | 在主搜索网格的开头和末尾放置自定义控件。这些控件不参与查询生成。 |
+| `toolbarActions`                | 刷新、设置、导出和 JSON。默认均在紧凑图标模式下展示（`mode: "icon"`）。可配置 `mode: "text"` 或 `"both"`。`false` 隐藏这四个按钮。未设置的键继承 Provider 配置。`extra` 追加自定义工具。`handle.refresh()` 和 `handle.export()` 仍然可用。                                                                                                                            |
 
 ### 数据源稳定性与原地换源
 

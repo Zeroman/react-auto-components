@@ -1,3 +1,5 @@
+import { useContentWidths } from "./contentWidths";
+import { part } from "../../internal/parts";
 import { useTableInspection } from "./useTableInspection";
 import { getQueryPreflight } from "../../internal/queryPreflight";
 import { useAutoText } from "../../core/i18n";
@@ -9,6 +11,7 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
+  useCallback,
   useImperativeHandle,
   useEffect,
   useMemo,
@@ -133,12 +136,17 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     title,
     searchInline,
     sortTagsLayout = "inline",
-    toolbarActions,
+    scrollRef,
     height = 440,
     rowHeight = 40,
     pagination = true,
     selection = true,
   } = props;
+  const toolbarDefaults = services.table?.toolbarActions;
+  const toolbarActions =
+    typeof props.toolbarActions === "boolean"
+      ? props.toolbarActions
+      : { ...toolbarDefaults, ...props.toolbarActions };
   const [localQuery, setLocalQuery] = useState<TableQuery>({
     pageIndex: 0,
     pageSize: props.pageSize ?? 10,
@@ -491,6 +499,20 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
   });
   const rows = table.getRowModel().rows;
   const scroll = useRef<HTMLDivElement>(null);
+  const attachScroll = useCallback(
+    (node: HTMLDivElement | null) => {
+      scroll.current = node;
+      if (typeof scrollRef === "function") {
+        const cleanup = scrollRef(node);
+        if (cleanup)
+          return () => {
+            scroll.current = null;
+            cleanup();
+          };
+      } else if (scrollRef) scrollRef.current = node;
+    },
+    [scrollRef],
+  );
   const effectiveVirtual =
     props.virtual !== false && !ordered.some((c) => c.merge);
   const itemHeight =
@@ -575,10 +597,19 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
     getSelectedRows: () => selectedRows,
     export: doExport,
   }));
-  const width = (c: AutoColumn<T>) => layout.widths[c.key] ?? c.width ?? 150;
+  const contentSizing = props.columnSizing === "content";
+  const widths = useContentWidths(
+    contentSizing && !(json && showToolbarAction(toolbarActions, "json")),
+    scroll,
+    ordered,
+    layout.widths,
+    size,
+    density,
+  );
+  const width = (c: AutoColumn<T>) => widths[c.key] ?? c.width ?? 150;
   const columnStyle = useMemo(
-    () => stickyColumnStyles(ordered, layout.pin, layout.widths, selection),
-    [ordered, layout.pin, layout.widths, selection],
+    () => stickyColumnStyles(ordered, layout.pin, widths, selection),
+    [ordered, layout.pin, widths, selection],
   );
   const cellStyle = (column: AutoColumn<T>) => columnStyle.get(column.key)!;
   const renderRows = effectiveVirtual
@@ -649,6 +680,14 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         pageIndex,
       });
   }, [pagination, source.status, pages, query.pageIndex]);
+  const actionWidth =
+    props.onEdit || props.onDelete
+      ? Math.max(140, 64 + (tr("Edit").length + tr("Delete").length) * 8)
+      : 0;
+  const tableWidth = ordered.reduce(
+    (sum, c) => sum + width(c),
+    (selection ? 44 : 0) + (contentSizing ? actionWidth : 0),
+  );
   const colCount =
     ordered.length +
     (selection ? 1 : 0) +
@@ -717,7 +756,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
   return (
     <section
       ref={inspectionRef}
-      className="auto-root auto-table"
+      {...part(props, "root", "auto-root auto-table")}
       data-height={height === "auto" ? "auto" : "fixed"}
       data-virtual={effectiveVirtual}
       data-page-index={query.pageIndex}
@@ -746,7 +785,7 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         />
       )}
       <div
-        className="auto-toolbar"
+        {...part(props, "toolbar", "auto-toolbar")}
         data-search-inline={props.searchInline ? "" : undefined}
       >
         {props.searchInline && props.searchFields && (
@@ -767,9 +806,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
         )}
         <div className="auto-toolbar-left auto-actions">
           {title && !searchInline && <strong>{title}</strong>}
-          {!pagination && (
+          {!pagination && props.recordCount !== false && (
             <span className="auto-muted">
-              {tr("{0} records", [total.toLocaleString()])}
+              {props.recordCount ?? tr("{0} records", [total.toLocaleString()])}
             </span>
           )}
           {props.headerExtra}
@@ -1035,11 +1074,12 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
             aria-hidden="true"
           />
           <div
-            ref={scroll}
-            className="auto-table-scroll"
+            ref={attachScroll}
+            className={part(props, "scroll", "auto-table-scroll").className}
             style={{
               height: height === "auto" ? undefined : height,
               overflow: "auto",
+              ...props.styles?.scroll,
             }}
             aria-busy={source.loading}
           >
@@ -1058,21 +1098,20 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
               }}
             >
               <table
+                data-content-sizing={contentSizing || undefined}
                 onContextMenu={
                   !source.foreignRows && props.rowActions?.length
                     ? openRowMenu
                     : undefined
                 }
                 style={{
-                  minWidth: ordered.reduce(
-                    (n, c) => n + width(c),
-                    selection ? 44 : 0,
-                  ),
-                  width: "100%",
+                  minWidth: tableWidth,
+                  width: contentSizing ? tableWidth : "100%",
                   tableLayout: "fixed",
                 }}
               >
                 <TableHeader
+                  headerProps={part(props, "header", "auto-table-header")}
                   tipComponent={tipComponent}
                   columns={ordered}
                   pin={layout.pin}
@@ -1081,7 +1120,8 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                   filter={query.filter}
                   filterRules={filterRules}
                   style={cellStyle}
-                  hasActions={!!(props.onEdit || props.onDelete)}
+                  hasActions={actionWidth > 0}
+                  actionWidth={actionWidth}
                   selection={selection}
                   selectionDisabled={source.foreignRows}
                   resizable={props.resizableColumns ?? true}
@@ -1179,6 +1219,9 @@ export function AutoTable<T extends object>(props: AutoTableProps<T>) {
                       effectiveVirtual={effectiveVirtual}
                       renderExpanded={props.renderExpanded}
                       rowClassName={props.rowClassName}
+                      onRowClick={props.onRowClick}
+                      rowProps={part(props, "row", "auto-table-row")}
+                      cellProps={part(props, "cell", "auto-cell")}
                       rowStyle={props.rowStyle}
                       itemHeight={itemHeight}
                       measureRef={virtual.measureElement}

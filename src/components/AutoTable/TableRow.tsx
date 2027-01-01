@@ -9,7 +9,20 @@ import { racTestId } from "../../core/testid";
 import { errorMessage } from "../../core/config";
 import { copyText } from "./export";
 import type { features } from "./features";
-import type { AutoColumn } from "./types";
+import type { AutoColumn, TableBaseProps } from "./types";
+
+const rowClickExclusions = `
+  a, button, input, textarea, select, label, summary, [data-rac-no-row-click],
+  [role~="button"], [role~="link"], [role~="checkbox"], [role~="radio"],
+  [role~="switch"], [role~="combobox"], [role~="listbox"], [role~="option"],
+  [role~="textbox"], [role~="searchbox"], [role~="slider"], [role~="spinbutton"],
+  [role~="menuitem"], [role~="menuitemcheckbox"], [role~="menuitemradio"],
+  [role~="scrollbar"], [role~="tab"], [role~="treeitem"]
+`;
+const editableBoundary = `
+  [contenteditable=""], [contenteditable="true" i],
+  [contenteditable="plaintext-only" i], [contenteditable="false" i]
+`;
 
 export interface TableRowProps<T extends object> {
   row: Row<typeof features, T>;
@@ -23,6 +36,9 @@ export interface TableRowProps<T extends object> {
   actionsDisabled?: boolean;
   effectiveVirtual: boolean;
   renderExpanded?: (row: T) => ReactNode;
+  rowProps?: { className: string; style?: CSSProperties };
+  cellProps?: { className: string; style?: CSSProperties };
+  onRowClick?: TableBaseProps<T>["onRowClick"];
   rowClassName?: (row: T) => string | undefined;
   rowStyle?: (row: T) => CSSProperties | undefined;
   itemHeight: number | undefined;
@@ -49,6 +65,9 @@ export function TableRow<T extends object>({
   actionsDisabled,
   effectiveVirtual,
   renderExpanded,
+  rowProps,
+  cellProps,
+  onRowClick,
   rowClassName,
   rowStyle,
   itemHeight,
@@ -67,12 +86,28 @@ export function TableRow<T extends object>({
       data-row-id={row.id}
       data-index={index}
       ref={effectiveVirtual && !renderExpanded ? measureRef : undefined}
-      className={`${current === row.id ? "auto-current" : ""} ${rowClassName?.(row.original) ?? ""}`}
+      className={`${rowProps?.className ?? ""} ${current === row.id ? "auto-current" : ""} ${rowClassName?.(row.original) ?? ""}`}
       style={{
         height: itemHeight,
+        ...rowProps?.style,
         ...rowStyle?.(row.original),
       }}
-      onClick={() => setCurrent(row.id)}
+      onClick={(event) => {
+        setCurrent(row.id);
+        const target = event.target;
+        if (
+          !onRowClick ||
+          actionsDisabled ||
+          event.defaultPrevented ||
+          !(target instanceof Element) ||
+          target.closest("tr") !== event.currentTarget ||
+          target.closest(rowClickExclusions)
+        )
+          return;
+        const editable = target.closest(editableBoundary);
+        if (editable && !editable.matches('[contenteditable="false" i]')) return;
+        onRowClick(row.original, event);
+      }}
     >
       {selection && (
         <td className="auto-table-cell-selection">
@@ -121,7 +156,19 @@ export function TableRow<T extends object>({
                   .catch((e) => setMessage(tr(errorMessage(e))));
             }}
           >
-            <div className="auto-cell">
+            <div
+              className={cellProps?.className ?? "auto-cell"}
+              style={{
+                justifyContent:
+                  c.align === "right"
+                    ? "flex-end"
+                    : c.align === "center"
+                      ? "center"
+                      : undefined,
+                whiteSpace: c.nowrap ? "nowrap" : undefined,
+                ...cellProps?.style,
+              }}
+            >
               {ci === 0 && row.getCanExpand() && (
                 <button
                   data-rac-button=""

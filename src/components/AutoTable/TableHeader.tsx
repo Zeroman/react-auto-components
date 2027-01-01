@@ -142,6 +142,7 @@ function ColumnFilter<T extends object>({
 }
 export function TableHeader<T extends object>({
   columns,
+  headerProps,
   tipComponent,
   rows,
   sort,
@@ -151,6 +152,7 @@ export function TableHeader<T extends object>({
   onResize,
   style,
   hasActions,
+  actionWidth,
   allSelected,
   indeterminate,
   onSelectAll,
@@ -162,6 +164,7 @@ export function TableHeader<T extends object>({
   pin,
   filterRules,
 }: TipConfig & {
+  headerProps?: { className: string; style?: CSSProperties };
   columns: readonly AutoColumn<T>[];
   /** Effective pins (settings layout). Falls back to the static column pin. */
   pin?: Record<string, "left" | "right" | null | undefined>;
@@ -180,6 +183,7 @@ export function TableHeader<T extends object>({
   reorderable?: boolean;
   style: (column: AutoColumn<T>) => CSSProperties;
   hasActions: boolean;
+  actionWidth?: number;
   allSelected: boolean;
   indeterminate?: boolean;
   onSelectAll: (value: boolean) => void;
@@ -209,7 +213,7 @@ export function TableHeader<T extends object>({
       : [filter];
   const sortMode = sortCapability(filterRules);
   return (
-    <thead>
+    <thead {...headerProps}>
       <tr>
         {selection && (
           <th
@@ -344,6 +348,7 @@ export function TableHeader<T extends object>({
             >
               <div
                 className="auto-column-heading"
+                data-align={c.align}
                 style={{
                   justifyContent:
                     c.align === "right"
@@ -362,43 +367,51 @@ export function TableHeader<T extends object>({
                     ⋮⋮
                   </span>
                 )}
-                {c.header ?? (
-                  <button
-                    data-rac-button=""
-                    type="button"
-                    className={activeSort ? "auto-sort-active" : undefined}
-                    aria-label={tr("Sort {0}", [c.label ?? c.key])}
-                    disabled={c.sortable === false || sortMode === "none"}
-                    onClick={(e) => {
-                      if (sortMode === "none") return;
-                      const old = sort.find((s) => s.id === c.key);
-                      const next = old
-                        ? old.desc
-                          ? undefined
+                {c.header ??
+                  (c.sortable === false ? (
+                    <span className="auto-static-heading">
+                      {c.label ?? c.key}
+                    </span>
+                  ) : (
+                    <button
+                      data-rac-button=""
+                      type="button"
+                      className={activeSort ? "auto-sort-active" : undefined}
+                      aria-label={tr("Sort {0}", [c.label ?? c.key])}
+                      disabled={sortMode === "none"}
+                      onClick={(e) => {
+                        if (sortMode === "none") return;
+                        const old = sort.find((s) => s.id === c.key);
+                        const next = old
+                          ? old.desc
+                            ? undefined
+                            : {
+                                ...old,
+                                desc: true,
+                              }
                           : {
-                              ...old,
-                              desc: true,
-                            }
-                        : {
-                            id: c.key,
-                            desc: false,
-                          };
-                      onSort([
-                        ...(e.shiftKey && sortMode === "multi"
-                          ? sort.filter((s) => s.id !== c.key)
-                          : []),
-                        ...(next ? [next] : []),
-                      ]);
-                    }}
-                  >
-                    {c.label ?? c.key}
-                    {activeSort && (
-                      <span className="auto-sort-indicator" aria-hidden="true">
-                        {activeSort.desc ? "↓" : "↑"}
-                      </span>
-                    )}
-                  </button>
-                )}
+                              id: c.key,
+                              desc: false,
+                            };
+                        onSort([
+                          ...(e.shiftKey && sortMode === "multi"
+                            ? sort.filter((s) => s.id !== c.key)
+                            : []),
+                          ...(next ? [next] : []),
+                        ]);
+                      }}
+                    >
+                      {c.label ?? c.key}
+                      {activeSort && (
+                        <span
+                          className="auto-sort-indicator"
+                          aria-hidden="true"
+                        >
+                          {activeSort.desc ? "↓" : "↑"}
+                        </span>
+                      )}
+                    </button>
+                  ))}
                 {c.tip != null && c.tip !== false && c.tip !== "" && (
                   <AutoTip
                     content={c.tip}
@@ -490,10 +503,7 @@ export function TableHeader<T extends object>({
         {hasActions && (
           <th
             style={{
-              width: Math.max(
-                140,
-                64 + (tr("Edit").length + tr("Delete").length) * 8,
-              ),
+              width: actionWidth ?? 140,
             }}
           >
             {tr("Actions")}

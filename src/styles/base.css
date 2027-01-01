@@ -1000,7 +1000,7 @@
 }
 .auto-table th,
 .auto-table td {
-  padding: 8px 12px;
+  padding: var(--auto-table-cell-padding, 8px 12px);
   border-bottom: 1px solid var(--auto-border);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1008,7 +1008,7 @@
 }
 .auto-table th {
   font-weight: 550;
-  background: var(--auto-muted) !important;
+  background: var(--auto-table-header-bg, var(--auto-muted)) !important;
   position: sticky !important;
   top: 0;
   z-index: 4 !important;
@@ -1027,9 +1027,7 @@
   background: var(--auto-muted) !important;
 }
 .auto-table th.auto-table-cell-selection,
-.auto-table td.auto-table-cell-selection,
-.auto-table th:first-child,
-.auto-table tbody > tr > td:first-child:not([colspan]) {
+.auto-table td.auto-table-cell-selection {
   width: 44px;
   min-width: 44px;
   max-width: 44px;
@@ -1037,7 +1035,7 @@
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
-.auto-table tfoot td:first-child {
+.auto-table tfoot td.auto-table-cell-selection {
   padding: 8px 4px;
   text-align: center;
   overflow: visible;
@@ -1073,6 +1071,11 @@ th.auto-th-draggable {
   user-select: none;
   transition: opacity 0.15s ease;
 }
+.auto-column-heading[data-align="center"] > .auto-drag-grip {
+  position: absolute;
+  left: -9px;
+  margin-right: 0;
+}
 th.auto-th-draggable:hover .auto-drag-grip {
   opacity: 0.85;
 }
@@ -1096,6 +1099,7 @@ th.auto-drop-after {
   font-size: 12px;
   text-align: left;
 }
+.auto-static-heading { user-select: text; }
 .auto-column-heading button:disabled {
   opacity: 1;
   color: inherit;
@@ -2662,6 +2666,8 @@ th.auto-drop-after {
 .auto-table[data-size="small"] {
   font-size: 12px;
 }
+.auto-table[data-size="small"] { --auto-table-pad-x: 8px; }
+.auto-table[data-size="large"] { --auto-table-pad-x: 16px; }
 .auto-table[data-size="small"]
   > .auto-table-scroll
   > table
@@ -2683,7 +2689,7 @@ th.auto-drop-after {
   > :is(thead, tbody, tfoot)
   > tr
   > td {
-  padding: 4px 8px;
+  padding: var(--auto-table-cell-padding, 4px 8px);
 }
 .auto-table[data-size="small"] > .auto-toolbar {
   padding: 8px 12px;
@@ -2807,7 +2813,7 @@ th.auto-drop-after {
   > :is(thead, tbody, tfoot)
   > tr
   > td {
-  padding: 12px 16px;
+  padding: var(--auto-table-cell-padding, 12px 16px);
 }
 .auto-table[data-size="large"] > .auto-toolbar {
   padding: 18px 22px;
@@ -2914,8 +2920,7 @@ th.auto-drop-after {
   > :is(thead, tbody, tfoot)
   > tr
   > td {
-  padding-top: 4px;
-  padding-bottom: 4px;
+  padding: var(--auto-table-cell-padding, 4px var(--auto-table-pad-x, 12px));
 }
 .auto-table[data-density="compact"] > .auto-toolbar {
   padding-top: 10px;
@@ -3043,8 +3048,7 @@ th.auto-drop-after {
   > :is(thead, tbody, tfoot)
   > tr
   > td {
-  padding-top: 12px;
-  padding-bottom: 12px;
+  padding: var(--auto-table-cell-padding, 12px var(--auto-table-pad-x, 12px));
 }
 .auto-table[data-density="comfortable"] > .auto-toolbar {
   padding-top: 18px;
@@ -4546,4 +4550,18 @@ button.auto-root.auto-switch {
 .auto-popover.auto-date-popover .auto-date-ok-btn {
   padding: 4px 10px;
   font-size: 12px;
+}
+
+/* One intrinsic layout pass per mode, scoped to this table's own cells. */
+table[data-content-sizing] > tbody > tr > td[data-column-key] > .auto-cell {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+table[data-content-sizing][data-measure="min-content"] > thead > tr > th > .auto-column-heading,
+table[data-content-sizing][data-measure="min-content"] > tbody > tr > td > .auto-cell {
+  width: min-content;
+}
+table[data-content-sizing][data-measure="max-content"] > thead > tr > th > .auto-column-heading,
+table[data-content-sizing][data-measure="max-content"] > tbody > tr > td > .auto-cell {
+  width: max-content;
 }

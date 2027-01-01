@@ -1,3 +1,4 @@
+import type { TableToolbarActions } from "../components/AutoTable/types";
 import type { TipConfig } from "./tip";
 import {
   createContext,
@@ -21,6 +22,8 @@ import type {
   Values,
 } from "./types";
 export interface TableGlobalConfig extends TipConfig {
+  /** Per-button defaults. A table can override individual keys or use true/false for all. */
+  toolbarActions?: Omit<TableToolbarActions, "extra">;
   density?: TableDensity;
   size?: ComponentSize;
 }
@@ -143,7 +146,16 @@ export function AutoConfigProvider({
       tabsSources: { ...parent.tabsSources, ...config?.tabsSources },
       form: { ...parent.form, ...config?.form },
       table: config?.table
-        ? { ...parent.table, ...config.table }
+        ? {
+            ...parent.table,
+            ...config.table,
+            toolbarActions: config.table.toolbarActions
+              ? {
+                  ...parent.table?.toolbarActions,
+                  ...config.table.toolbarActions,
+                }
+              : parent.table?.toolbarActions,
+          }
         : parent.table,
       tabs: config?.tabs ? { ...parent.tabs, ...config.tabs } : parent.tabs,
       menu: config?.menu ? { ...parent.menu, ...config.menu } : parent.menu,
