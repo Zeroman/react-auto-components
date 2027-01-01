@@ -55,6 +55,9 @@ export interface AutoSearchStyles extends AutoFormStyles {
  */
 export interface AutoSearchProps<T extends object>
   extends AutoFormLayout, TipConfig {
+  /** Extra grid cells outside the field schema and validation. */
+  beforeFields?: ReactNode;
+  afterFields?: ReactNode;
   fields: readonly Field<T>[];
   value?: T;
   defaultValue?: Partial<T>;
@@ -105,6 +108,8 @@ export function AutoSearch<T extends object>({
   disabled,
   searchLabel,
   resetLabel,
+  beforeFields,
+  afterFields,
   extraActions,
   sortTags,
   classNames,
@@ -324,6 +329,8 @@ export function AutoSearch<T extends object>({
       <AutoForm
         tipComponent={tipComponent}
         ref={ref}
+        beforeFields={beforeFields}
+        afterFields={afterFields}
         classNames={classNames}
         styles={styles}
         fields={
@@ -538,7 +545,12 @@ export function AutoSearch<T extends object>({
               </button>
             ))}
           {sortTags?.map((t) => (
-            <button data-rac-button="" key={t.id} type="button" onClick={t.onRemove}>
+            <button
+              data-rac-button=""
+              key={t.id}
+              type="button"
+              onClick={t.onRemove}
+            >
               {t.label} ×
             </button>
           ))}

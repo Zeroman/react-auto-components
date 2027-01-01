@@ -27,6 +27,9 @@ export interface AutoFormHandle<T extends object> {
 export interface AutoFormProps<T extends object>
   extends AutoFormLayout, TipConfig {
   /** Checked schema. Use `unsafeField` only to bypass a discriminant on purpose. */
+  /** Extra grid cells outside the field schema and validation. */
+  beforeFields?: ReactNode;
+  afterFields?: ReactNode;
   fields: readonly Field<T>[];
   /** Controlled value. The form copies it in when it differs from internal state. */
   value?: T;

@@ -90,6 +90,8 @@ export function AutoForm<T extends object>({
   resetLabel,
   extraActions,
   onReset,
+  beforeFields,
+  afterFields,
   children,
   className = "",
   style,
@@ -499,6 +501,7 @@ export function AutoForm<T extends object>({
           } as React.CSSProperties
         }
       >
+        {beforeFields}
         {fields.map(
           (f, i) =>
             visible[i] && (
@@ -515,6 +518,7 @@ export function AutoForm<T extends object>({
               />
             ),
         )}
+        {afterFields}
       </div>
       {children}
       {submitError && (

@@ -40,6 +40,7 @@ import "@zeroman.yang/react-auto-components/style.css";
 | `mode`                      | 默认 `"instant"`：修改条件时先校验，通过后搜索；提交也校验，重置直接搜索默认值。设置 `"manual"` 可仅在提交或重置时搜索。                                                                                        |
 | `value`、`defaultValue`     | 受控和重置规则与 AutoForm 相同。                                                                                                                                                                                |
 | `columns`                   | 默认 `3`。                                                                                                                                                                                                      |
+| `beforeFields`, `afterFields` | 主网格字段前后的 React 节点，每个直接子元素占一个网格单元。由调用方管理其值，不参与校验、重置或查询生成。 |
 | `moreLayout`                | 默认 `"inline"`：标记 `search: { more: true }` 的字段在搜索网格内展开。`"popover"` 将这些字段收进挂在"更多筛选"按钮上的浮动面板，附激活筛选计数徽章与面板内 Search/Reset。                                      |
 | `sortTags`                  | 你自己的按钮。`onRemove` 不捕获。                                                                                                                                                                               |
 | `classNames`、`styles`      | 插槽样式覆盖：`classNames?: AutoSearchClassNames`（AutoForm 插槽加上 `panel`、`searchButton`、`resetButton`、`moreButton`）与 `styles?: AutoSearchStyles`。                                                     |

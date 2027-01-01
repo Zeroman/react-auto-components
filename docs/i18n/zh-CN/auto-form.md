@@ -77,6 +77,7 @@ if (diagnostics.some(issue => issue.severity === "error")) process.exitCode = 1;
 | `disabled`                  | 禁止编辑和提交。默认 `false`。                                                                                                                                                         |
 | `readOnly`                  | 只显示值，不渲染输入框。默认 `false`。                                                                                                                                                 |
 | `columns`                   | 栅格列数。默认 `2`。`span` 不会超过它。`lineBreak` 独占一行。                                                                                                                          |
+| `beforeFields`, `afterFields` | 主网格字段前后的 React 节点，每个直接子元素占一个网格单元。由调用方管理其值，不参与校验、重置或查询生成。 |
 | `actions`                   | 内置提交和重置。默认 `true`。父组件自己画按钮时设为 `false`（搜索和弹窗就是这样）。                                                                                                    |
 | `submitLabel`、`resetLabel` | 替换内置文案。默认文案经 `config.t` 翻译。                                                                                                                                             |
 | 标签                        | `labelPosition` 默认 `"top"`。`labelWidth` 默认 `"auto"`（测量后，最多占字段宽度的 45%）。`size` 和 `density` 回落到 `AutoConfigProvider`。                                            |
