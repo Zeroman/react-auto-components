@@ -4,6 +4,7 @@ import type { NavigationAdapter } from "./protocol.js";
 const componentSelectors: Record<string, string> = {
   AutoForm: "form.auto-form",
   AutoTable: ".auto-table",
+  AutoSelect: ".auto-select:not(.auto-form .auto-select)",
   AutoSearch: ".auto-search",
   AutoDialog: '.auto-dialog,[data-testid="rac-dialog"]',
   AutoTabs: ".auto-tabs",
@@ -270,7 +271,8 @@ export function createPageDriver(allowEval = false) {
             )
             .map((node) => ({
               field:
-                node.closest<HTMLElement>("[data-field]")?.dataset.field ?? null,
+                node.closest<HTMLElement>("[data-field]")?.dataset.field ??
+                null,
               message: node.textContent?.trim().slice(0, 500),
             }));
         let errors: ReturnType<typeof readErrors> = [];
@@ -344,6 +346,50 @@ export function createPageDriver(allowEval = false) {
       pageSize: Number(pageSize),
       total: Number(total),
     };
+    if (action === "layout") {
+      const first = rows[0];
+      const cells = new Map(
+        Array.from(
+          first?.querySelectorAll<HTMLElement>(
+            ":scope > td[data-column-key]",
+          ) ?? [],
+          (cell) => [cell.dataset.columnKey, cell],
+        ),
+      );
+      const rect = (r: DOMRect) => ({
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+      });
+      return {
+        rowId: first?.dataset.rowId,
+        columns: ownedControls(root, "th[data-column-key]").map((th) => {
+          const key = th.dataset.columnKey;
+          const td = cells.get(key);
+          const inner = td?.querySelector<HTMLElement>(":scope > .auto-cell");
+          const heading =
+            th.querySelector(
+              ".auto-column-heading > :is(button,.auto-static-heading)",
+            ) ?? th;
+          const range = document.createRange();
+          if (inner) range.selectNodeContents(inner);
+          return {
+            key,
+            header: rect(heading.getBoundingClientRect()),
+            cell: td && rect(td.getBoundingClientRect()),
+            content:
+              inner && inner.childNodes.length
+                ? rect(range.getBoundingClientRect())
+                : null,
+            overflow: inner
+              ? inner.scrollWidth > inner.clientWidth ||
+                inner.scrollHeight > inner.clientHeight
+              : null,
+          };
+        }),
+      };
+    }
     if (action === "state") {
       const keys = ownedControls(root, "th[data-column-key]").map(
         (cell) => cell.dataset.columnKey,
@@ -351,7 +397,9 @@ export function createPageDriver(allowEval = false) {
       const detail: { state?: object; keys: typeof keys } = { keys };
       root.dispatchEvent(new CustomEvent("rac:table-state", { detail }));
       if (!detail.state)
-        tableError("Table state requires a matching development build of AutoTable.");
+        tableError(
+          "Table state requires a matching development build of AutoTable.",
+        );
       return { ...state, ...detail.state };
     }
     if (action === "rows")
@@ -420,12 +468,19 @@ export function createPageDriver(allowEval = false) {
             nextRefs.set(ref, el);
             if (type === "AutoTable" || type === "AutoDialog")
               tableIdentities.set(el, tableIdentity(el));
+            const control =
+              type === "AutoSelect"
+                ? el.querySelector<HTMLElement>(
+                    '[role="combobox"],[role="group"],[role="radiogroup"]',
+                  )
+                : null;
             const id = el.id || el.getAttribute("data-testid") || undefined;
             return {
               ref,
               id,
               type,
               name:
+                (control && label(control)) ??
                 el.getAttribute("aria-label") ??
                 el.getAttribute("data-testid") ??
                 type,
@@ -469,6 +524,20 @@ export function createPageDriver(allowEval = false) {
       ref,
       type,
       name,
+      ...(type === "AutoSelect"
+        ? {
+            multiple: el.dataset.multiple === "true",
+            selectedCount: Number(el.dataset.selectedCount ?? 0),
+            selectedLabels: Array.from(
+              el.querySelectorAll<HTMLElement>(
+                '.auto-select-single-label,.auto-select-tag-label,[data-selected="true"]',
+              ),
+            )
+              .filter(visible)
+              .slice(0, 50)
+              .map((node) => node.textContent?.trim().slice(0, 160)),
+          }
+        : {}),
       ...(type === "AutoDialog" ? { table: tableDialog(el) } : {}),
     });
     if (mode === "components") {

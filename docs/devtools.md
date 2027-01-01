@@ -2,6 +2,8 @@
 
 Optional development tooling for agents working on projects built with React Auto Components. Install the matching component and DevTools versions. The first release supports Vite projects; it does not inject browser control into production builds or preview servers.
 
+`rac components --page <pageId>` reports standalone AutoSelect names, multiple mode, selection count and up to 50 visible selected labels. Collapsed tags count toward the total. Forms retain ownership of embedded selects. `rac table <tableRef> layout --page <pageId>` reports the first rendered row ID, header, cell and content rectangles per column in viewport CSS pixels, plus overflow flags. Empty tables have no content rectangles.
+
 ## Install and enable
 
 ```sh

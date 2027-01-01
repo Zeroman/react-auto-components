@@ -2,6 +2,8 @@
 
 供 agent 操作基于 React Auto Components 构建的项目的可选开发工具。组件库和工具请安装配套版本。首版支持 Vite 项目，不向生产构建或 preview 服务注入浏览器控制能力。
 
+`rac components --page <pageId>` 会列出独立 AutoSelect 的名称、是否多选、选中总数和最多 50 个可见选中标签。收起的标签只计入总数。表单内的选择器仍由表单管理。`rac table <tableRef> layout --page <pageId>` 返回当前渲染的首行 ID、各列表头、单元格、内容矩形和溢出标记，单位为视口 CSS 像素。空表没有内容矩形。
+
 ## 安装与开启
 
 ```sh

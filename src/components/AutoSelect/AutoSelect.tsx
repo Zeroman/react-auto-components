@@ -1074,6 +1074,8 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
         )}
         style={{ ...style, ...styles?.root }}
         data-type={selectType}
+        data-multiple={isMultiple}
+        data-selected-count={isMultiple ? multiValues.length : Number(hasSelection)}
         data-size={resolvedSize}
         data-density={resolvedDensity}
         data-disabled={disabled || undefined}
@@ -1281,6 +1283,8 @@ function AutoSelectInner<V extends AutoSelectValue = AutoSelectValue>(
       className={cx("auto-root auto-select", className, classNames?.root)}
       style={{ ...style, ...styles?.root }}
       data-type={selectType}
+      data-multiple={isMultiple}
+      data-selected-count={isMultiple ? multiValues.length : Number(hasSelection)}
       data-size={resolvedSize}
       data-density={resolvedDensity}
       data-open={open || undefined}
