@@ -422,3 +422,71 @@ test("a retyped identical draft gets the previous-send label on late rejection",
   expect(editor()).toHaveValue("again");
   expect(editor()).not.toHaveAttribute("aria-describedby");
 });
+
+test("history loading is opt-in and fires once per entry into the top zone", async () => {
+  const load = vi.fn();
+  const view = (threshold?: number, hasMore = true) => (
+    <AutoChat
+      messages={messages}
+      hasMore={hasMore}
+      onLoadOlder={load}
+      loadOlderThreshold={threshold}
+    />
+  );
+  const { rerender } = render(view());
+  const log = screen.getByRole("log");
+  Object.defineProperties(log, {
+    scrollHeight: { value: 500, configurable: true },
+    clientHeight: { value: 200 },
+  });
+  const scroll = async (top: number) => {
+    log.scrollTop = top;
+    await act(async () => {
+      fireEvent.scroll(log);
+    });
+  };
+  await scroll(0);
+  expect(load).not.toHaveBeenCalled();
+  rerender(view(24));
+  await scroll(25);
+  await scroll(24);
+  await scroll(0);
+  expect(load).toHaveBeenCalledTimes(1);
+  await scroll(80);
+  await scroll(5);
+  expect(load).toHaveBeenCalledTimes(2);
+  rerender(view(24, false));
+  await scroll(80);
+  await scroll(0);
+  rerender(view(24));
+  Object.defineProperty(log, "scrollHeight", { value: 220 });
+  await scroll(0);
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+test("failed scroll loads wait for an explicit retry", async () => {
+  const load = vi.fn().mockRejectedValueOnce(new Error("offline"));
+  render(
+    <AutoChat
+      messages={messages}
+      hasMore
+      onLoadOlder={load}
+      loadOlderThreshold={0}
+    />,
+  );
+  const log = screen.getByRole("log");
+  Object.defineProperties(log, {
+    scrollHeight: { value: 500 },
+    clientHeight: { value: 200 },
+  });
+  fireEvent.scroll(log);
+  await screen.findByRole("alert");
+  fireEvent.scroll(log, { target: { scrollTop: 100 } });
+  fireEvent.scroll(log, { target: { scrollTop: 0 } });
+  expect(load).toHaveBeenCalledOnce();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Load earlier messages" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  expect(load).toHaveBeenCalledTimes(2);
+});

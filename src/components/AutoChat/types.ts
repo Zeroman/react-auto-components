@@ -1,3 +1,4 @@
+import type { PartStyles } from "../../internal/parts";
 import type { CSSProperties, Key, ReactNode, Ref } from "react";
 import type { ComponentDensity, ComponentSize } from "../../core/types";
 
@@ -51,7 +52,11 @@ export interface AutoChatLabels {
  * Defaults: `height` `"100%"`, `autoFollow` `true`, `composer` `true`, `sendOnEnter` `true`,
  * `messageLayout` `"role"`, `estimatedMessageHeight` `120`, `overscan` `6`.
  */
-export interface AutoChatProps<T extends AutoChatMessage = AutoChatMessage> {
+export interface AutoChatProps<
+  T extends AutoChatMessage = AutoChatMessage,
+> extends PartStyles<
+  "root" | "header" | "history" | "message" | "body" | "composer" | "footer"
+> {
   /** Newest message last. Ids must stay stable while a reply streams. */
   messages: readonly T[];
   /** Own Markdown, code, tool output and attachment rendering in the host. */
@@ -92,6 +97,8 @@ export interface AutoChatProps<T extends AutoChatMessage = AutoChatMessage> {
   composerExtra?: ReactNode;
   hasMore?: boolean;
   loadingOlder?: boolean;
+  /** Opt in to loading history when scrolling within this many pixels of the top. */
+  loadOlderThreshold?: number;
   onLoadOlder?: () => void | Promise<void>;
   onLoadError?: (error: unknown) => void;
   ref?: Ref<AutoChatHandle>;

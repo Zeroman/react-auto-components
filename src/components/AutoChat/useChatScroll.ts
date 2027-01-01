@@ -88,6 +88,7 @@ export function useChatScroll(autoFollow: boolean, virtual = false) {
     following.current = atBottom;
     setShowLatest(!atBottom);
     remember();
+    return atBottom;
   };
   const pause = () => {
     following.current = false;

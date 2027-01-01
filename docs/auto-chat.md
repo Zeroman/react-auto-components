@@ -4,6 +4,8 @@
 
 A conversation layout with an optional composer, streaming follow and earlier-history loading. AutoChat adds no runtime dependency. It does not make network requests, persist messages, parse Markdown, execute tool output or render raw HTML.
 
+Use `classNames` to append classes and `styles` for inline React styles. Supported keys are `root`, `header`, `history`, `message`, `body`, `composer`, `footer`.
+
 ## Usage
 
 ```tsx
@@ -41,6 +43,7 @@ Each message has a stable, unique `id` and a `role`: `user`, `assistant`, `syste
 | --- | --- |
 | `height` | CSS height, default `100%`. Give the parent a definite height, or pass a number such as `600`. History scrolls inside the component. |
 | `autoFollow` | Defaults to `true`. Follow new and resized content at the bottom; pause when the reader scrolls up. **Back to latest** resumes following. |
+| `loadOlderThreshold` | Optional top distance in pixels. Set `24` to request history once per scroll into the top 24 px when more than 48 px remain below. Disabled by default. Pending loads are ignored. After an error, retry with the history button. |
 | `hasMore`, `onLoadOlder`, `loadingOlder` | Show an earlier-history button. Prepend messages with stable IDs; the visible message stays anchored. Duplicate requests are ignored while loading. If loading fails, the alert appears below the scroll area and describes the same button for retry. |
 | `onSend(text)` | Enables the composer. Receives the original nonblank text; may return a promise. Accepting clears that draft; rejecting preserves it and displays a generic error. A newer draft survives even if you retype the submitted text before the send completes. If the earlier send fails, `labels.previousSendError` announces that failure without attaching a retry prompt to the new draft. `onSendError` still receives the error. |
 | `value`, `defaultValue`, `onValueChange` | Controlled or local composer value. For a controlled value, apply changes in the host. |
@@ -85,5 +88,7 @@ import remarkGfm from "remark-gfm";
 ## Interactive test pages
 
 The demo has six pages: Conversation, Large history, Rendering, Message layout, Hooks, and Edge states. Rendering covers mixed content, long tokens, wide code and tables, nested Markdown, Unicode/RTL, dynamic image/disclosure heights, partial streamed Markdown, and unsafe markup. Message layout compares all roles with optional avatars and virtualization.
+
+In Hooks, enable **Load history on scroll** to try a 24 px threshold.
 
 Hooks records real `onValueChange`, `onSend`, `onSendError`, `onStop`, `onLoadOlder`, `onLoadError`, message actions and imperative handle calls in a bounded event log. Edge states provides empty, read-only, disabled, controlled, pending and failed-send scenarios. Its manual resolve/reject controls allow switching conversations while a request is pending to inspect draft isolation. These simulations use local data only.

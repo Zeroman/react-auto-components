@@ -4,6 +4,8 @@
 
 提供可选输入框、流式跟随与更早历史加载的对话布局。AutoChat 不新增运行时依赖，也不会发起网络请求、持久化消息、解析 Markdown、执行工具输出或渲染原始 HTML。
 
+可用 `classNames` 追加类名，用 `styles` 传入各部位的 React 行内样式。可用键为 `root`, `header`, `history`, `message`, `body`, `composer`, `footer`。
+
 ## 用法
 
 ```tsx
@@ -41,6 +43,7 @@ export function Conversation() {
 | --- | --- |
 | `height` | CSS 高度，默认 `100%`。为父容器给定高度，或传数字如 `600`。历史记录在组件内部滚动。 |
 | `autoFollow` | 默认 `true`。跟随底部的新内容与高度变化；读者上滚时暂停。**回到最新** 恢复跟随。 |
+| `loadOlderThreshold` | 可选的顶部距离（像素）。设置为 `24` 时，每次滚入顶部 24 像素且下方剩余超过 48 像素时请求一次历史。默认不开启。加载中忽略重复请求，失败后请点击历史按钮重试。 |
 | `hasMore`, `onLoadOlder`, `loadingOlder` | 显示更早历史按钮。以稳定 ID 前插消息；可见消息保持锚定。加载期间忽略重复请求。失败提示显示在滚动区域下方，并作为原按钮的无障碍说明。点击该按钮即可重试。 |
 | `onSend(text)` | 启用输入框。接收原始非空文本；可返回 Promise。接受则清空草稿；拒绝则保留草稿并显示通用错误。发送完成前，即使重新输入相同的文本，新草稿也会保留。若上一条消息发送失败，组件会通过 `labels.previousSendError` 提示该次失败，不会把重试提示关联到新草稿。`onSendError` 仍会收到错误。 |
 | `value`, `defaultValue`, `onValueChange` | 受控或本地输入框内容。使用受控值时由宿主应用变更。 |
@@ -85,5 +88,7 @@ import remarkGfm from "remark-gfm";
 ## 交互测试页
 
 演示包含六个页面：会话、大历史、渲染、消息布局、Hooks 与边界状态。渲染页覆盖混合内容、长 token、宽代码与表格、嵌套 Markdown、Unicode/RTL、动态图片/折叠高度、部分流式 Markdown 以及不安全标记。消息布局页在可选头像与虚拟化下对比所有角色。
+
+在 Hooks 页勾选**滚动到顶部加载历史**，可体验 24 像素的触发距离。
 
 Hooks 页在有限的事件日志里记录真实的 `onValueChange`、`onSend`、`onSendError`、`onStop`、`onLoadOlder`、`onLoadError`、消息操作与命令式句柄调用。边界状态页提供空数据、只读、禁用、受控、进行中与发送失败等场景，并提供手动 resolve/reject 控件，可在请求挂起时切换会话以检查草稿隔离。这些模拟只使用本地数据。

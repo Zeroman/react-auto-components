@@ -1,3 +1,4 @@
+import { part } from "../../internal/parts";
 import {
   useLayoutEffect,
   useId,
@@ -53,6 +54,8 @@ function ChatContent<T extends AutoChatMessage>({
   footer,
   empty,
   height = "100%",
+  classNames,
+  styles,
   className = "",
   style,
   size,
@@ -76,6 +79,7 @@ function ChatContent<T extends AutoChatMessage>({
   composerExtra,
   hasMore = false,
   loadingOlder = false,
+  loadOlderThreshold,
   onLoadOlder,
   onLoadError,
   ref,
@@ -106,6 +110,7 @@ function ChatContent<T extends AutoChatMessage>({
   const [loadFailed, setLoadFailed] = useState(false);
   const pendingSend = useRef(false);
   const pendingLoad = useRef(false);
+  const inHistoryZone = useRef(false);
   const alive = useRef(true);
   const composing = useRef(false);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -210,7 +215,7 @@ function ChatContent<T extends AutoChatMessage>({
     <article
       key={message.id}
       data-chat-id={message.id}
-      className="auto-chat-message"
+      {...part({ classNames, styles }, "message", "auto-chat-message")}
       data-role={message.role}
       aria-busy={message.streaming || undefined}
     >
@@ -230,7 +235,9 @@ function ChatContent<T extends AutoChatMessage>({
             </span>
           )}
         </div>
-        <div className="auto-chat-message-body">
+        <div
+          {...part({ classNames, styles }, "body", "auto-chat-message-body")}
+        >
           {renderMessage ? (
             renderMessage(message, { index })
           ) : typeof message.content === "string" ? (
@@ -250,23 +257,41 @@ function ChatContent<T extends AutoChatMessage>({
 
   return (
     <section
-      className={`auto-root auto-chat ${className}`.trim()}
-      style={{ height, ...style }}
+      {...part(
+        { classNames, styles },
+        "root",
+        `auto-root auto-chat ${className}`.trim(),
+        { height, ...style },
+      )}
       data-size={size ?? services.size}
       data-density={density ?? services.density}
       data-message-layout={messageLayout}
       aria-label={labels.conversation}
     >
-      {header != null && <header className="auto-chat-header">{header}</header>}
+      {header != null && (
+        <header {...part({ classNames, styles }, "header", "auto-chat-header")}>
+          {header}
+        </header>
+      )}
       <div className="auto-chat-history-shell">
         <div
           ref={viewportRef}
-          className="auto-chat-history"
+          {...part({ classNames, styles }, "history", "auto-chat-history")}
           role="log"
           aria-label={labels.conversation}
           aria-live="off"
           tabIndex={0}
-          onScroll={onScroll}
+          onScroll={(event) => {
+            const atBottom = onScroll();
+            const nearTop =
+              loadOlderThreshold !== undefined &&
+              loadOlderThreshold >= 0 &&
+              !atBottom &&
+              event.currentTarget.scrollTop <= loadOlderThreshold;
+            const entered = nearTop && !inHistoryZone.current;
+            inHistoryZone.current = nearTop;
+            if (entered && hasMore && !loadFailed) void loadOlder();
+          }}
           onWheel={(event) => {
             if (event.deltaY < 0) pause();
           }}
@@ -331,7 +356,7 @@ function ChatContent<T extends AutoChatMessage>({
       </div>
       {composer && onSend && (
         <form
-          className="auto-chat-composer"
+          {...part({ classNames, styles }, "composer", "auto-chat-composer")}
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -379,7 +404,12 @@ function ChatContent<T extends AutoChatMessage>({
           <div className="auto-chat-composer-actions">
             <div>{composerExtra}</div>
             {generating && onStop ? (
-              <button data-rac-button="" type="button" onClick={onStop} disabled={disabled}>
+              <button
+                data-rac-button=""
+                type="button"
+                onClick={onStop}
+                disabled={disabled}
+              >
                 {labels.stop}
               </button>
             ) : (
@@ -395,7 +425,11 @@ function ChatContent<T extends AutoChatMessage>({
           </div>
         </form>
       )}
-      {footer != null && <footer className="auto-chat-footer">{footer}</footer>}
+      {footer != null && (
+        <footer {...part({ classNames, styles }, "footer", "auto-chat-footer")}>
+          {footer}
+        </footer>
+      )}
     </section>
   );
 }
