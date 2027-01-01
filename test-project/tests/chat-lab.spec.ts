@@ -418,3 +418,40 @@ test("failed history loads keep the retry button and reading position visible", 
     .poll(async () => Math.abs((await top()) - before))
     .toBeLessThan(3);
 });
+
+test("scrolling into the history zone prepends once and anchors the visible message", async ({
+  page,
+}) => {
+  await openChat(page, "Hooks");
+  const log = page.getByRole("log");
+  const load = page.getByRole("button", { name: "Load earlier messages" });
+  // Seed enough real messages before enabling scroll loading.
+  for (let i = 0; i < 4; i++) {
+    await load.dispatchEvent("click");
+    await expect(log.locator("[data-chat-id]")).toHaveCount(i + 2);
+  }
+  await log.evaluate((el) => {
+    el.style.maxHeight = "160px";
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect
+    .poll(() => log.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(24);
+  await page.getByRole("checkbox", { name: "Load history on scroll" }).check();
+  const first = log.locator("[data-chat-id]").first();
+  const id = await first.getAttribute("data-chat-id");
+  const top = await log.evaluate((el) => {
+    el.scrollTop = 12;
+    return el.querySelector("[data-chat-id]")!.getBoundingClientRect().top;
+  });
+  await expect(log.locator("[data-chat-id]")).toHaveCount(6);
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await log
+          .locator(`[data-chat-id="${id}"]`)
+          .evaluate((el) => el.getBoundingClientRect().top)) - top,
+      ),
+    )
+    .toBeLessThan(2);
+});

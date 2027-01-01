@@ -19,6 +19,7 @@ export function ChatHooksDemo() {
     { id: number; name: string; detail: string }[]
   >([]);
   const [failSend, setFailSend] = useState(false);
+  const [autoLoad, setAutoLoad] = useState(false);
   const [failLoad, setFailLoad] = useState(false);
   const [generating, setGenerating] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -64,6 +65,14 @@ export function ChatHooksDemo() {
                   onChange={(e) => setFailLoad(e.target.checked)}
                 />
                 {tr("chat.lab.failLoad")}
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={autoLoad}
+                  onChange={(e) => setAutoLoad(e.target.checked)}
+                />
+                {tr("chat.lab.autoLoad")}
               </label>
               <button
                 type="button"
@@ -154,6 +163,7 @@ export function ChatHooksDemo() {
         }}
         onSendError={() => record("onSendError")}
         hasMore
+        loadOlderThreshold={autoLoad ? 24 : undefined}
         onLoadOlder={async () => {
           record("onLoadOlder");
           if (failLoad) {
